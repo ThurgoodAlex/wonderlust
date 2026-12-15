@@ -448,6 +448,7 @@ Each milestone is sized for a few evenings or a weekend.
 | M4 | **Evals** | Eval suite with a committed results table |
 | M5 | **Trip cards** | Zine-style card export |
 | M6 | **Travel board** | Visited map, stats and animated trip replay |
+| M6.5 | **Design pass** | One visual facelift across the plan view, trip cards and travel board: type, colour, spacing and components share one style, on phone and desktop |
 | M7 | **Offline PWA** | App, pack and tiles cached; on-device re-plan of the current day |
 | M8 | **AI mode** | Bring-your-own-key agent that sets preferences, runs the solver and proposes diffs |
 | M9 | **Soft launch** | Packs for 5+ cities; 10–20 friends using it; feedback collected |
