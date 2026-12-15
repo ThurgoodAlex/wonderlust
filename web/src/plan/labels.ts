@@ -1,4 +1,4 @@
-import { INTERESTS, type Interest, type Pace } from '@wonderlust/engine';
+import { INTERESTS, type Budget, type Interest, type Pace } from '@wonderlust/engine';
 import { PACK_SOURCES } from '../solver/packs';
 import { dateOfDay, type Trip } from './trip';
 
@@ -22,6 +22,12 @@ export const PACES: readonly { pace: Pace; label: string; hint: string }[] = [
   { pace: 'relaxed', label: 'Relaxed', hint: 'Late starts, long stops' },
   { pace: 'normal', label: 'Normal', hint: 'A full, easy day' },
   { pace: 'packed', label: 'Packed', hint: 'See as much as you can' },
+];
+
+export const BUDGET_OPTIONS: readonly { budget: Budget; label: string; hint: string }[] = [
+  { budget: 'free', label: 'Free-leaning', hint: 'Free entry and parks first' },
+  { budget: 'mid', label: 'Mid', hint: 'Fees don’t matter' },
+  { budget: 'splurge', label: 'Splurge', hint: 'Happy to buy tickets' },
 ];
 
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -50,6 +56,11 @@ export function tasteSummary(trip: Trip): string {
   const liked = INTERESTS.filter((i) => (prefs.interests[i] ?? 0) > 0)
     .sort((a, b) => (prefs.interests[b] ?? 0) - (prefs.interests[a] ?? 0))
     .map((i) => INTEREST_LABELS[i]);
-  const extras = [prefs.noChains && 'no chains', prefs.offBeatenPath && 'off the beaten path'];
+  const budget = prefs.budget ?? 'mid';
+  const extras = [
+    budget !== 'mid' && BUDGET_OPTIONS.find((b) => b.budget === budget)?.label.toLowerCase(),
+    prefs.noChains && 'no chains',
+    prefs.offBeatenPath && 'off the beaten path',
+  ];
   return [`${pace} pace`, ...liked.slice(0, 3), ...extras.filter(Boolean)].join(' · ');
 }

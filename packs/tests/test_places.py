@@ -1,4 +1,4 @@
-from wonderlust_packs.places import extract_places
+from wonderlust_packs.places import Place, extract_places
 
 
 def node(osm_id: int, lat: float, lng: float, **tags: str) -> dict:
@@ -52,3 +52,19 @@ def test_signals_and_chain_flag() -> None:
     assert signals["wikidata"] is True
     assert signals["website"] is False
     assert signals["tagCount"] == 4
+
+
+def make(**tags: str) -> Place:
+    return Place("node/1", "Name", 50.0, 14.0, "museum", {"name": "Name", **tags})
+
+
+def test_fee_reads_fee_and_charge_tags() -> None:
+    assert make().fee is None
+    assert make(fee="no").fee is False
+    assert make(fee="yes").fee is True
+    assert make(charge="12 EUR").fee is True
+    # A price with fee=no is a contradiction in the data; trust neither.
+    assert make(fee="no", charge="12 EUR").fee is None
+    # Mixed or conditional values ("donation", "yes @ (Su)") say nothing simple.
+    assert make(fee="donation").fee is None
+    assert make(fee="yes @ (Sa-Su)").fee is None

@@ -78,6 +78,30 @@ describe('explainStop', () => {
     const s = stop({ factors: [{ kind: 'website', points: 0.25 }] });
     expect(explainStop(s, lookout, 1)).toContain('has a website (+0.25)');
   });
+
+  it('says when a stop is free or worth paying for', () => {
+    const why = (factors: PlannedStop['factors']) =>
+      explainStop(stop({ factors, hoursAssumed: true }), undefined, 1);
+    expect(why([{ kind: 'freeEntry', points: 1, source: 'osm' }])).toContain('free entry (+1)');
+    expect(why([{ kind: 'freeEntry', points: 0.5, source: 'category' }])).toContain(
+      'usually free to visit (+0.5)',
+    );
+    expect(why([{ kind: 'paidEntry', points: 0.5, source: 'osm' }])).toContain(
+      'paid entry, fine on a splurge (+0.5)',
+    );
+  });
+
+  it('always shows the budget reason, even past the top three', () => {
+    const factors: PlannedStop['factors'] = [
+      { kind: 'wellKnown', points: 2 },
+      { kind: 'mustSee', points: 2 },
+      { kind: 'category', points: 1, category: 'park' },
+      { kind: 'freeEntry', points: 0.5, source: 'category' },
+    ];
+    expect(explainStop(stop({ factors }), undefined, 1)).toContain(
+      'a park or garden (+1), usually free to visit (+0.5);',
+    );
+  });
 });
 
 describe('formatTime', () => {

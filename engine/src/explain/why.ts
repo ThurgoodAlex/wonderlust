@@ -63,9 +63,11 @@ export function explainStop(
 function topReasons(factors: readonly StopFactor[]): string[] {
   const positive = factors.filter((f) => f.points > 0).sort((a, b) => b.points - a.points);
   const notable = positive.filter((f) => f.points >= NOTABLE_POINTS);
-  return (notable.length ? notable : positive)
-    .slice(0, MAX_REASONS)
-    .map((f) => `${describe(f)} (+${Number(f.points.toFixed(2))})`);
+  const top = (notable.length ? notable : positive).slice(0, MAX_REASONS);
+  // The budget chip is the user's own setting, so its effect always shows, even when small.
+  const budget = positive.find((f) => f.kind === 'freeEntry' || f.kind === 'paidEntry');
+  if (budget && !top.includes(budget)) top.push(budget);
+  return top.map((f) => `${describe(f)} (+${Number(f.points.toFixed(2))})`);
 }
 
 function describe(factor: StopFactor): string {
@@ -86,6 +88,13 @@ function describe(factor: StopFactor): string {
       return 'opening hours listed';
     case 'independent':
       return 'independent, not a chain';
+    case 'freeEntry':
+      return factor.source === 'osm' ? 'free entry' : 'usually free to visit';
+    case 'paidEntry':
+      // Only positive on a splurge budget.
+      return factor.source === 'osm'
+        ? 'paid entry, fine on a splurge'
+        : 'usually ticketed, fine on a splurge';
     case 'touristy':
     case 'chain':
     case 'repeatCategory':

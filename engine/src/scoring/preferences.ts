@@ -34,6 +34,11 @@ export const INTEREST_CATEGORIES: Readonly<Record<Interest, readonly Category[]>
 
 export type Pace = 'relaxed' | 'normal' | 'packed';
 
+/** How much entry fees matter. `mid` ignores them. */
+export const BUDGETS = ['free', 'mid', 'splurge'] as const;
+
+export type Budget = (typeof BUDGETS)[number];
+
 export interface Preferences {
   /** Weight per interest, 0 (not interested) to 3 (love it). Missing means 0. */
   readonly interests: Readonly<Partial<Record<Interest, number>>>;
@@ -41,6 +46,8 @@ export interface Preferences {
   /** Prefer lesser-known places over famous sights. */
   readonly offBeatenPath: boolean;
   readonly pace: Pace;
+  /** Missing means `mid`, so trips saved before budgets existed plan as before. */
+  readonly budget?: Budget;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {

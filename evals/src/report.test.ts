@@ -10,6 +10,7 @@ const metrics: PlanMetrics = {
   scorePerStop: 40 / 12,
   variety: 0.5,
   offBeatenRatio: 0.25,
+  paidEntryShare: 0.5,
   walkMinutesPerDay: 60,
   maxWalkMinutesDay: 80,
   emptyDays: 0,

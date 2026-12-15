@@ -71,15 +71,16 @@ export function resultsMarkdown(run: ResultsFile, previous?: ResultsFile): strin
     )} |`,
     `| Variety (distinct categories ÷ visits per day) | ${fixed(m((x) => x.variety))} |`,
     `| Off-the-beaten-path ratio | ${percent(m((x) => x.offBeatenRatio))} |`,
+    `| Visits with paid entry (tagged or by category) | ${percent(m((x) => x.paidEntryShare))} |`,
     `| Walking minutes per day | ${Math.round(m((x) => x.walkMinutesPerDay))} |`,
     `| Stops on assumed hours | ${percent(m((x) => x.hoursAssumedShare))} |`,
     '',
-    '| Case | Days | Checks | Solve ms | Score | Δ score | Score/stop | Visits/day | Variety | Off-beat | Walk/day | Max walk | Assumed hrs | Warnings |',
-    '| --- | --: | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
+    '| Case | Days | Checks | Solve ms | Score | Δ score | Score/stop | Visits/day | Variety | Off-beat | Paid | Walk/day | Max walk | Assumed hrs | Warnings |',
+    '| --- | --: | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
     ...run.cases.map((c) => {
       const x = c.metrics;
       const prev = before.get(c.id)?.metrics.totalScore;
-      return `| ${c.id} | ${x.days} | ${passes(c) ? 'pass' : '**FAIL**'} | ${c.solveMs} | ${fixed(x.totalScore, 1)} | ${prev === undefined ? '' : signed(x.totalScore - prev)} | ${fixed(x.scorePerStop)} | ${fixed(x.visits / Math.max(1, x.days), 1)} | ${fixed(x.variety)} | ${percent(x.offBeatenRatio)} | ${Math.round(x.walkMinutesPerDay)} | ${Math.round(x.maxWalkMinutesDay)} | ${percent(x.hoursAssumedShare)} | ${x.warnings} |`;
+      return `| ${c.id} | ${x.days} | ${passes(c) ? 'pass' : '**FAIL**'} | ${c.solveMs} | ${fixed(x.totalScore, 1)} | ${prev === undefined ? '' : signed(x.totalScore - prev)} | ${fixed(x.scorePerStop)} | ${fixed(x.visits / Math.max(1, x.days), 1)} | ${fixed(x.variety)} | ${percent(x.offBeatenRatio)} | ${percent(x.paidEntryShare)} | ${Math.round(x.walkMinutesPerDay)} | ${Math.round(x.maxWalkMinutesDay)} | ${percent(x.hoursAssumedShare)} | ${x.warnings} |`;
     }),
   ];
 

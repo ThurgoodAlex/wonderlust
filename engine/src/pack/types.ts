@@ -63,6 +63,8 @@ export interface Place {
   readonly chain: boolean;
   /** On the city's short, curated list of sights a first-time visitor expects. */
   readonly mustSee: boolean;
+  /** Entry costs money, from OSM `fee`/`charge`. null: not tagged. */
+  readonly fee: boolean | null;
   /** Raw OSM `opening_hours`, or null when the place has none. */
   readonly openingHours: string | null;
   /** Parsed weekly hours. null: unknown or unparseable. []: always closed. */

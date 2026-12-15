@@ -1,4 +1,4 @@
-import type { CityPack, Plan } from '@wonderlust/engine';
+import { entryCost, type CityPack, type Plan } from '@wonderlust/engine';
 
 export interface PlanMetrics {
   readonly days: number;
@@ -15,6 +15,8 @@ export interface PlanMetrics {
   readonly variety: number;
   /** Share of all stops with no tourist-attraction tag and no Wikipedia or Wikidata link. */
   readonly offBeatenRatio: number;
+  /** Share of visits with paid entry, tagged or by category (the budget chip's signal). */
+  readonly paidEntryShare: number;
   readonly walkMinutesPerDay: number;
   readonly maxWalkMinutesDay: number;
   /** Days with no stops at all. */
@@ -47,6 +49,13 @@ export function planMetrics(pack: CityPack, plan: Plan): PlanMetrics {
     scorePerStop: ratio(totalScore, stops.length),
     variety: mean(dayVariety),
     offBeatenRatio: ratio(offBeaten.length, stops.length),
+    paidEntryShare: ratio(
+      visits.filter((s) => {
+        const place = pack.places[s.place];
+        return place && entryCost(place)?.paid === true;
+      }).length,
+      visits.length,
+    ),
     walkMinutesPerDay: mean(walks),
     maxWalkMinutesDay: Math.max(0, ...walks),
     emptyDays: plan.days.filter((d) => d.stops.length === 0).length,

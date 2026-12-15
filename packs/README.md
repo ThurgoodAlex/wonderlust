@@ -68,6 +68,7 @@ style draws are kept. See [ADR-016](../docs/adr/0016-offline-map-tiles.md).
       "hours": [[0, 600, 1080]],           // [weekday 0=Mon, opens, closes] in minutes; null = unknown
       "signals": { "wikidata": false, "wikipedia": false, "website": true, "openingHours": true,
                    "heritage": false, "touristAttraction": false, "tagCount": 9 },
+      "fee": false,                        // entry costs money (OSM fee/charge); only when tagged
       "cuisine": ["czech"],                // only for places with a cuisine tag
       "walk": [12, 140, 40, 310]           // flat [placeIndex, meters, …], nearest first
     }

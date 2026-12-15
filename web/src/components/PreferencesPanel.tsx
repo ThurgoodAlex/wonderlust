@@ -1,6 +1,6 @@
 import { INTERESTS, type Interest } from '@wonderlust/engine';
 import { useState } from 'react';
-import { INTEREST_LABELS, PACES } from '../plan/labels';
+import { BUDGET_OPTIONS, INTEREST_LABELS, PACES } from '../plan/labels';
 import { MAX_DAYS, withDays, type Trip } from '../plan/trip';
 import { PACK_SOURCES } from '../solver/packs';
 import { CheckIcon } from './icons';
@@ -104,7 +104,7 @@ function Stepper(props: {
   );
 }
 
-/** What the planner optimises for: pace, interests and the two filters (PRD US-001, US-002). */
+/** What the planner optimises for: pace, budget, interests and the two filters (PRD US-001, US-002). */
 export function TastePicker({ trip, onChange }: Props) {
   const prefs = trip.preferences;
   const [bounced, setBounced] = useState<Interest | null>(null);
@@ -113,33 +113,19 @@ export function TastePicker({ trip, onChange }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h3 className={`${LABEL} mb-2 text-muted`}>Pace</h3>
-        <div role="radiogroup" aria-label="Pace" className="grid grid-cols-3 gap-1.5">
-          {PACES.map(({ pace, label, hint }) => {
-            const on = prefs.pace === pace;
-            return (
-              <button
-                key={pace}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                className={`rounded border-2 px-2 py-2 text-left transition active:scale-[0.97] ${
-                  on ? 'border-ink bg-ink text-white' : 'border-rail bg-sheet hover:border-ink'
-                }`}
-                onClick={() => setPrefs({ pace })}
-              >
-                <span className="block text-sm font-extrabold">{label}</span>
-                <span
-                  className={`block text-[11px] leading-tight ${on ? 'text-rail' : 'text-muted'}`}
-                >
-                  {hint}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <Choice
+        title="Pace"
+        options={PACES.map((p) => ({ key: p.pace, label: p.label, hint: p.hint }))}
+        value={prefs.pace}
+        onChange={(pace) => setPrefs({ pace })}
+      />
+
+      <Choice
+        title="Budget"
+        options={BUDGET_OPTIONS.map((b) => ({ key: b.budget, label: b.label, hint: b.hint }))}
+        value={prefs.budget ?? 'mid'}
+        onChange={(budget) => setPrefs({ budget })}
+      />
 
       <div>
         <h3 className={`${LABEL} mb-2 text-muted`}>
@@ -198,6 +184,44 @@ export function TastePicker({ trip, onChange }: Props) {
           on={prefs.offBeatenPath}
           onChange={(offBeatenPath) => setPrefs({ offBeatenPath })}
         />
+      </div>
+    </div>
+  );
+}
+
+/** A row of three big radio buttons with a hint under each label. */
+function Choice<K extends string>(props: {
+  title: string;
+  options: readonly { key: K; label: string; hint: string }[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
+  return (
+    <div>
+      <h3 className={`${LABEL} mb-2 text-muted`}>{props.title}</h3>
+      <div role="radiogroup" aria-label={props.title} className="grid grid-cols-3 gap-1.5">
+        {props.options.map(({ key, label, hint }) => {
+          const on = props.value === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              className={`rounded border-2 px-2 py-2 text-left transition active:scale-[0.97] ${
+                on ? 'border-ink bg-ink text-white' : 'border-rail bg-sheet hover:border-ink'
+              }`}
+              onClick={() => props.onChange(key)}
+            >
+              <span className="block text-sm font-extrabold">{label}</span>
+              <span
+                className={`block text-[11px] leading-tight ${on ? 'text-rail' : 'text-muted'}`}
+              >
+                {hint}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

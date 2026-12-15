@@ -26,8 +26,9 @@ describe('labels', () => {
         pace: 'packed' as const,
         interests: { art: 1, history: 3 },
         noChains: true,
+        budget: 'free' as const,
       },
     };
-    expect(tasteSummary(tuned)).toBe('Packed pace · History · Art · no chains');
+    expect(tasteSummary(tuned)).toBe('Packed pace · History · Art · free-leaning · no chains');
   });
 });

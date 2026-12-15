@@ -1,5 +1,11 @@
 import type { Category, Place } from '../pack/types';
-import { INTEREST_CATEGORIES, INTERESTS, type Interest, type Preferences } from './preferences';
+import {
+  INTEREST_CATEGORIES,
+  INTERESTS,
+  type Budget,
+  type Interest,
+  type Preferences,
+} from './preferences';
 
 /**
  * One named contribution to a score. The breakdown is the score: `total` is exactly the sum of
@@ -20,7 +26,12 @@ export type ScoreFactor =
   | { readonly kind: 'website'; readonly points: number }
   | { readonly kind: 'hoursListed'; readonly points: number }
   | { readonly kind: 'independent'; readonly points: number }
+  | { readonly kind: 'freeEntry'; readonly points: number; readonly source: CostSource }
+  | { readonly kind: 'paidEntry'; readonly points: number; readonly source: CostSource }
   | { readonly kind: 'chain'; readonly points: number };
+
+/** `osm`: the place's own fee tag. `category`: a guess from what kind of place it is. */
+export type CostSource = 'osm' | 'category';
 
 export interface PlaceScore {
   readonly total: number;
@@ -74,7 +85,23 @@ export const POINTS = {
   independent: 0.5,
   /** Large enough that a chain never beats a real alternative. */
   chain: -10,
+  /** Free-leaning budget. A tagged fee counts more than a category guess. */
+  freeTagged: 1,
+  freeGuessed: 0.5,
+  paidTagged: -1.5,
+  paidGuessed: -1,
+  /** Splurge budget: a small nudge towards ticketed sights, never a reason on its own. */
+  splurgePaid: 0.5,
 } as const;
+
+/**
+ * Entry cost by category when OSM has no fee tag. Only categories that are nearly always one
+ * or the other: castles, churches and historic sites vary too much to guess, viewpoints include
+ * ticketed towers (Prague's bridge and Petřín towers), and food, shops and bars cost whatever
+ * you order.
+ */
+const USUALLY_FREE: ReadonlySet<Category> = new Set(['park', 'monument', 'memorial', 'market']);
+const USUALLY_PAID: ReadonlySet<Category> = new Set(['museum', 'gallery', 'zoo']);
 
 /** Categories where "independent vs chain" means something. */
 const CHAIN_PRONE: ReadonlySet<Category> = new Set([
@@ -131,6 +158,31 @@ export function scorePlace(place: Place, prefs: Preferences): PlaceScore {
     );
   }
 
+  const budgetFactor = budgetFactorFor(place, prefs.budget ?? 'mid');
+  if (budgetFactor) factors.push(budgetFactor);
+
   factors.sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
   return { total: factors.reduce((sum, f) => sum + f.points, 0), factors };
+}
+
+/** Whether entry is paid, from the fee tag or else the category; null when neither says. */
+export function entryCost(place: Place): { paid: boolean; source: CostSource } | null {
+  if (place.fee !== null) return { paid: place.fee, source: 'osm' };
+  if (USUALLY_FREE.has(place.category)) return { paid: false, source: 'category' };
+  if (USUALLY_PAID.has(place.category)) return { paid: true, source: 'category' };
+  return null;
+}
+
+function budgetFactorFor(place: Place, budget: Budget): ScoreFactor | null {
+  if (budget === 'mid') return null;
+  const cost = entryCost(place);
+  if (!cost) return null;
+  const { paid, source } = cost;
+  if (budget === 'splurge') {
+    return paid ? { kind: 'paidEntry', points: POINTS.splurgePaid, source } : null;
+  }
+  const tagged = source === 'osm';
+  return paid
+    ? { kind: 'paidEntry', points: tagged ? POINTS.paidTagged : POINTS.paidGuessed, source }
+    : { kind: 'freeEntry', points: tagged ? POINTS.freeTagged : POINTS.freeGuessed, source };
 }

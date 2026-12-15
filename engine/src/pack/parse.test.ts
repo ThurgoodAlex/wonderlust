@@ -92,6 +92,18 @@ describe('parsePack', () => {
     expect(pack.places[1]?.mustSee).toBe(true);
   });
 
+  it('reads the entry fee flag, defaulting to unknown', () => {
+    const raw = rawPack();
+    placeAt(raw, 1)['fee'] = false;
+    const pack = parsePack(raw);
+    expect(pack.places[0]?.fee).toBeNull();
+    expect(pack.places[1]?.fee).toBe(false);
+    placeAt(raw, 1)['fee'] = null;
+    expect(parsePack(raw).places[1]?.fee).toBeNull();
+    placeAt(raw, 1)['fee'] = 'no';
+    expect(() => parsePack(raw)).toThrow(/places\[1\]\.fee/);
+  });
+
   it('keeps null hours as unknown and [] as always closed', () => {
     const raw = rawPack();
     placeAt(raw, 0)['hours'] = [];

@@ -1,4 +1,4 @@
-import type { Interest, Pace, Weekday } from '@wonderlust/engine';
+import type { Budget, Interest, Pace, Weekday } from '@wonderlust/engine';
 
 /** A pin or exclusion names its place by OSM id, so cases survive pack rebuilds that reorder. */
 export interface CasePin {
@@ -19,6 +19,7 @@ export interface EvalCase {
   readonly interests: Readonly<Partial<Record<Interest, number>>>;
   readonly noChains?: boolean;
   readonly offBeatenPath?: boolean;
+  readonly budget?: Budget;
   readonly pins?: readonly CasePin[];
   readonly exclude?: readonly string[];
 }
@@ -296,5 +297,35 @@ export const CASES: readonly EvalCase[] = [
       food: 1,
       nightlife: 1,
     },
+  },
+  {
+    id: 'budget-free-3d',
+    about: 'defaults-3d on a free-leaning budget: fewer paid sights',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: THU,
+    pace: 'normal',
+    interests: {},
+    budget: 'free',
+  },
+  {
+    id: 'budget-free-museums',
+    about: 'history-3d on a free-leaning budget: interests still win',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: MON,
+    pace: 'normal',
+    interests: { history: 3, museums: 2 },
+    budget: 'free',
+  },
+  {
+    id: 'budget-splurge-3d',
+    about: 'defaults-3d on a splurge budget: a nudge towards paid sights',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: THU,
+    pace: 'normal',
+    interests: {},
+    budget: 'splurge',
   },
 ];

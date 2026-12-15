@@ -131,4 +131,68 @@ describe('scorePlace', () => {
     const sizes = s.factors.map((f) => Math.abs(f.points));
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
   });
+
+  describe('budget', () => {
+    const factor = (s: ReturnType<typeof scorePlace>) =>
+      s.factors.find((f) => f.kind === 'freeEntry' || f.kind === 'paidEntry');
+
+    it('has no effect on a mid budget, the default', () => {
+      expect(factor(scorePlace(place({ category: 'museum', fee: true }), prefs()))).toBeUndefined();
+      expect(
+        factor(scorePlace(place({ category: 'park', fee: false }), prefs({ budget: 'mid' }))),
+      ).toBeUndefined();
+    });
+
+    it('rewards free places and penalises paid ones when free-leaning', () => {
+      const free = prefs({ budget: 'free' });
+      expect(factor(scorePlace(place({ category: 'church', fee: false }), free))).toEqual({
+        kind: 'freeEntry',
+        points: 1,
+        source: 'osm',
+      });
+      expect(factor(scorePlace(place({ category: 'park' }), free))).toEqual({
+        kind: 'freeEntry',
+        points: 0.5,
+        source: 'category',
+      });
+      expect(factor(scorePlace(place({ category: 'castle', fee: true }), free))).toEqual({
+        kind: 'paidEntry',
+        points: -1.5,
+        source: 'osm',
+      });
+      expect(factor(scorePlace(place({ category: 'museum' }), free))).toEqual({
+        kind: 'paidEntry',
+        points: -1,
+        source: 'category',
+      });
+    });
+
+    it('trusts the OSM tag over the category guess', () => {
+      const free = prefs({ budget: 'free' });
+      expect(factor(scorePlace(place({ category: 'museum', fee: false }), free))?.kind).toBe(
+        'freeEntry',
+      );
+      expect(factor(scorePlace(place({ category: 'park', fee: true }), free))?.kind).toBe(
+        'paidEntry',
+      );
+    });
+
+    it('leaves places it knows nothing about alone', () => {
+      const free = prefs({ budget: 'free' });
+      // Food, shops and bars cost what you order; castles, churches and towers vary too much.
+      for (const category of ['restaurant', 'bookshop', 'castle', 'church', 'viewpoint'] as const) {
+        expect(factor(scorePlace(place({ category }), free))).toBeUndefined();
+      }
+    });
+
+    it('nudges towards paid sights on a splurge, and never penalises free ones', () => {
+      const splurge = prefs({ budget: 'splurge' });
+      expect(factor(scorePlace(place({ category: 'museum' }), splurge))).toEqual({
+        kind: 'paidEntry',
+        points: 0.5,
+        source: 'category',
+      });
+      expect(factor(scorePlace(place({ category: 'park', fee: false }), splurge))).toBeUndefined();
+    });
+  });
 });

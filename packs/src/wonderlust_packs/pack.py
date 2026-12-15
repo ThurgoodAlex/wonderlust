@@ -67,6 +67,8 @@ def _place_entry(place: Place, neighborhood: int, legs: list[tuple[int, int]]) -
         # Flat [placeIndex, meters, placeIndex, meters, ...] keeps the pack small.
         "walk": [value for leg in legs for value in leg],
     }
+    if (fee := place.fee) is not None:
+        entry["fee"] = fee
     if cuisine := place.tags.get("cuisine"):
         entry["cuisine"] = [c.strip() for c in cuisine.split(";") if c.strip()]
     return entry

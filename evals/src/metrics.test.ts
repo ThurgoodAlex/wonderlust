@@ -24,6 +24,7 @@ function place(category: Category, extra: Partial<Place['signals']> = {}): Place
     neighborhood: 0,
     chain: false,
     mustSee: false,
+    fee: null,
     openingHours: null,
     hours: null,
     signals: { ...signals, ...extra },
@@ -108,6 +109,11 @@ describe('planMetrics', () => {
 
   it('counts a stop as off the beaten path only without tourist or encyclopedia signals', () => {
     expect(m.offBeatenRatio).toBe(0.5);
+  });
+
+  it('counts paid entry over visits, from fee tags or the category', () => {
+    // Two museums (usually paid) and a park (usually free); the restaurant is a meal.
+    expect(m.paidEntryShare).toBeCloseTo(2 / 3);
   });
 
   it('reports walking per day, including empty days', () => {

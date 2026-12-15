@@ -17,10 +17,15 @@ export type {
 export { createWalkMinutes } from './pack/walking';
 export type { WalkMinutes } from './pack/walking';
 
-export { DEFAULT_PREFERENCES, INTEREST_CATEGORIES, INTERESTS } from './scoring/preferences';
-export type { Interest, Pace, Preferences } from './scoring/preferences';
-export { scorePlace } from './scoring/score';
-export type { PlaceScore, ScoreFactor } from './scoring/score';
+export {
+  BUDGETS,
+  DEFAULT_PREFERENCES,
+  INTEREST_CATEGORIES,
+  INTERESTS,
+} from './scoring/preferences';
+export type { Budget, Interest, Pace, Preferences } from './scoring/preferences';
+export { entryCost, scorePlace } from './scoring/score';
+export type { CostSource, PlaceScore, ScoreFactor } from './scoring/score';
 
 export { solvePlan } from './solver/solve';
 export type {

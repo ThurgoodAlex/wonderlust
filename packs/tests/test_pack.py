@@ -16,8 +16,8 @@ def place(osm_id: str, lng: float, **tags: str) -> Place:
 def make_pack() -> dict:
     places = [
         place("node/1", 14.0123456, opening_hours="Mo-Fr 08:00-18:00", cuisine="coffee_shop; cake"),
-        place("node/2", 14.09, opening_hours="Mo-Su off"),
-        place("node/3", 14.05, opening_hours="by appointment"),
+        place("node/2", 14.09, opening_hours="Mo-Su off", fee="no"),
+        place("node/3", 14.05, opening_hours="by appointment", charge="250 CZK"),
     ]
     walking = [[(1, 120)], [(0, 120), (2, 300)], []]
     return build_pack(
@@ -48,6 +48,9 @@ def test_place_entries() -> None:
     assert third["hours"] is None and third["openingHours"] == "by appointment"
     assert second["walk"] == [0, 120, 2, 300]
     assert "cuisine" not in second
+    assert "fee" not in first
+    assert second["fee"] is False
+    assert third["fee"] is True
 
 
 def test_serialization_is_compact_and_deterministic() -> None:

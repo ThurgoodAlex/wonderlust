@@ -29,6 +29,17 @@ class Place:
         return "brand" in self.tags or "brand:wikidata" in self.tags
 
     @property
+    def fee(self) -> bool | None:
+        """Whether entry costs money, from OSM ``fee`` and ``charge``; None when unknown."""
+        fee = self.tags.get("fee")
+        charged = "charge" in self.tags
+        if fee == "no":
+            return None if charged else False
+        if fee == "yes" or (fee is None and charged):
+            return True
+        return None
+
+    @property
     def opening_hours(self) -> str | None:
         return self.tags.get("opening_hours")
 

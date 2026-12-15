@@ -31,6 +31,7 @@ export interface FixturePlace {
   hours?: readonly OpeningInterval[] | null;
   chain?: boolean;
   mustSee?: boolean;
+  fee?: boolean | null;
   signals?: Partial<PlaceSignals>;
   walk?: readonly WalkLeg[];
   neighborhood?: number;
@@ -51,6 +52,7 @@ export function fixturePlace(p: FixturePlace, index: number): Place {
     neighborhood: p.neighborhood ?? 0,
     chain: p.chain ?? false,
     mustSee: p.mustSee ?? false,
+    fee: p.fee ?? null,
     openingHours: hours === null ? null : 'fixture',
     hours,
     signals: { ...NO_SIGNALS, openingHours: hours !== null, ...p.signals },

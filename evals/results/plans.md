@@ -798,3 +798,129 @@ Every interest at weight 1
 - 1:49pm Farmářské trhy na Kulaťáku (lunch): market, score 3.3, `node/3751377586`
 - 6pm Budvarka (dinner): restaurant, score 2.0, `node/296723381`
 - 7:30pm Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 4.3, `way/1568419039`
+
+## budget-free-3d
+
+defaults-3d on a free-leaning budget: fewer paid sights
+
+**Day 1 (Thu)**, 58 min walking
+
+- 10:39am Malostranská mostecká věž: viewpoint, score 4.3, `way/839278891`
+- 11:04am Valdštejnská zahrada: park, score 6.3, `relation/19469326`
+- noon Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 1:07pm Starý židovský hřbitov: attraction, score 4.8, `way/27376003`
+- 1:38pm Staronová synagoga: church, score 5.3, `way/27376006`
+- 2:09pm Staroměstská radnice: attraction, score 4.3, `way/255771323`
+- 2:47pm Karel IV.: memorial, score 3.0, `node/1239562332`
+- 3:03pm Staroměstská mostecká věž: viewpoint, score 5.3, `way/839278890`
+- 3:37pm palác Žofín: castle, score 3.8, `way/7649966`
+- 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
+
+**Day 2 (Fri)**, 86 min walking
+
+- 9:34am Jan Hus: memorial, score 3.0, `node/8798184462`
+- 9:50am Pomník mistra Jana Husa: memorial, score 2.0, `way/176442801`
+- 10:07am Matka Boží před Týnem: attraction, score 6.5, `way/379512802`
+- 10:40am Stavovské divadlo: theatre, score 2.5, `relation/5012258`
+- 11:03am středověký hradební můstek: historic, score 3.0, `node/4039234202`
+- 11:41am Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 12:28pm svatý Cyril a Metoděj: church, score 4.0, `way/28552886`
+- 1:14pm svatý Antonín Paduánský: church, score 2.0, `way/28159856`
+- 2pm Kavárna klubu Cross (lunch): cafe, score 3.0, `node/626575494`
+
+**Day 3 (Sat)**, 67 min walking
+
+- 9:30am Strahovský klášter: attraction, score 4.8, `relation/6268801`
+- 10:09am Petřínská rozhledna: viewpoint, score 4.3, `way/7645353`
+- 10:40am Panna Maria Vítězná: church, score 4.3, `way/30027491`
+- 11:07am Vratislavská zahrada: park, score 3.0, `way/93991178`
+- noon Pražský hrad: castle, score 5.3, `way/1568419131`
+- 1:04pm Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 2.8, `way/1568419039`
+- 1:56pm Farmářské trhy na Kulaťáku (lunch): market, score 1.8, `node/3751377586`
+- 3:05pm Husův sbor: church, score 2.0, `way/26488728`
+- 6pm Budvarka (dinner): restaurant, score 1.0, `node/296723381`
+
+## budget-free-museums
+
+history-3d on a free-leaning budget: interests still win
+
+**Day 1 (Mon)**, 61 min walking
+
+- 11:04am Valdštejnská zahrada: park, score 6.3, `relation/19469326`
+- noon Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 1:07pm Staronová synagoga: church, score 8.3, `way/27376006`
+- 1:37pm svatý Mikuláš: church, score 5.3, `way/27859115`
+- 2:04pm Staroměstská radnice: attraction, score 5.3, `way/255771323`
+- 2:42pm Karel IV.: memorial, score 6.0, `node/1239562332`
+- 2:57pm Staroměstská mostecká věž: viewpoint, score 6.3, `way/839278890`
+- 3:29pm Franz Kafka: memorial, score 5.0, `node/3166450188`
+- 3:56pm palác Žofín: castle, score 6.8, `way/7649966`
+- 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
+
+**Day 2 (Tue)**, 48 min walking
+
+- 11:27am svatá Ludmila: church, score 6.3, `way/27854653`
+- noon Demínka (lunch): restaurant, score 3.0, `node/359898911`
+- 1:15pm svatý Jindřich a svatá Kunhuta: church, score 5.0, `relation/7351722`
+- 1:46pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 2:13pm U Kamenného zvonu: castle, score 6.5, `relation/10437481`
+- 3:13pm palác Kinských: castle, score 5.5, `relation/127987`
+- 4:14pm Matka Boží před Týnem: attraction, score 6.5, `way/379512802`
+- 4:46pm Pomník mistra Jana Husa: memorial, score 6.0, `way/176442801`
+- 5:08pm středověký hradební můstek: historic, score 6.0, `node/4039234202`
+- 6pm U Pinkasů (dinner): restaurant, score 3.0, `node/366277840`
+
+**Day 3 (Wed)**, 63 min walking
+
+- 9:36am Jaroslav Vrchlický: memorial, score 4.5, `node/302839135`
+- 10am Panna Maria Vítězná: church, score 7.3, `way/30027491`
+- 10:32am Panna Marie Matka ustavičné pomoci: church, score 5.3, `way/34639878`
+- 11:02am Pražský hrad: castle, score 8.3, `way/1568419131`
+- 12:04pm Všech svatých: church, score 4.0, `way/1568419129`
+- 12:38pm Písecká brána: historic, score 5.0, `way/1568419031`
+- 1:20pm Husův sbor: church, score 3.0, `way/26488728`
+- 1:54pm Farmářské trhy na Kulaťáku (lunch): market, score 1.8, `node/3751377586`
+- 3:01pm Polibek Café: cafe, score 1.0, `node/315671770`
+- 6pm Budvarka (dinner): restaurant, score 1.0, `node/296723381`
+
+## budget-splurge-3d
+
+defaults-3d on a splurge budget: a nudge towards paid sights
+
+**Day 1 (Thu)**, 47 min walking
+
+- 9:30am Valdštejnská zahrada: park, score 5.8, `relation/19469326`
+- 10:31am svatý Mikuláš: church, score 3.3, `way/27859115`
+- 10:58am Staroměstský orloj: attraction, score 4.8, `node/4748580936`
+- 11:28am Radniční věž: viewpoint, score 4.3, `way/391354925`
+- 11:50am Staroměstská radnice: attraction, score 4.3, `way/255771323`
+- 12:28pm Karel IV.: memorial, score 2.5, `node/1239562332`
+- 12:43pm Staroměstská mostecká věž: viewpoint, score 5.3, `way/839278890`
+- 1:12pm Kavárna Slavia (lunch): cafe, score 3.0, `node/305282765`
+- 2:17pm palác Žofín: castle, score 3.8, `way/7649966`
+- 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
+
+**Day 2 (Fri)**, 37 min walking
+
+- noon Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 1:07pm Starý židovský hřbitov: attraction, score 4.8, `way/27376003`
+- 1:38pm Staronová synagoga: church, score 5.3, `way/27376006`
+- 2:06pm Španělská synagoga: museum, score 4.8, `way/28517451`
+- 3:40pm Maiselova synagoga: church, score 2.8, `way/28518987`
+- 4:08pm Jan Hus: memorial, score 2.5, `node/8798184462`
+- 4:25pm Matka Boží před Týnem: attraction, score 4.5, `way/379512802`
+- 4:59pm Stavovské divadlo: theatre, score 2.5, `relation/5012258`
+- 5:24pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 6pm La Degustation Bohême Bourgeoise (dinner): restaurant, score 2.0, `node/3394024949`
+
+**Day 3 (Sat)**, 37 min walking
+
+- 11:33am Petřínská rozhledna: viewpoint, score 6.3, `way/7645353`
+- noon Restaurant Nebozízek (lunch): restaurant, score 1.8, `node/13970697368`
+- 1:09pm České muzeum hudby: museum, score 4.5, `way/28921026`
+- 2:42pm Panna Maria Vítězná: church, score 3.3, `way/30027491`
+- 3:11pm Svatomikulášská městská zvonice: viewpoint, score 1.3, `way/26426951`
+- 3:31pm svatý Mikuláš: attraction, score 5.5, `way/7645355`
+- 4:07pm Pražský hrad: castle, score 5.3, `way/1568419131`
+- 5:11pm Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 4.8, `way/1568419039`
+- 6pm U Mlynáře (dinner): restaurant, score 1.0, `node/295484389`
