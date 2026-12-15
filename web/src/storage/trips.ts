@@ -1,4 +1,4 @@
-import type { Trip } from '../plan/trip';
+import { upgradeTrip, type Trip } from '../plan/trip';
 
 // Trips live only on this device (PRD US-015, ADR-012). One object store, keyed by trip id.
 const DB_NAME = 'wonderlust';
@@ -35,7 +35,7 @@ async function run<T>(
 
 /** All saved trips, most recently changed first. */
 export async function listTrips(): Promise<Trip[]> {
-  const trips = (await run('readonly', (s) => s.getAll())) as Trip[];
+  const trips = ((await run('readonly', (s) => s.getAll())) as Trip[]).map(upgradeTrip);
   return trips.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 

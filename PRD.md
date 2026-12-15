@@ -21,7 +21,7 @@ v1 planned a server-side AI pipeline with a Leaflet map. v2.1 restarts the proje
 - **AI as an optional layer.** An agent mode, using the solver as a tool, is available with the user's own API key or an on-device model (ADR-006).
 - **Transparent reasoning.** Every stop's `why` comes from its exact score breakdown.
 - **Trip cards** as the core shareable artifact, and a **travel board** with animated trip replay (ADR-007).
-- **Stack updates.** MapLibre GL + deck.gl replace Leaflet (ADR-007); Vite + React replaces Next.js (ADR-008). Accounts and the server become optional.
+- **Stack updates.** MapLibre GL replaces Leaflet (ADR-007); Vite + React replaces Next.js (ADR-008). Accounts and the server become optional.
 
 Unchanged from v1: OpenStreetMap as the source of real places, and Python for data processing.
 
@@ -304,7 +304,7 @@ Stored locally: each AI mode run with its steps (thoughts, tool calls, solver re
 
 ```
 ┌─────────────────────────── User's browser (PWA) ───────────────────────────┐
-│  React UI ── MapLibre + deck.gl ── Motion                                  │
+│  React UI ── MapLibre ── Motion                                            │
 │      │                                                                     │
 │  Planning engine: scoring → solver → explanations   (TypeScript, Web Worker)│
 │      │                                                                     │
@@ -346,15 +346,15 @@ Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 | Rationale | Keeps the agent learning goals while making the product free to serve. "The LLM figures out what you want; the algorithm figures out what's possible." |
 | Consequences | Free-text understanding without AI mode is limited to a rule-based parser. AI mode adds key-handling and UX for usage costs. |
 
-### ADR-007: MapLibre GL + deck.gl over Leaflet
+### ADR-007: MapLibre GL over Leaflet
 
 | Field | Detail |
 |---|---|
-| Status | Proposed |
+| Status | Accepted (revised in M6) |
 | Context | The travel board and trip replay need animated routes and smooth camera moves. |
-| Decision | MapLibre GL for the base map; deck.gl layers (including TripsLayer) for animated routes. |
-| Rationale | Open source, vector tiles, GPU rendering; TripsLayer animates paths over time. |
-| Consequences | Heavier bundle; a free or self-hosted vector tile source must be chosen (see open questions). |
+| Decision | MapLibre GL for the base map, routes and the trip replay. The replay grows a GeoJSON line each animation frame. deck.gl (TripsLayer) is dropped for now. |
+| Rationale | Open source, vector tiles, GPU rendering. One city's routes are a few hundred points, which MapLibre animates smoothly, so deck.gl's extra bundle size buys nothing yet. |
+| Consequences | No new dependency for the board or replay; a free or self-hosted vector tile source must be chosen (see open questions). Revisit deck.gl if replays need many trips or thousands of points at once. |
 
 ### ADR-008: Vite + React SPA over Next.js
 
@@ -424,7 +424,7 @@ Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 |---|---|
 | Frontend | Vite + React + TypeScript + Tailwind, installable PWA |
 | Animation | Motion |
-| Map | MapLibre GL + deck.gl |
+| Map | MapLibre GL |
 | Planning engine | TypeScript in a Web Worker (Rust/WASM optional later) |
 | Local storage | IndexedDB |
 | City pack builder | Python (OSM / Overpass extracts), GitHub Actions |

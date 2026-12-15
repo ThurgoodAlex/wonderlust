@@ -23,6 +23,7 @@ interface Props {
   readonly onPin: (place: number, dayIndex: number) => void;
   readonly onRemove: (place: number, dayIndex: number) => void;
   readonly onNote: (osmId: string, note: string) => void;
+  readonly onVisited: (stop: PlannedStop, dayIndex: number) => void;
 }
 
 /** The day-by-day plan with each stop's why (PRD US-005, US-010 to US-012). */
@@ -100,10 +101,12 @@ function Stop({
   onPin,
   onRemove,
   onNote,
+  onVisited,
 }: Props & { stop: PlannedStop; index: number; dayIndex: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const isSelected = selected?.place === stop.place;
   const note = trip.notes[stop.osmId] ?? '';
+  const visited = stop.osmId in trip.visited;
   const [editing, setEditing] = useState(false);
   const info = places[stop.place];
 
@@ -136,6 +139,7 @@ function Stop({
           )}
           {stop.pinned && <Badge tone="teal">Pinned</Badge>}
           {changed.has(stop.place) && <Badge tone="violet">New</Badge>}
+          {visited && <Badge tone="teal">✓ Visited</Badge>}
         </div>
         <p className="text-xs text-stone-500">
           {stop.category}
@@ -164,6 +168,15 @@ function Stop({
         )}
 
         <div className="mt-1.5 flex gap-1">
+          <Action
+            label={visited ? 'Not visited' : 'Visited'}
+            title={
+              visited
+                ? 'Take this stop off your travel board'
+                : 'Add this stop to your travel board'
+            }
+            onClick={() => onVisited(stop, dayIndex)}
+          />
           <Action
             label={stop.pinned ? 'Unpin' : 'Pin'}
             title={

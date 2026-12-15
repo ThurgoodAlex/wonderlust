@@ -1,4 +1,4 @@
-import type { Pin, Plan, PlanRequest, Preferences, Weekday } from '@wonderlust/engine';
+import type { Pin, Plan, PlannedStop, PlanRequest, Preferences, Weekday } from '@wonderlust/engine';
 import { DEFAULT_PREFERENCES } from '@wonderlust/engine';
 import type { PackSource, PlaceInfo } from '../solver/protocol';
 
@@ -20,10 +20,24 @@ export interface Trip {
   readonly exclude: readonly number[];
   /** The user's notes, by OSM id so they survive re-planning. */
   readonly notes: Readonly<Record<string, string>>;
+  /** Stops the user marked as visited (PRD US-023), by OSM id, kept even if the plan changes. */
+  readonly visited: Readonly<Record<string, VisitedStop>>;
   readonly plan: Plan | null;
   readonly places: Readonly<Record<number, PlaceInfo>>;
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+/** What the travel board needs about a visited place, copied so it outlives the plan. */
+export interface VisitedStop {
+  readonly name: string;
+  readonly category: string;
+  readonly lat: number;
+  readonly lng: number;
+  /** The trip day it was visited on, `YYYY-MM-DD`. */
+  readonly date: string;
+  /** Minutes from midnight it was planned for, to order visits within a day. */
+  readonly time: number;
 }
 
 export function newTrip(source: PackSource, id: string, now: Date): Trip {
@@ -39,6 +53,7 @@ export function newTrip(source: PackSource, id: string, now: Date): Trip {
     pins: [],
     exclude: [],
     notes: {},
+    visited: {},
     plan: null,
     places: {},
     createdAt: stamp,
@@ -46,10 +61,13 @@ export function newTrip(source: PackSource, id: string, now: Date): Trip {
   };
 }
 
-/** Local calendar date as `YYYY-MM-DD`. */
-export function isoDate(date: Date): string {
+/** Calendar date as `YYYY-MM-DD`: local by default, or of a UTC-midnight date from `dateOfDay`. */
+export function isoDate(date: Date, utc = false): string {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const [y, m, d] = utc
+    ? [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()]
+    : [date.getFullYear(), date.getMonth(), date.getDate()];
+  return `${y}-${pad(m + 1)}-${pad(d)}`;
 }
 
 /** The date `dayIndex` days after `startDate`, as a UTC-midnight Date for formatting. */
@@ -119,4 +137,30 @@ export function newPlaces(previous: Plan | null, next: Plan): ReadonlySet<number
 
 export function tripTitle(trip: Trip, city: string): string {
   return trip.title.trim() || `${city}, ${trip.days} ${trip.days === 1 ? 'day' : 'days'}`;
+}
+
+/** Mark a planned stop visited, or unmark it. Needs the stop's coordinates. */
+export function toggleVisited(
+  trip: Trip,
+  stop: PlannedStop,
+  dayIndex: number,
+  info: Pick<PlaceInfo, 'lat' | 'lng'> | undefined,
+): Trip {
+  const { [stop.osmId]: existing, ...rest } = trip.visited;
+  if (existing) return { ...trip, visited: rest };
+  if (!info) return trip;
+  const visit: VisitedStop = {
+    name: stop.name,
+    category: stop.category,
+    lat: info.lat,
+    lng: info.lng,
+    date: isoDate(dateOfDay(trip.startDate, dayIndex), true),
+    time: stop.start,
+  };
+  return { ...trip, visited: { ...trip.visited, [stop.osmId]: visit } };
+}
+
+/** A trip saved before a field existed, brought up to the current shape. */
+export function upgradeTrip(saved: Trip): Trip {
+  return { ...saved, visited: saved.visited ?? {} };
 }

@@ -28,3 +28,21 @@
   z-index: 1;
   outline: 3px solid rgb(0 0 0 / 0.25);
 }
+
+/* Replay stop cards slide in as the route reaches them. */
+.wl-replay-card {
+  animation: wl-card-in 350ms ease-out both;
+}
+
+@keyframes wl-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-replay-card {
+    animation: none;
+  }
+}

@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react';
+import { buildBoard } from './board/board';
+import { useReplay } from './board/useReplay';
+import { BoardMap } from './components/BoardMap';
+import { BoardPanel } from './components/BoardPanel';
 import { MapView, type Selection } from './components/MapView';
 import { PlanList } from './components/PlanList';
 import { PreferencesPanel } from './components/PreferencesPanel';
 import { TripCardDialog } from './components/TripCardDialog';
 import { buildCardModel } from './card/model';
-import { setNote, tripTitle, type Trip } from './plan/trip';
+import { isoDate, setNote, toggleVisited, tripTitle, type Trip } from './plan/trip';
 import type { PackInfo } from './solver/protocol';
 import { useTripPlanner } from './plan/useTripPlanner';
 
@@ -13,6 +17,13 @@ export function App() {
   const { trip, pack, status, notice } = planner;
   const [selected, setSelected] = useState<Selection | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
+  const [view, setView] = useState<'plan' | 'board'>('plan');
+  const replay = useReplay();
+  const allTrips = useMemo(
+    () => (trip ? [trip, ...planner.trips.filter((t) => t.id !== trip.id)] : planner.trips),
+    [trip, planner.trips],
+  );
+  const board = useMemo(() => buildBoard(allTrips, isoDate(new Date())), [allTrips]);
   const busy = status.kind === 'solving' || status.kind === 'loading';
   const city = pack?.city ?? '';
 
@@ -21,7 +32,30 @@ export function App() {
       <aside className="flex min-h-0 flex-1 flex-col border-stone-200 lg:w-[30rem] lg:flex-none lg:border-r">
         <header className="flex items-center gap-2 border-b border-stone-200 px-4 py-3">
           <h1 className="text-lg font-semibold tracking-tight text-teal-800">Wonderlust</h1>
-          {trip && (
+          <div
+            role="tablist"
+            aria-label="View"
+            className="flex rounded-md bg-stone-100 p-0.5 text-sm"
+          >
+            {(['plan', 'board'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                className={`rounded px-2 py-0.5 font-medium ${
+                  view === v ? 'bg-white text-teal-800 shadow-sm' : 'text-stone-600'
+                }`}
+                onClick={() => {
+                  setView(v);
+                  replay.stop();
+                }}
+              >
+                {v === 'plan' ? 'Plan' : 'Travel board'}
+              </button>
+            ))}
+          </div>
+          {trip && view === 'plan' && (
             <select
               aria-label="Saved trips"
               className="ml-auto max-w-48 truncate rounded-md border border-stone-300 bg-white px-2 py-1 text-sm"
@@ -45,7 +79,7 @@ export function App() {
               <option value="new">+ New trip</option>
             </select>
           )}
-          {trip && planner.trips.some((t) => t.id === trip.id) && (
+          {trip && view === 'plan' && planner.trips.some((t) => t.id === trip.id) && (
             <button
               type="button"
               className="rounded px-2 py-1 text-xs text-stone-500 hover:bg-red-50 hover:text-red-700"
@@ -62,7 +96,16 @@ export function App() {
         </header>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
-          {notice && (
+          {view === 'board' && (
+            <BoardPanel
+              board={board}
+              replay={replay.state}
+              onReplay={replay.start}
+              onToggleReplay={replay.toggle}
+              onStopReplay={replay.stop}
+            />
+          )}
+          {view === 'plan' && notice && (
             <div className="flex gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900">
               <p>
                 The Prague pack hasn&apos;t been built yet, so this trip uses a fictional demo city.
@@ -77,13 +120,13 @@ export function App() {
               </button>
             </div>
           )}
-          {pack?.demo && (
+          {view === 'plan' && pack?.demo && (
             <p className="rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-950">
               <strong>Demo data.</strong> These places are made up, for trying the planner out. They
               sit in the open sea on the map so they can&apos;t be mistaken for real ones.
             </p>
           )}
-          {trip && (
+          {view === 'plan' && trip && (
             <>
               <input
                 aria-label="Trip title"
@@ -121,6 +164,11 @@ export function App() {
                     planner.removeStop(place, dayIndex);
                   }}
                   onNote={(osmId, note) => planner.updateDetails((t) => setNote(t, osmId, note))}
+                  onVisited={(stop, dayIndex) =>
+                    planner.updateDetails((t) =>
+                      toggleVisited(t, stop, dayIndex, t.places[stop.place]),
+                    )
+                  }
                 />
               )}
             </>
@@ -138,13 +186,17 @@ export function App() {
         <CardDialog trip={trip} pack={pack} onClose={() => setCardOpen(false)} />
       )}
       <main className="h-[40dvh] shrink-0 lg:h-auto lg:flex-1">
-        <MapView
-          plan={trip?.plan ?? null}
-          places={trip?.places ?? {}}
-          center={pack?.center ?? null}
-          selected={selected}
-          onSelect={setSelected}
-        />
+        {view === 'plan' ? (
+          <MapView
+            plan={trip?.plan ?? null}
+            places={trip?.places ?? {}}
+            center={pack?.center ?? null}
+            selected={selected}
+            onSelect={setSelected}
+          />
+        ) : (
+          <BoardMap trips={board.trips} replay={replay.state} />
+        )}
       </main>
     </div>
   );

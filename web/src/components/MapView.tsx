@@ -1,34 +1,10 @@
 import type { Plan } from '@wonderlust/engine';
 import type { Feature, FeatureCollection } from 'geojson';
-import {
-  LngLatBounds,
-  Map as MapLibreMap,
-  Marker,
-  NavigationControl,
-  setWorkerUrl,
-  type GeoJSONSource,
-  type StyleSpecification,
-} from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { LngLatBounds, Map as MapLibreMap, Marker, type GeoJSONSource } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 import type { PlaceInfo } from '../solver/protocol';
+import { createBaseMap } from './baseMap';
 import { dayColor } from './dayColors';
-
-// OpenFreeMap: free, keyless vector tiles from OpenStreetMap, so the map adds no per-user cost
-// (docs/adr/0014-openfreemap-tiles.md). Self-hosted PMTiles for offline use come with M7.
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
-
-// MapLibre finds its worker next to its own module, which bundling breaks; point it at the copy
-// Vite emits.
-setWorkerUrl(mapWorkerUrl);
-
-/** Used when the tile server can't be reached: stops and routes on a blank background. */
-const OFFLINE_STYLE: StyleSpecification = {
-  version: 8,
-  sources: {},
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#f5f5f4' } }],
-};
 
 export interface Selection {
   readonly dayIndex: number;
@@ -56,25 +32,9 @@ export function MapView({ plan, places, center, selected, onSelect }: Props) {
 
   useEffect(() => {
     if (!container.current) return;
-    const instance = new MapLibreMap({
-      container: container.current,
-      style: STYLE_URL,
-      center: [14.42, 50.087],
-      zoom: 12,
-      attributionControl: { compact: true },
-    });
-    instance.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-    let styled = false;
-    instance.on('style.load', () => {
-      styled = true;
-      addRouteLayer(instance, routes.current);
-    });
-    instance.on('error', () => {
-      if (!styled) {
-        styled = true;
-        instance.setStyle(OFFLINE_STYLE);
-      }
-    });
+    const instance = createBaseMap(container.current, () =>
+      addRouteLayer(instance, routes.current),
+    );
     map.current = instance;
     return () => {
       instance.remove();
