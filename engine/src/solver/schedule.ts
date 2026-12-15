@@ -58,6 +58,7 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
     const place = ctx.pack.places[stop.place];
     if (!place) throw new RangeError(`no place at index ${stop.place}`);
     const walk = previous === undefined ? 0 : ctx.walkMinutes(previous, stop.place);
+    if (walk > ctx.pace.maxLegMinutes) return null;
     const arrive = clock + walk;
     const duration = visitMinutes(ctx, stop);
     const meal = stop.role === 'visit' ? undefined : MEALS[stop.role];

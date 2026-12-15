@@ -14,6 +14,7 @@ export type ScoreFactor =
       readonly weight: number;
     }
   | { readonly kind: 'wellKnown'; readonly points: number }
+  | { readonly kind: 'mustSee'; readonly points: number }
   | { readonly kind: 'touristy'; readonly points: number }
   | { readonly kind: 'heritage'; readonly points: number }
   | { readonly kind: 'website'; readonly points: number }
@@ -65,6 +66,8 @@ export const POINTS = {
   wellKnown: 1,
   touristAttraction: -1.5,
   encyclopedic: -1,
+  /** Curated must-see list: enough to beat a pretty church nearby, not a strong interest. */
+  mustSee: 2,
   heritage: 0.5,
   website: 0.25,
   hoursListed: 0.25,
@@ -113,6 +116,7 @@ export function scorePlace(place: Place, prefs: Preferences): PlaceScore {
     if (signalsFound > 0) {
       factors.push({ kind: 'wellKnown', points: signalsFound * POINTS.wellKnown });
     }
+    if (place.mustSee) factors.push({ kind: 'mustSee', points: POINTS.mustSee });
   }
 
   if (signals.heritage) factors.push({ kind: 'heritage', points: POINTS.heritage });

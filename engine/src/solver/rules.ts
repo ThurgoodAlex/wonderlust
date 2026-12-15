@@ -36,12 +36,32 @@ export interface PaceRules {
   readonly budgetMinutes: number;
   /** Sightseeing stops per day, not counting meals. */
   readonly maxStops: number;
+  /** Longest single walk between stops. Without transit, longer legs make a day a slog. */
+  readonly maxLegMinutes: number;
 }
 
 export const PACES: Readonly<Record<Pace, PaceRules>> = {
-  relaxed: { dayStart: 10 * 60, dayEnd: 20 * 60 + 30, budgetMinutes: 330, maxStops: 5 },
-  normal: { dayStart: 9 * 60 + 30, dayEnd: 21 * 60 + 30, budgetMinutes: 450, maxStops: 8 },
-  packed: { dayStart: 9 * 60, dayEnd: 22 * 60, budgetMinutes: 570, maxStops: 10 },
+  relaxed: {
+    dayStart: 10 * 60,
+    dayEnd: 20 * 60 + 30,
+    budgetMinutes: 330,
+    maxStops: 5,
+    maxLegMinutes: 20,
+  },
+  normal: {
+    dayStart: 9 * 60 + 30,
+    dayEnd: 21 * 60 + 30,
+    budgetMinutes: 450,
+    maxStops: 8,
+    maxLegMinutes: 30,
+  },
+  packed: {
+    dayStart: 9 * 60,
+    dayEnd: 22 * 60,
+    budgetMinutes: 570,
+    maxStops: 10,
+    maxLegMinutes: 35,
+  },
 };
 
 export type Meal = 'lunch' | 'dinner';

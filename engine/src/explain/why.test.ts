@@ -69,6 +69,11 @@ describe('explainStop', () => {
     expect(explainStop(s, lookout, 1)).not.toMatch(/-|−/);
   });
 
+  it('names must-see sights', () => {
+    const s = stop({ factors: [{ kind: 'mustSee', points: 2 }] });
+    expect(explainStop(s, lookout, 1)).toContain('a must-see sight (+2)');
+  });
+
   it('falls back to small factors when there is nothing bigger', () => {
     const s = stop({ factors: [{ kind: 'website', points: 0.25 }] });
     expect(explainStop(s, lookout, 1)).toContain('has a website (+0.25)');

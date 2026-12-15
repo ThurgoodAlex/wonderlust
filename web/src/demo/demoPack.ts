@@ -129,6 +129,7 @@ export function buildDemoPack(): CityPack {
       category: kind.category,
       neighborhood,
       chain: (kind.category === 'cafe' || kind.category === 'restaurant') && random() < 0.15,
+      mustSee: false,
       openingHours: hours === null ? null : 'demo',
       hours,
       signals: {

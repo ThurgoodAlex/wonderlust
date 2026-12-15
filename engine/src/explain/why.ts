@@ -76,6 +76,8 @@ function describe(factor: StopFactor): string {
       return `matches your interest in ${factor.interest}`;
     case 'wellKnown':
       return 'well known';
+    case 'mustSee':
+      return 'a must-see sight';
     case 'heritage':
       return 'heritage-listed';
     case 'website':

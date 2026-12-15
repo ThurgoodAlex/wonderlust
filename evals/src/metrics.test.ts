@@ -23,6 +23,7 @@ function place(category: Category, extra: Partial<Place['signals']> = {}): Place
     category,
     neighborhood: 0,
     chain: false,
+    mustSee: false,
     openingHours: null,
     hours: null,
     signals: { ...signals, ...extra },

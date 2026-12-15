@@ -96,6 +96,7 @@ function parsePlace(
     category: parseCategory(p['category'], `${path}.category`),
     neighborhood,
     chain: boolean(p['chain'], `${path}.chain`),
+    mustSee: p['mustSee'] === undefined ? false : boolean(p['mustSee'], `${path}.mustSee`),
     openingHours:
       p['openingHours'] === null ? null : string(p['openingHours'], `${path}.openingHours`),
     hours: p['hours'] === null ? null : parseHours(p['hours'], `${path}.hours`),

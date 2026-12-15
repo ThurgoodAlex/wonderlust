@@ -61,6 +61,8 @@ export interface Place {
   readonly neighborhood: number;
   /** Has an OSM brand tag. */
   readonly chain: boolean;
+  /** On the city's short, curated list of sights a first-time visitor expects. */
+  readonly mustSee: boolean;
   /** Raw OSM `opening_hours`, or null when the place has none. */
   readonly openingHours: string | null;
   /** Parsed weekly hours. null: unknown or unparseable. []: always closed. */

@@ -34,6 +34,9 @@ pack** GitHub Action (Actions → Build city pack → Run workflow). It pushes t
    name the neighborhood (nearest suburb or quarter node, `neighborhoods.py`), and route walking
    distances to each place's 30 nearest places over the footpath network (`walking.py`).
 4. **Pack** (`pack.py`): write compact JSON and check the size target.
+5. **Must-see** (`must_see.py`): flag each city's short, reviewed list of must-see OSM places.
+   `uv run mark-must-see prague ../web/public/packs/prague.v1.json` updates an existing pack
+   without a rebuild.
 
 ## Pack format (v1)
 
@@ -54,6 +57,7 @@ pack** GitHub Action (Actions → Build city pack → Run workflow). It pushes t
       "category": "bookshop",              // see categories.py
       "neighborhood": 0,                   // index into neighborhoods
       "chain": false,                      // has a brand tag
+      "mustSee": true,                     // only on the curated must-see list (must_see.py)
       "openingHours": "Mo-Fr 10:00-18:00", // raw OSM value or null
       "hours": [[0, 600, 1080]],           // [weekday 0=Mon, opens, closes] in minutes; null = unknown
       "signals": { "wikidata": false, "wikipedia": false, "website": true, "openingHours": true,

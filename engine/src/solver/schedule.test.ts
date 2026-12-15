@@ -83,6 +83,16 @@ describe('scheduleDay', () => {
     expect(scheduleDay(route, context(places))).toBeNull();
   });
 
+  it('rejects a single walk longer than the pace allows', () => {
+    // 2,500 m straight × 1.3 / 75 ≈ 43 min, over the normal pace's limit.
+    const far: FixturePlace[] = [
+      { name: 'Here', category: 'park', x: 0, y: 0 },
+      { name: 'Far', category: 'park', x: 0, y: 2500 },
+    ];
+    expect(scheduleDay([visit(0), visit(1)], context(far))).toBeNull();
+    expect(PACES.normal.maxLegMinutes).toBeLessThan(43);
+  });
+
   it('records the closing time of the window used', () => {
     expect(scheduleDay([visit(0)], context(places))?.stops[0]).toMatchObject({
       closes: h(18),

@@ -99,6 +99,15 @@ describe('scorePlace', () => {
     expect(kinds(s)).not.toContain('wellKnown');
   });
 
+  it('boosts curated must-see places, but not off the beaten path', () => {
+    const sight = fixturePlace({ name: 'P', category: 'castle', x: 0, y: 0, mustSee: true }, 0);
+    expect(kinds(scorePlace(sight, prefs()))).toContain('mustSee');
+    expect(kinds(scorePlace(sight, prefs({ offBeatenPath: true })))).not.toContain('mustSee');
+    expect(scorePlace(sight, prefs()).total).toBeGreaterThan(
+      scorePlace(place({ category: 'castle' }), prefs()).total,
+    );
+  });
+
   it('gives plain memorials and theatres nothing on their own', () => {
     expect(scorePlace(place({ category: 'memorial' }), prefs()).total).toBe(0);
     expect(scorePlace(place({ category: 'theatre' }), prefs()).total).toBe(0);

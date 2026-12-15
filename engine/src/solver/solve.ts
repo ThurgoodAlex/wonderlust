@@ -12,6 +12,11 @@ import { explainStop } from '../explain/why';
 
 /** Most promising places per area that a day considers; keeps solving well under a second. */
 export const CANDIDATES_PER_DAY = 80;
+/**
+ * A day's places stay within this distance of its area centre: a walkable district, so a
+ * far-off place can't anchor a day the rest of the area can't reach on foot.
+ */
+export const AREA_RADIUS_METERS = 3000;
 /** Same name and category closer than this is one place mapped twice. */
 export const NAMESAKE_RADIUS_METERS = 1000;
 /** Food places per area considered for lunch and dinner. */
@@ -133,6 +138,7 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
     distinct.map((i) => scores[i]?.total ?? 0),
     request.days,
     request.days * CORE_PLACES_PER_DAY,
+    AREA_RADIUS_METERS,
   ).map((area) => {
     // Food places rarely outscore sights, so each area keeps its own shortlist for meals.
     const food = area.filter((i) => MEAL_CATEGORIES.has(at(pack.places, i).category));

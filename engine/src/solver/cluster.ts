@@ -13,6 +13,7 @@ interface Point {
  * Split places into `k` areas so each day stays in one part of the city (PRD §4.3 step 1).
  * Area centres sit where value is densest among the `coreSize` best places (see `seed`), and
  * every place joins its nearest centre, so sparse outskirts don't pull a day out of town.
+ * Places further than `maxRadiusMeters` from every centre are left out.
  * Deterministic. Returns `k` lists of
  * place indices; some may be empty when there are fewer places than `k`.
  */
@@ -22,10 +23,11 @@ export function clusterPlaces(
   weights: readonly number[],
   k: number,
   coreSize: number = places.length,
+  maxRadiusMeters = Infinity,
 ): number[][] {
   if (k < 1) throw new RangeError('k must be at least 1');
   if (weights.length !== places.length) throw new RangeError('one weight per place');
-  if (k === 1 || places.length === 0) {
+  if (places.length === 0 || (k === 1 && maxRadiusMeters === Infinity)) {
     return [[...places], ...Array.from({ length: k - 1 }, () => [])];
   }
 
@@ -42,7 +44,10 @@ export function clusterPlaces(
   const centers = seed(corePoints, coreWeights, Math.min(k, core.length));
 
   const clusters: number[][] = Array.from({ length: k }, () => []);
-  assign(points, centers).forEach((c, i) => clusters[c]?.push(places[i] ?? -1));
+  points.forEach((p, i) => {
+    const { index, d2 } = nearest(p, centers);
+    if (d2 <= maxRadiusMeters ** 2) clusters[index]?.push(places[i] ?? -1);
+  });
   return clusters;
 }
 
@@ -82,10 +87,6 @@ function seed(points: readonly Point[], weights: readonly number[], k: number): 
     centers.push(points[next] ?? { x: 0, y: 0 });
   }
   return centers;
-}
-
-function assign(points: readonly Point[], centers: readonly Point[]): number[] {
-  return points.map((p) => nearest(p, centers).index);
 }
 
 function nearest(p: Point, centers: readonly Point[]): { index: number; d2: number } {

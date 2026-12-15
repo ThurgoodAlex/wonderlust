@@ -72,3 +72,16 @@ describe('clusterPlaces with a core', () => {
     expect(clusters.flat().sort((a, b) => a - b)).toEqual(all);
   });
 });
+
+describe('clusterPlaces with a radius', () => {
+  const pack = fixturePack([...group('Centre', 0, 0, 9), ...group('Far', 6000, 0, 3)]);
+  const all = pack.places.map((_, i) => i);
+  const weights = all.map(() => 1);
+
+  it('leaves out places further than the radius from every area centre', () => {
+    const [area] = clusterPlaces(pack, all, weights, 1, all.length, 2000);
+    expect(area?.map((i) => pack.places[i]?.name.split(' ')[0])).toEqual(
+      Array.from({ length: 9 }, () => 'Centre'),
+    );
+  });
+});

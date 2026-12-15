@@ -19,6 +19,7 @@ export interface Violation {
     | 'dayWindow'
     | 'budget'
     | 'tooManyStops'
+    | 'longWalk'
     | 'scoreMismatch';
   readonly detail: string;
 }
@@ -74,6 +75,9 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
           'timing',
           `times don't add up (arrive ${stop.arrive}, start ${stop.start}, end ${stop.end})`,
         );
+      }
+      if (walk > pace.maxLegMinutes + TOLERANCE) {
+        at('longWalk', `${Math.round(walk)} min walk > ${pace.maxLegMinutes}`);
       }
       if (stop.start < pace.dayStart - TOLERANCE || stop.end > pace.dayEnd + TOLERANCE) {
         at('dayWindow', 'outside the day');

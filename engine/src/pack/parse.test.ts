@@ -84,6 +84,14 @@ describe('parsePack', () => {
     expect(pack.places[1]?.cuisine).toEqual(['czech', 'coffee_shop']);
   });
 
+  it('reads the must-see flag, defaulting to false', () => {
+    const raw = rawPack();
+    placeAt(raw, 1)['mustSee'] = true;
+    const pack = parsePack(raw);
+    expect(pack.places[0]?.mustSee).toBe(false);
+    expect(pack.places[1]?.mustSee).toBe(true);
+  });
+
   it('keeps null hours as unknown and [] as always closed', () => {
     const raw = rawPack();
     placeAt(raw, 0)['hours'] = [];
