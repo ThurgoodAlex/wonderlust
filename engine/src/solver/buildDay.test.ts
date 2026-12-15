@@ -4,9 +4,9 @@ import { DEFAULT_PREFERENCES, type Pace, type Preferences } from '../scoring/pre
 import { scorePlace } from '../scoring/score';
 import { daily, fixturePack, h, type FixturePlace } from '../testing/fixtures';
 import { at } from '../util/at';
-import { buildDay } from './buildDay';
+import { buildDay, routeValue } from './buildDay';
 import { PACES } from './rules';
-import type { DayContext } from './schedule';
+import { scheduleDay, type DayContext } from './schedule';
 
 function setup(places: FixturePlace[], prefs: Partial<Preferences> = {}, pace: Pace = 'normal') {
   const pack = fixturePack(places);
@@ -191,5 +191,23 @@ describe('buildDay', () => {
     const a = buildDay({ ctx, scores, candidates: all, pins: [] });
     const b = buildDay({ ctx, scores, candidates: all, pins: [] });
     expect(a.route).toEqual(b.route);
+  });
+});
+
+describe('routeValue', () => {
+  it('prefers a day that ends earlier, all else equal', () => {
+    const places: FixturePlace[] = [
+      { name: 'Early', category: 'park', x: 0, y: 0, hours: daily(h(9), h(12)) },
+      { name: 'Late', category: 'park', x: 0, y: 0, hours: daily(h(20), h(22)) },
+    ];
+    const { ctx, scores } = setup(places);
+    const early = [{ place: 0, role: 'visit' as const, pinned: false }];
+    const late = [{ place: 1, role: 'visit' as const, pinned: false }];
+    const value = (route: typeof early) => {
+      const schedule = scheduleDay(route, ctx);
+      if (!schedule) throw new Error('expected a feasible schedule');
+      return routeValue({ ctx, scores }, route, schedule);
+    };
+    expect(value(early)).toBeGreaterThan(value(late));
   });
 });

@@ -5,7 +5,7 @@ import { daily, fixturePack, h, seededRandom, type FixturePlace } from '../testi
 import { at } from '../util/at';
 import { REPEAT_CATEGORY_PENALTY } from './buildDay';
 import { checkPlan } from './check';
-import { solvePlan, type PlanRequest } from './solve';
+import { CANDIDATES_PER_DAY, solvePlan, type PlanRequest } from './solve';
 
 const CATEGORIES = [
   'museum',
@@ -96,6 +96,39 @@ describe('solvePlan', () => {
   it('plans lunch every day when food places exist', () => {
     const plan = solvePlan(pack, request({ days: 3 }));
     for (const day of plan.days) expect(day.stops.map((s) => s.role)).toContain('lunch');
+  });
+
+  it('plans lunch even when many sights outscore every food place', () => {
+    const city = fixturePack([
+      ...Array.from({ length: CANDIDATES_PER_DAY + 30 }, (_, i) => ({
+        name: `Museum ${i}`,
+        category: 'museum' as const,
+        x: (i % 15) * 60,
+        y: Math.floor(i / 15) * 60,
+        hours: daily(h(9), h(21)),
+        signals: { wikipedia: true },
+      })),
+      { name: 'Canteen', category: 'restaurant', x: 300, y: 300, hours: daily(h(11), h(22)) },
+    ]);
+    const plan = solvePlan(city, request({ days: 1 }));
+    expect(plan.days[0]?.stops.find((s) => s.role === 'lunch')?.name).toBe('Canteen');
+  });
+
+  it('plans one stop for a place the pack maps several times nearby', () => {
+    const city = fixturePack([
+      ...[0, 150, 300].map((x) => ({
+        name: 'Long Bridge',
+        category: 'attraction' as const,
+        x,
+        y: 0,
+        signals: { wikipedia: true },
+      })),
+      { name: 'Long Bridge', category: 'attraction', x: 5000, y: 0, signals: { wikipedia: true } },
+      { name: 'Park', category: 'park', x: 100, y: 100 },
+    ]);
+    const plan = solvePlan(city, request({ days: 1 }));
+    const bridges = plan.days.flatMap((d) => d.stops).filter((s) => s.name === 'Long Bridge');
+    expect(bridges.filter((s) => s.place < 3)).toHaveLength(1);
   });
 
   it('keeps each stop score equal to its factors, and the day score to its stops', () => {

@@ -29,19 +29,23 @@ export interface PlaceScore {
 
 /** How much a category is worth before any interest: a rough "is this worth a visit" prior. */
 export const CATEGORY_BASE: Readonly<Record<Category, number>> = {
-  castle: 2,
   museum: 1.5,
   viewpoint: 1.5,
   gallery: 1,
   zoo: 1,
   historic: 1,
-  church: 1,
+  // OSM files most palaces as castles (112 in Prague), so the category alone says little.
+  castle: 1,
   park: 1,
   market: 1,
-  attraction: 1,
   monument: 0.5,
-  memorial: 0.5,
-  theatre: 0.5,
+  // 215 in Prague, most with an article: the landmark signal picks out the notable ones.
+  church: 0.5,
+  attraction: 0.5,
+  // Mostly plaques and busts (543 in Prague): only worth a stop when well known or wanted.
+  memorial: 0,
+  // A theatre is for a performance, which the planner can't book; only for nightlife fans.
+  theatre: 0,
   cafe: 0.5,
   restaurant: 0.5,
   bar: 0.5,
@@ -51,9 +55,13 @@ export const CATEGORY_BASE: Readonly<Record<Category, number>> = {
   nightclub: 0,
 };
 
+/** Tag count from which a place with a Wikipedia article counts as a landmark. */
+export const LANDMARK_TAG_COUNT = 20;
+
 export const POINTS = {
   /** Per unit of interest weight (weights run 0–3). */
   interest: 1,
+  /** Per prominence signal: a Wikipedia article, a tourist-attraction tag, landmark tagging. */
   wellKnown: 1,
   touristAttraction: -1.5,
   encyclopedic: -1,
@@ -89,14 +97,22 @@ export function scorePlace(place: Place, prefs: Preferences): PlaceScore {
   }
 
   const { signals } = place;
-  const encyclopedic = signals.wikipedia || signals.wikidata;
+  // Wikidata alone isn't prominence: nearly every memorial and palace in OSM has a link.
   if (prefs.offBeatenPath) {
     const points =
       (signals.touristAttraction ? POINTS.touristAttraction : 0) +
       (signals.wikipedia ? POINTS.encyclopedic : 0);
     if (points < 0) factors.push({ kind: 'touristy', points });
-  } else if (encyclopedic) {
-    factors.push({ kind: 'wellKnown', points: POINTS.wellKnown });
+  } else {
+    // Every `attraction` has the tag by definition (zoo enclosures, old trees), so it only
+    // counts for places filed under another category.
+    const flagged = signals.touristAttraction && place.category !== 'attraction';
+    // Heavily mapped places with an article are the landmarks (castle, bridges, big museums).
+    const landmark = signals.wikipedia && signals.tagCount >= LANDMARK_TAG_COUNT;
+    const signalsFound = Number(signals.wikipedia) + Number(flagged) + Number(landmark);
+    if (signalsFound > 0) {
+      factors.push({ kind: 'wellKnown', points: signalsFound * POINTS.wellKnown });
+    }
   }
 
   if (signals.heritage) factors.push({ kind: 'heritage', points: POINTS.heritage });

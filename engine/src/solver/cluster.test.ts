@@ -45,3 +45,30 @@ describe('clusterPlaces', () => {
     expect(clusterPlaces(pack, all, weights, 3)).toEqual(clusterPlaces(pack, all, weights, 3));
   });
 });
+
+describe('clusterPlaces with a core', () => {
+  // Two valuable groups in the centre and a scatter of low-value places far out.
+  const pack = fixturePack([
+    ...group('West', -1500, 0, 9),
+    ...group('East', 1500, 0, 9),
+    ...group('Outskirts', 0, 9000, 9),
+  ]);
+  const all = pack.places.map((_, i) => i);
+  const weights = all.map((i) => (i < 18 ? 3 : 0.5));
+  const namesOf = (cluster: number[]) =>
+    new Set(cluster.map((i) => pack.places[i]?.name.split(' ')[0]));
+
+  it('places the areas around the most valuable places', () => {
+    const clusters = clusterPlaces(pack, all, weights, 2, 18);
+    const west = clusters.find((c) => namesOf(c).has('West'));
+    const east = clusters.find((c) => namesOf(c).has('East'));
+    expect(west).toBeDefined();
+    expect(east).toBeDefined();
+    expect(west).not.toBe(east);
+  });
+
+  it('still assigns every place to an area', () => {
+    const clusters = clusterPlaces(pack, all, weights, 2, 18);
+    expect(clusters.flat().sort((a, b) => a - b)).toEqual(all);
+  });
+});

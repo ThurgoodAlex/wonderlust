@@ -4,9 +4,20 @@ import { MEAL_ONLY, MEALS, type Meal } from './rules';
 import { scheduleDay, type DayContext, type Role, type RouteStop, type Schedule } from './schedule';
 
 /** Score lost for each earlier sightseeing stop of the same category that day (PRD §4.2). */
-export const REPEAT_CATEGORY_PENALTY = 0.5;
+export const REPEAT_CATEGORY_PENALTY = 1;
 /** Value lost per walking minute. Small: it breaks ties toward shorter walks. */
 export const WALK_COST_PER_MINUTE = 0.02;
+/**
+ * Value lost per minute the day runs past `LATE_AFTER`. Small: with a free morning and a free
+ * evening, it puts sights in the morning instead of after dinner.
+ */
+export const LATE_COST_PER_MINUTE = 0.003;
+export const LATE_AFTER = 19 * 60;
+/**
+ * Greedy picks by value ÷ added minutes^TIME_EXPONENT. Below 1 so a long visit to something
+ * the user loves (a 90-minute museum) can beat a string of quick, middling stops.
+ */
+export const TIME_EXPONENT = 0.5;
 const MAX_IMPROVE_ROUNDS = 20;
 const EPSILON = 1e-9;
 
@@ -18,6 +29,8 @@ export interface BuildDayInput {
   readonly candidates: readonly number[];
   /** Places that must be in this day. */
   readonly pins: readonly number[];
+  /** Skip local search: a quicker estimate, used to compare areas before the real build. */
+  readonly quick?: boolean;
 }
 
 export interface BuiltDay {
@@ -55,7 +68,8 @@ export function buildDay(input: BuildDayInput): BuiltDay {
   }
 
   state = fill(input, state, pool);
-  for (let round = 0; round < MAX_IMPROVE_ROUNDS; round++) {
+  const rounds = input.quick ? 0 : MAX_IMPROVE_ROUNDS;
+  for (let round = 0; round < rounds; round++) {
     const improved = reorder(input, state) ?? swap(input, state, pool);
     if (!improved) break;
     state = fill(input, improved, pool);
@@ -104,7 +118,10 @@ function bestInsertion(
         const next = evaluate(input, route);
         if (!next) continue;
         const added = next.schedule.walkMinutes + next.schedule.visitMinutes - baseMinutes;
-        const key = pick === 'cheapest' ? -added : (next.value - state.value) / Math.max(added, 1);
+        const key =
+          pick === 'cheapest'
+            ? -added
+            : (next.value - state.value) / Math.max(added, 1) ** TIME_EXPONENT;
         if (key > bestKey + EPSILON) {
           best = next;
           bestKey = key;
@@ -191,7 +208,10 @@ export function routeValue(
   schedule: Schedule,
 ): number {
   const penalties = repeatPenalties(input.ctx, route);
-  let value = -WALK_COST_PER_MINUTE * schedule.walkMinutes;
+  const end = schedule.stops.at(-1)?.end ?? 0;
+  let value =
+    -WALK_COST_PER_MINUTE * schedule.walkMinutes -
+    LATE_COST_PER_MINUTE * Math.max(0, end - LATE_AFTER);
   route.forEach((stop, i) => {
     value += (input.scores[stop.place]?.total ?? 0) + (penalties[i] ?? 0);
   });

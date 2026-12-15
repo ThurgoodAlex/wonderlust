@@ -6,8 +6,9 @@ import type { Pace } from '../scoring/preferences';
 export const VISIT_MINUTES: Readonly<Record<Category, number>> = {
   zoo: 150,
   museum: 90,
-  castle: 90,
   gallery: 60,
+  // Mostly palaces: a courtyard, a garden or a short tour.
+  castle: 60,
   park: 45,
   market: 45,
   cafe: 40,

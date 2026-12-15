@@ -1,16 +1,26 @@
 import type { Category, CityPack, Weekday } from '../pack/types';
+import { haversineMeters } from '../geo/haversine';
 import { createWalkMinutes } from '../pack/walking';
 import type { Preferences } from '../scoring/preferences';
 import { scorePlace, type PlaceScore, type ScoreFactor } from '../scoring/score';
 import { buildDay, repeatPenalties, type BuiltDay } from './buildDay';
 import { clusterPlaces } from './cluster';
-import { openWindows, PACES } from './rules';
+import { MEAL_ONLY, MEALS, openWindows, PACES } from './rules';
 import { delayMorning, type DayContext, type Role } from './schedule';
 import { at } from '../util/at';
 import { explainStop } from '../explain/why';
 
 /** Most promising places per area that a day considers; keeps solving well under a second. */
-export const CANDIDATES_PER_DAY = 120;
+export const CANDIDATES_PER_DAY = 80;
+/** Same name and category closer than this is one place mapped twice. */
+export const NAMESAKE_RADIUS_METERS = 1000;
+/** Food places per area considered for lunch and dinner. */
+export const MEAL_CANDIDATES_PER_DAY = 20;
+/** Areas are fitted to this many of the best places per day, so outskirts don't get a day. */
+export const CORE_PLACES_PER_DAY = 40;
+const MEAL_CATEGORIES: ReadonlySet<Category> = new Set(
+  Object.values(MEALS).flatMap((meal) => [...meal.categories]),
+);
 
 export interface Pin {
   readonly place: number;
@@ -116,21 +126,38 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
         (scores[i]?.total ?? 0) > 0 &&
         [...tripWeekdays].some((w) => openWindows(at(pack.places, i), w).windows.length > 0),
     );
+  const distinct = dropNearbyNamesakes(pack, candidates, scores);
   const areas = clusterPlaces(
     pack,
-    candidates,
-    candidates.map((i) => scores[i]?.total ?? 0),
+    distinct,
+    distinct.map((i) => scores[i]?.total ?? 0),
     request.days,
-  ).map((area) => topByScore(area, scores, CANDIDATES_PER_DAY));
+    request.days * CORE_PLACES_PER_DAY,
+  ).map((area) => {
+    // Food places rarely outscore sights, so each area keeps its own shortlist for meals.
+    const food = area.filter((i) => MEAL_CATEGORIES.has(at(pack.places, i).category));
+    const sights = area.filter((i) => !MEAL_ONLY.has(at(pack.places, i).category));
+    return [
+      ...new Set([
+        ...topByScore(sights, scores, CANDIDATES_PER_DAY),
+        ...topByScore(food, scores, MEAL_CANDIDATES_PER_DAY),
+      ]),
+    ];
+  });
 
-  const built = assignAreas(areas.length, request.days, (area, day) =>
+  const buildFor = (area: number, day: number, quick: boolean) =>
     buildDay({
       ctx: at(contexts, day),
       scores,
       candidates: areas[area] ?? [],
       pins: pinsByDay[day] ?? [],
-    }),
+      quick,
+    });
+  // Compare areas with quick builds, then build the chosen days properly.
+  const areaOfDay = assignAreas(areas.length, request.days, (area, day) =>
+    buildFor(area, day, true),
   );
+  const built = areaOfDay.map((area, day) => buildFor(area, day, false));
 
   const days = built.map((day, d) => {
     for (const place of day.unplacedPins) {
@@ -150,7 +177,7 @@ function assignAreas(
   areaCount: number,
   dayCount: number,
   build: (area: number, day: number) => BuiltDay,
-): BuiltDay[] {
+): number[] {
   const cache = new Map<string, BuiltDay>();
   const get = (area: number, day: number): BuiltDay => {
     const key = `${area}:${day}`;
@@ -197,7 +224,32 @@ function assignAreas(
       }
     }
   }
-  return areaOfDay.map((area, day) => get(area, day));
+  return areaOfDay;
+}
+
+/**
+ * OSM often maps one sight as several elements (a bridge in segments, a building and its
+ * entrance). Keep the best-scoring of each name and category within `NAMESAKE_RADIUS_METERS`.
+ */
+function dropNearbyNamesakes(
+  pack: CityPack,
+  places: readonly number[],
+  scores: readonly PlaceScore[],
+): number[] {
+  const kept: number[] = [];
+  const byKey = new Map<string, number[]>();
+  for (const i of topByScore(places, scores, places.length)) {
+    const place = at(pack.places, i);
+    const key = `${place.category}|${place.name.toLowerCase()}`;
+    const same = byKey.get(key) ?? [];
+    if (same.some((j) => haversineMeters(place, at(pack.places, j)) <= NAMESAKE_RADIUS_METERS)) {
+      continue;
+    }
+    same.push(i);
+    byKey.set(key, same);
+    kept.push(i);
+  }
+  return kept.sort((a, b) => a - b);
 }
 
 function topByScore(places: readonly number[], scores: readonly PlaceScore[], n: number): number[] {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixturePlace, type FixturePlace } from '../testing/fixtures';
 import { DEFAULT_PREFERENCES, type Preferences } from './preferences';
-import { scorePlace } from './score';
+import { LANDMARK_TAG_COUNT, scorePlace } from './score';
 
 const place = (p: Partial<FixturePlace> = {}) =>
   fixturePlace({ name: 'P', category: 'bookshop', x: 0, y: 0, ...p }, 0);
@@ -64,6 +64,44 @@ describe('scorePlace', () => {
     expect(kinds(normal)).toContain('wellKnown');
     expect(kinds(offbeat)).toContain('touristy');
     expect(offbeat.total).toBeLessThan(normal.total);
+  });
+
+  it('does not count a Wikidata link alone as well known (most OSM sights have one)', () => {
+    const s = scorePlace(place({ category: 'memorial', signals: { wikidata: true } }), prefs());
+    expect(kinds(s)).not.toContain('wellKnown');
+  });
+
+  it('counts a Wikipedia article and a tourist-attraction tag as well known', () => {
+    const one = scorePlace(place({ category: 'castle', signals: { wikipedia: true } }), prefs());
+    const both = scorePlace(
+      place({ category: 'castle', signals: { wikipedia: true, touristAttraction: true } }),
+      prefs(),
+    );
+    const points = (s: ReturnType<typeof scorePlace>) =>
+      s.factors.find((f) => f.kind === 'wellKnown')?.points ?? 0;
+    expect(points(both)).toBeGreaterThan(points(one));
+  });
+
+  it('counts a richly tagged place with an article as a landmark', () => {
+    const plain = scorePlace(place({ category: 'castle', signals: { wikipedia: true } }), prefs());
+    const landmark = scorePlace(
+      place({ category: 'castle', signals: { wikipedia: true, tagCount: LANDMARK_TAG_COUNT } }),
+      prefs(),
+    );
+    expect(landmark.total).toBeGreaterThan(plain.total);
+  });
+
+  it('ignores the tourist-attraction tag on places filed as attractions', () => {
+    const s = scorePlace(
+      place({ category: 'attraction', signals: { touristAttraction: true } }),
+      prefs(),
+    );
+    expect(kinds(s)).not.toContain('wellKnown');
+  });
+
+  it('gives plain memorials and theatres nothing on their own', () => {
+    expect(scorePlace(place({ category: 'memorial' }), prefs()).total).toBe(0);
+    expect(scorePlace(place({ category: 'theatre' }), prefs()).total).toBe(0);
   });
 
   it('gives small quality bonuses for heritage, a website and listed hours', () => {

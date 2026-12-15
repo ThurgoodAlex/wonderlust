@@ -1,7 +1,8 @@
 import type { CityPack } from '../pack/types';
 
-const ITERATIONS = 25;
 const METERS_PER_DEGREE = 111_195;
+const DENSITY_RADIUS = 800;
+const SEED_SEPARATION = 1000;
 
 interface Point {
   x: number;
@@ -9,9 +10,10 @@ interface Point {
 }
 
 /**
- * Split places into `k` areas with score-weighted k-means, so each day stays in one part of
- * the city (PRD §4.3 step 1). Deterministic: seeds from the best place, then the place that is
- * most valuable × furthest from the seeds so far (a greedy k-means++). Returns `k` lists of
+ * Split places into `k` areas so each day stays in one part of the city (PRD §4.3 step 1).
+ * Area centres sit where value is densest among the `coreSize` best places (see `seed`), and
+ * every place joins its nearest centre, so sparse outskirts don't pull a day out of town.
+ * Deterministic. Returns `k` lists of
  * place indices; some may be empty when there are fewer places than `k`.
  */
 export function clusterPlaces(
@@ -19,6 +21,7 @@ export function clusterPlaces(
   places: readonly number[],
   weights: readonly number[],
   k: number,
+  coreSize: number = places.length,
 ): number[][] {
   if (k < 1) throw new RangeError('k must be at least 1');
   if (weights.length !== places.length) throw new RangeError('one weight per place');
@@ -27,29 +30,19 @@ export function clusterPlaces(
   }
 
   const points = project(pack, places);
-  const centers = seed(points, weights, Math.min(k, places.length));
-  let assignment = assign(points, centers);
-  for (let iter = 0; iter < ITERATIONS; iter++) {
-    centers.forEach((_, c) => {
-      let sx = 0;
-      let sy = 0;
-      let sw = 0;
-      points.forEach((p, i) => {
-        if (assignment[i] !== c) return;
-        const w = weights[i] ?? 0;
-        sx += p.x * w;
-        sy += p.y * w;
-        sw += w;
-      });
-      if (sw > 0) centers[c] = { x: sx / sw, y: sy / sw };
-    });
-    const next = assign(points, centers);
-    if (next.every((c, i) => c === assignment[i])) break;
-    assignment = next;
-  }
+  const core = points
+    .map((_, i) => i)
+    .sort((a, b) => (weights[b] ?? 0) - (weights[a] ?? 0) || a - b)
+    .slice(0, Math.max(coreSize, k))
+    .sort((a, b) => a - b);
+  const corePoints = core.map((i) => points[i] ?? { x: 0, y: 0 });
+  const coreWeights = core.map((i) => weights[i] ?? 0);
+
+  // No k-means refinement: tried on Prague, it let outlying places drag centres to the suburbs.
+  const centers = seed(corePoints, coreWeights, Math.min(k, core.length));
 
   const clusters: number[][] = Array.from({ length: k }, () => []);
-  assignment.forEach((c, i) => clusters[c]?.push(places[i] ?? -1));
+  assign(points, centers).forEach((c, i) => clusters[c]?.push(places[i] ?? -1));
   return clusters;
 }
 
@@ -65,13 +58,27 @@ function project(pack: CityPack, places: readonly number[]): Point[] {
   return coords.map((p) => ({ x: p.lng * lngScale, y: p.lat * METERS_PER_DEGREE }));
 }
 
+/**
+ * Seeds go where value is densest: the place with the most value within `DENSITY_RADIUS`,
+ * then the densest place at least `SEED_SEPARATION` from every seed so far. A city's
+ * high-value core gets the days instead of far-flung one-offs.
+ */
 function seed(points: readonly Point[], weights: readonly number[], k: number): Point[] {
-  const first = argmax(points.map((_, i) => weights[i] ?? 0));
-  const centers: Point[] = [points[first] ?? { x: 0, y: 0 }];
+  const density = points.map((p) =>
+    points.reduce(
+      (sum, q, j) =>
+        (p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= DENSITY_RADIUS ** 2 ? sum + (weights[j] ?? 0) : sum,
+      0,
+    ),
+  );
+  const centers: Point[] = [];
   while (centers.length < k) {
-    const next = argmax(
-      points.map((p, i) => Math.max(weights[i] ?? 0, 1e-6) * nearest(p, centers).d2),
+    const far = points.map((p) => (centers.length ? nearest(p, centers).d2 : Infinity));
+    const separated = density.map((d, i) =>
+      (far[i] ?? 0) >= SEED_SEPARATION ** 2 ? d : -Infinity,
     );
+    // When every place is near a seed already, fall back to the furthest one.
+    const next = separated.some((d) => d > -Infinity) ? argmax(separated) : argmax(far);
     centers.push(points[next] ?? { x: 0, y: 0 });
   }
   return centers;
