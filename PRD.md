@@ -360,7 +360,7 @@ Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 
 | Field | Detail |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Context | The app runs client-side with no server logic. |
 | Decision | Vite + React + TypeScript + Tailwind, deployed as a static PWA. |
 | Rationale | Static hosting is free; fast dev loop; matches the prototype. |
@@ -390,7 +390,7 @@ Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 
 | Field | Detail |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Context | Itinerary building is an optimization problem: choose and order stops to maximize value within time budgets and opening hours. |
 | Decision | Model it as an Orienteering Problem with Time Windows and solve with clustering, greedy insertion and local search, in TypeScript in a Web Worker. |
 | Rationale | Runs in milliseconds on a phone, works offline, costs nothing, guarantees constraints, and every decision is traceable to a score. |
@@ -400,7 +400,7 @@ Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 
 | Field | Detail |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Context | A public launch (including social media traffic) shouldn't create per-user compute costs for a side project. |
 | Decision | Run planning, storage and rendering on the user's device; serve only static files; make any paid compute opt-in and user-funded. |
 | Rationale | Launch traffic can't run up a bill; offline support falls out naturally; user data stays on their device. |
@@ -410,7 +410,7 @@ Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 
 | Field | Detail |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Context | Live Overpass queries per user are slow, hit public instance limits and need a server. |
 | Decision | Build per-city data packs offline with a Python pipeline and serve them as static files. |
 | Rationale | Fast, offline-friendly, free to serve, and data can be cleaned and enriched once. |

@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // No "DOM" lib and no ambient @types: any DOM or Node API use is a compile error.
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src"]
+}
