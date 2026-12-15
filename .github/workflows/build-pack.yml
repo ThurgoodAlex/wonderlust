@@ -3,7 +3,8 @@ name: Build city pack
 # Cloud dev sessions can't reach OSM servers, so packs are built here and pushed to a branch
 # for review. Places come from the Overpass API; the walking network comes from an OSM extract
 # (BBBike's city extract by default), clipped to the city with osmium, because Overpass kept
-# failing on it.
+# failing on it. The offline street map (docs/adr/0016-offline-map-tiles.md) is built from the
+# same extract with Planetiler, as OpenMapTiles-schema vector tiles in one PMTiles file.
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +16,12 @@ on:
         description: OSM .pbf extract that contains the city (Geofabrik or BBBike)
         required: true
         default: https://download.bbbike.org/osm/bbbike/Prag/Prag.osm.pbf
+      build:
+        description: What to build
+        required: true
+        default: both
+        type: choice
+        options: [both, pack, tiles]
 
 permissions:
   contents: write
@@ -31,6 +38,9 @@ jobs:
     env:
       CITY: ${{ inputs.city }}
       EXTRACT_URL: ${{ inputs.extract_url }}
+      BUILD: ${{ inputs.build }}
+      # Not PLANETILER_*: Planetiler reads those variables as its own options.
+      TILER_RELEASE: 0.11.2
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -50,14 +60,35 @@ jobs:
           osmium cat walking.osm.pbf -f opl,add_metadata=false -o "build/raw/$CITY/walking.opl"
           ls -lh country.osm.pbf city.osm.pbf "build/raw/$CITY/walking.opl"
       - name: Build pack
+        if: inputs.build != 'tiles'
         run: uv run build-pack "$CITY" --refresh --out ../web/public/packs 2>&1 | tee build.log
+      - uses: actions/setup-java@v6
+        if: inputs.build != 'pack'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build map tiles
+        if: inputs.build != 'pack'
+        run: |
+          bbox=$(uv run build-pack "$CITY" --print-bbox)
+          # "smart" keeps whole multipolygons (rivers, parks) that cross the city's edge.
+          osmium extract --bbox "$bbox" --strategy smart country.osm.pbf -o tiles.osm.pbf
+          curl -fsSL --retry 3 -o planetiler.jar \
+            "https://github.com/onthegomap/planetiler/releases/download/v${TILER_RELEASE}/planetiler.jar"
+          # Only the layers our map style draws (web/src/components/positron.json), English and
+          # local names only, no feature ids: this keeps a city to a size a phone can store.
+          java -Xmx6g -jar planetiler.jar --osm-path=tiles.osm.pbf --bounds="$bbox" --download \
+            --only-layers=water,waterway,landcover,landuse,park,building,transportation,transportation_name,aeroway,aerodrome_label,boundary,water_name,place \
+            --languages=en --exclude-ids --maxzoom=14 --force \
+            --output="../web/public/packs/${CITY}.v1.pmtiles" 2>&1 | tail -40 | tee -a build.log
+          ls -lh "../web/public/packs/${CITY}.v1.pmtiles" | tee -a build.log
       - name: Push pack to a branch
         run: |
-          branch="pack/${CITY}-$(date -u +%Y%m%d-%H%M)"
+          branch="pack/${CITY}-${BUILD}-$(date -u +%Y%m%d-%H%M)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git add ../web/public/packs
-          git commit -m "feat: build ${CITY} city pack" -m "$(cat build.log)"
+          git commit -m "feat: build ${CITY} city pack (${BUILD})" -m "$(cat build.log)"
           git push origin "$branch"
           { echo "Pushed \`$branch\`"; echo '```'; cat build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

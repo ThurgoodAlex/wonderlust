@@ -10,7 +10,8 @@ import {
 } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 import type { PlaceInfo } from '../solver/protocol';
-import { createBaseMap } from './baseMap';
+import type { PackSource } from '../solver/protocol';
+import { createBaseMap, showCity } from './baseMap';
 import { dayColor } from './dayColors';
 
 export interface Selection {
@@ -19,6 +20,8 @@ export interface Selection {
 }
 
 interface Props {
+  /** The trip's city, whose own map tiles work offline. */
+  readonly city: PackSource | null;
   readonly plan: Plan | null;
   readonly places: Readonly<Record<number, PlaceInfo>>;
   readonly center: readonly [number, number] | null;
@@ -42,7 +45,7 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
  * open in the list drawn bold. In sync with the list both ways.
  */
 export function MapView(props: Props) {
-  const { plan, places, center, activeDay, current, walking, insets, onSelect } = props;
+  const { city, plan, places, center, activeDay, current, walking, insets, onSelect } = props;
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const markers = useRef<Marker[]>([]);
@@ -61,6 +64,10 @@ export function MapView(props: Props) {
       map.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (map.current) showCity(map.current, city);
+  }, [city]);
 
   // Stations: one marker per stop, rebuilt when the plan changes.
   useEffect(() => {

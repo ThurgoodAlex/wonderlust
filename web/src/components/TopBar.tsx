@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { dateRange, tasteSummary } from '../plan/labels';
 import { dateOfDay, tripTitle, type Trip } from '../plan/trip';
 import { cityName } from '../plan/labels';
+import type { OfflineState } from '../offline/offline';
 import { GlobeIcon, ShareIcon, SlidersIcon, TripsIcon } from './icons';
 import { DayBadge } from './ui';
 
@@ -15,6 +16,8 @@ interface Props {
   readonly activeDay: number;
   readonly today: number | null;
   readonly canShare: boolean;
+  /** Whether the trip's city is saved for use with no signal. */
+  readonly offline: OfflineState | null;
   readonly onDay: (dayIndex: number) => void;
   readonly onPanel: (panel: Panel) => void;
   readonly onShare: () => void;
@@ -46,6 +49,7 @@ export function TopBar(props: Props) {
           />
           <p className="truncate text-xs font-semibold text-muted">
             {dateRange(trip)} · {tasteSummary(trip)}
+            {props.offline && <OfflineNote state={props.offline} />}
           </p>
         </div>
       ) : (
@@ -105,6 +109,28 @@ export function TopBar(props: Props) {
         </IconButton>
       </nav>
     </header>
+  );
+}
+
+const OFFLINE_LABEL = {
+  saving: 'Saving for offline…',
+  saved: 'Works offline',
+  savedNoMap: 'Plans offline, map needs signal',
+  failed: "Couldn't save for offline",
+} as const;
+
+function OfflineNote({ state }: { state: OfflineState }) {
+  const key = state.kind === 'saved' && !state.map ? 'savedNoMap' : state.kind;
+  return (
+    <span role="status" className={state.kind === 'failed' ? 'text-alert' : undefined}>
+      {' · '}
+      {state.kind === 'saved' && state.map && (
+        <span aria-hidden="true" className="text-ink">
+          ✓{' '}
+        </span>
+      )}
+      {OFFLINE_LABEL[key]}
+    </span>
   );
 }
 

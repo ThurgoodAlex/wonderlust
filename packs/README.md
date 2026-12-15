@@ -20,7 +20,13 @@ pack is over 3 MB gzipped.
 
 Cloud dev sessions can't reach OSM servers, so packs are normally built by the **Build city
 pack** GitHub Action (Actions → Build city pack → Run workflow). It pushes the pack to a
-`pack/<city>-<date>` branch, with the build stats in the commit message, ready for a pull request.
+`pack/<city>-<what>-<date>` branch, with the build stats in the commit message, ready for a pull
+request. Its **What to build** input picks the pack, the map tiles, or both.
+
+The map tiles are the city's offline street map: OpenMapTiles-schema vector tiles for the city's
+box, zooms 0 to 14, built from the same extract with [Planetiler](https://github.com/onthegomap/planetiler)
+into one `web/public/packs/<city>.v1.pmtiles` file (Prague: 15 MB). Only the layers the app's map
+style draws are kept. See [ADR-016](../docs/adr/0016-offline-map-tiles.md).
 
 ## Pipeline
 

@@ -14,6 +14,7 @@ import { BUTTON, LABEL } from './components/styles';
 import { TopBar, type Panel } from './components/TopBar';
 import { TripCardDialog } from './components/TripCardDialog';
 import { TripsView } from './components/TripsView';
+import { useOfflineCity } from './offline/useOfflineCity';
 import { cityName } from './plan/labels';
 import {
   isOutdated,
@@ -38,6 +39,7 @@ export function App() {
   const [cardOpen, setCardOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const replay = useReplay();
+  const offline = useOfflineCity(trip?.source ?? null);
   const wide = useWide();
   const [trayHeight, setTrayHeight] = useState(320);
 
@@ -112,6 +114,7 @@ export function App() {
           <BoardMap trips={board.trips} replay={replay.state} />
         ) : (
           <MapView
+            city={trip?.source ?? null}
             plan={trip?.plan ?? null}
             places={trip?.places ?? {}}
             center={pack?.center ?? null}
@@ -136,6 +139,7 @@ export function App() {
           activeDay={day?.dayIndex ?? 0}
           today={todayIndex}
           canShare={Boolean(trip?.plan && pack && !busy)}
+          offline={offline}
           onDay={(d) => {
             setActiveDay(d);
             setChosen(null);

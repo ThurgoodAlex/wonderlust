@@ -3,7 +3,7 @@ import { LngLatBounds, type GeoJSONSource, type Map as MapLibreMap } from 'mapli
 import { useEffect, useRef } from 'react';
 import type { BoardTrip } from '../board/board';
 import type { ReplayState } from '../board/useReplay';
-import { createBaseMap } from './baseMap';
+import { createBaseMap, showCity } from './baseMap';
 import { PALETTE } from '../theme';
 import { dayColor } from './dayColors';
 
@@ -34,6 +34,13 @@ export function BoardMap({ trips, replay }: Props) {
       map.current = null;
     };
   }, []);
+
+  // One city's own tiles work offline; a board spanning cities needs the online world map.
+  const cities = new Set(trips.map((t) => t.source));
+  const city = cities.size === 1 ? ([...cities][0] ?? null) : null;
+  useEffect(() => {
+    if (map.current) showCity(map.current, city);
+  }, [city]);
 
   useEffect(() => {
     data.current = { ...data.current, board: boardData(trips) };

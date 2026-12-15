@@ -85,4 +85,10 @@ describe('scaleWidth', () => {
     expect(scaleWidth(2, 1.5)).toBe(3);
     expect(scaleWidth(['get', 'width'], 2)).toEqual(['get', 'width']);
   });
+  it('leaves buildings, their shadows and footpaths out at low zooms, where they cost frames', () => {
+    const zoom = (id: string) => cartoonStyle(style).layers.find((l) => l.id === id);
+    expect(zoom('building')?.minzoom).toBe(14);
+    expect(zoom('building-shadow')?.minzoom).toBe(15);
+    expect(zoom('park')?.minzoom).toBeUndefined();
+  });
 });

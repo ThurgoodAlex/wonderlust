@@ -29,23 +29,45 @@ export const MAP_COLORS = {
   halo: '#ffffff',
 } as const;
 
+/**
+ * Detail drawn only from these zooms up. Buildings, their shadows and footpaths are most of what
+ * the GPU fills on a city map, and below these zooms they're specks that cost frames when
+ * panning. Residential tint stops where buildings take over.
+ */
+const MIN_ZOOM: Readonly<Record<string, number>> = {
+  building: 14,
+  'building-shadow': 15,
+  highway_path: 14,
+};
+const MAX_ZOOM: Readonly<Record<string, number>> = { landuse_residential: 14 };
+
 /** How much fatter roads are than in Positron. */
 const ROAD_SCALE = 1.6;
 
 export function cartoonStyle(style: StyleSpecification): StyleSpecification {
-  const layers = style.layers.flatMap((layer): LayerSpecification[] => {
-    const styled = restyle(layer);
-    // Buildings get a flat shadow, nudged down and right, so the city looks raised.
-    if (layer.type === 'fill' && layer.id === 'building') {
-      const shadow: LayerSpecification = {
+  const layers = style.layers
+    .flatMap((layer): LayerSpecification[] => {
+      const styled = restyle(layer);
+      // Buildings get a flat shadow, nudged down and right, so the city looks raised.
+      if (layer.type === 'fill' && layer.id === 'building') {
+        const shadow: LayerSpecification = {
+          ...layer,
+          id: 'building-shadow',
+          paint: { 'fill-color': MAP_COLORS.buildingShadow, 'fill-translate': [2, 3] },
+        };
+        return [shadow, styled];
+      }
+      return [styled];
+    })
+    .map((layer): LayerSpecification => {
+      const minzoom = MIN_ZOOM[layer.id];
+      const maxzoom = MAX_ZOOM[layer.id];
+      return {
         ...layer,
-        id: 'building-shadow',
-        paint: { 'fill-color': MAP_COLORS.buildingShadow, 'fill-translate': [2, 3] },
+        ...(minzoom !== undefined && { minzoom }),
+        ...(maxzoom !== undefined && { maxzoom }),
       };
-      return [shadow, styled];
-    }
-    return [styled];
-  });
+    });
   const result: StyleSpecification = { ...style, layers };
   // The style's own camera would yank the map away from the trip when the style arrives.
   delete result.center;

@@ -39,6 +39,7 @@ export interface BoardTrip {
   readonly id: string;
   readonly title: string;
   readonly city: string;
+  readonly source: PackSource;
   readonly startDate: string;
   /** Visited stops by day if there are any, else the planned days. */
   readonly route: readonly RouteDay[];
@@ -103,6 +104,7 @@ function boardTrip(trip: Trip, today: string): BoardTrip {
     id: trip.id,
     title: tripTitle(trip, city),
     city,
+    source: trip.source,
     startDate: trip.startDate,
     route: tripRoute(trip),
     visitedCount,
