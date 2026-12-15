@@ -15,7 +15,7 @@ import { cardFileName } from './render';
 
 /** Every character is 0.55 em wide: close enough to a real font to test fitting. */
 const measure: Measure = (text, font) => text.length * font.size * 0.55;
-const font: Font = { family: 'serif', size: 20 };
+const font: Font = { size: 20 };
 
 function cardStop(number: number, extra: Partial<CardStop> = {}): CardStop {
   return {
@@ -36,7 +36,7 @@ function day(dayIndex: number, stops: number): CardDay {
   return {
     dayIndex,
     date: 'Tuesday, Sep 14',
-    color: '#0f766e',
+    color: '#00a161',
     area: 'Staré Město',
     walkMinutes: 54,
     busyMinutes: 400,
@@ -121,7 +121,7 @@ describe('layoutCard', () => {
     };
     const text = allText(layoutCard(model([d]), { kind: 'day', dayIndex: 0 }, measure).ops);
     expect(text).toContain('✎ Rooftop!');
-    expect(text).toContain('LUNCH · 10am–11:30am');
+    expect(text).toContain('LUNCH · MUSEUM · STARÉ MĚSTO');
   });
 
   it('lists every day on the cover with its highlights, not its meals', () => {

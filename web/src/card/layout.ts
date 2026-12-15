@@ -1,3 +1,5 @@
+import { PALETTE } from '../theme';
+import { dayTextColor } from '../components/dayColors';
 import type { CardDay, CardModel, CardStop } from './model';
 
 /**
@@ -11,18 +13,20 @@ const MARGIN = 72;
 const RIGHT = CARD_WIDTH - MARGIN;
 const FOOTER_TOP = CARD_HEIGHT - 128;
 
-export const INK = '#292524';
-const MUTED = '#78716c';
-const PAPER = '#f5efe2';
-const SHEET = '#fffdf7';
-const TAPE = 'rgba(226, 205, 140, 0.78)';
-const STAMP = '#b91c1c';
+export const INK = PALETTE.ink;
+const MUTED = PALETTE.muted;
+const PANEL = PALETTE.panel;
+const SHEET = PALETTE.sheet;
+const PLATE = PALETTE.plate;
+const PLATE_TEXT = '#a6a9ac';
+const STAMP = PALETTE.alert;
+/** The dark band across the top of every card, like the app's top bar. */
+const BAND_HEIGHT = 330;
 
+/** Cards use the app's one typeface; only size and weight vary. */
 export interface Font {
-  readonly family: 'serif' | 'mono' | 'sans';
   readonly size: number;
-  readonly weight?: 400 | 700;
-  readonly italic?: boolean;
+  readonly weight?: 400 | 600 | 800;
 }
 
 /** Width of `text` in pixels when drawn in `font`. */
@@ -55,6 +59,7 @@ export type DrawOp =
       readonly r: number;
       readonly fill: string;
       readonly stroke?: string;
+      readonly strokeWidth?: number;
     }
   | {
       readonly kind: 'path';
@@ -76,8 +81,6 @@ export interface Card {
   readonly width: number;
   readonly height: number;
   readonly background: string;
-  /** Seeds the paper texture, so the same card always looks the same. */
-  readonly seed: number;
   readonly ops: readonly DrawOp[];
 }
 
@@ -97,57 +100,56 @@ export function layoutCard(model: CardModel, page: CardPage, measure: Measure): 
   return layoutDay(model, day, measure);
 }
 
-/** The cover: title, dates, every day's route and its highlights. */
+/** The cover: title and dates on the dark band, every day's line, and each day's highlights. */
 export function layoutCover(model: CardModel, measure: Measure): Card {
-  const ops: DrawOp[] = [];
-  ops.push(tape(150, 34, -0.12), tape(CARD_WIDTH - 150, 34, 0.1));
-  ops.push(label('TRIP CARD', MARGIN, MARGIN, MUTED));
+  const ops: DrawOp[] = [band()];
+  ops.push(label('TRIP CARD', MARGIN, MARGIN, PLATE_TEXT));
 
-  const titleFont = fitFont(model.title, { family: 'serif', size: 96, weight: 700 }, measure, 64);
+  const titleFont = fitFont(model.title, { size: 96, weight: 800 }, measure, 60);
   const titleLines = wrap(model.title, titleFont, RIGHT - MARGIN, 2, measure);
-  let y = MARGIN + 52;
+  let y = MARGIN + 44;
   for (const line of titleLines) {
-    ops.push(text(line, MARGIN, y, titleFont, INK));
-    y += titleFont.size * 1.08;
+    ops.push(text(line, MARGIN, y, titleFont, SHEET));
+    y += titleFont.size * 1.02;
   }
-  y += 14;
-  ops.push(text(model.dates, MARGIN, y, { family: 'sans', size: 34 }, INK));
-  y += 50;
+  y += 16;
+  ops.push(text(model.dates, MARGIN, y, { size: 34, weight: 600 }, PLATE_TEXT));
+  y = Math.max(y + 34, BAND_HEIGHT) + 36;
   const stats = [
     plural(model.days.length, 'day'),
     plural(model.totalStops, 'stop'),
-    `${duration(model.totalWalkMinutes)} walking`,
+    `${duration(model.totalWalkMinutes)} on foot`,
   ].join(' · ');
-  ops.push(text(stats, MARGIN, y, { family: 'mono', size: 24 }, MUTED));
-  y += 64;
+  ops.push(text(stats.toUpperCase(), MARGIN, y, { size: 22, weight: 800 }, MUTED));
+  y += 52;
 
   // Day list from the footer up, so the route sketch gets whatever height is left.
   const rowHeight = model.days.length > 5 ? 64 : 80;
   const listTop = FOOTER_TOP - 24 - model.days.length * rowHeight;
   const sketchBox = { x: MARGIN, y, w: RIGHT - MARGIN, h: Math.max(listTop - 32 - y, 120) };
-  ops.push(sketch(model.days, sketchBox, 0.012));
+  ops.push(...sketch(model.days, sketchBox));
 
   model.days.forEach((day, i) => {
     const rowY = listTop + i * rowHeight;
-    ops.push({ kind: 'circle', x: MARGIN + 12, y: rowY + 16, r: 12, fill: day.color });
+    ops.push(...badge(day, MARGIN + 20, rowY + 18, 20));
     const heading = [`Day ${day.dayIndex + 1}`, day.date, day.area].filter(Boolean).join(' · ');
-    const headFont: Font = { family: 'sans', size: rowHeight > 64 ? 26 : 23, weight: 700 };
+    const headFont: Font = { size: rowHeight > 64 ? 27 : 24, weight: 800 };
     ops.push(
       text(
-        truncate(heading, headFont, RIGHT - MARGIN - 40, measure),
-        MARGIN + 40,
+        truncate(heading, headFont, RIGHT - MARGIN - 56, measure),
+        MARGIN + 56,
         rowY,
         headFont,
         INK,
       ),
     );
     const highlights = day.stops.filter((s) => !s.meal).map((s) => s.name);
-    const highFont: Font = { family: 'serif', size: rowHeight > 64 ? 24 : 21, italic: true };
+    const highFont: Font = { size: rowHeight > 64 ? 23 : 20 };
     const line = highlights.length ? highlights.join(' · ') : 'A free day';
     ops.push(
       text(
-        truncate(line, highFont, RIGHT - MARGIN - 40, measure),
-        MARGIN + 40,
+        truncate(line, highFont, RIGHT - MARGIN - 56, measure),
+        MARGIN + 56,
         rowY + headFont.size + 8,
         highFont,
         MUTED,
@@ -157,75 +159,61 @@ export function layoutCover(model: CardModel, measure: Measure): Card {
 
   ops.push(...footer(model, measure, `${model.city} · ${model.dates}`));
   if (model.demo) ops.push(demoStamp(RIGHT - 210, sketchBox.y + 80));
-  return { width: CARD_WIDTH, height: CARD_HEIGHT, background: PAPER, seed: 1, ops };
+  return { width: CARD_WIDTH, height: CARD_HEIGHT, background: PANEL, ops };
 }
 
-/** One day: its route sketch and every stop with its time and why. */
+/** One day: its line on the band, then every stop as a station with its time and why. */
 export function layoutDay(model: CardModel, day: CardDay, measure: Measure): Card {
-  const ops: DrawOp[] = [];
-  const sketchSize = 270;
+  const ops: DrawOp[] = [band()];
+  const sketchSize = 300;
   const sketchX = RIGHT - sketchSize;
   const headerWidth = sketchX - 40 - MARGIN;
 
-  ops.push(tape(MARGIN + 110, 30, -0.06));
-  ops.push(label(model.title.toUpperCase(), MARGIN, MARGIN, MUTED, headerWidth, measure));
+  ops.push(label(model.title.toUpperCase(), MARGIN, MARGIN, PLATE_TEXT, headerWidth, measure));
+  ops.push(...badge(day, MARGIN + 48, MARGIN + 106, 48));
   ops.push(
-    text(
-      `Day ${day.dayIndex + 1}`,
-      MARGIN,
-      MARGIN + 40,
-      { family: 'serif', size: 110, weight: 700 },
-      day.color,
-    ),
+    text(`Day ${day.dayIndex + 1}`, MARGIN + 116, MARGIN + 52, { size: 100, weight: 800 }, SHEET),
   );
-  const dateFont: Font = { family: 'sans', size: 32 };
+  const dateFont: Font = { size: 32, weight: 600 };
   ops.push(
-    text(truncate(day.date, dateFont, headerWidth, measure), MARGIN, MARGIN + 170, dateFont, INK),
+    text(truncate(day.date, dateFont, headerWidth, measure), MARGIN, MARGIN + 182, dateFont, SHEET),
   );
   if (day.area) {
-    const areaFont: Font = { family: 'serif', size: 28, italic: true };
+    const areaFont: Font = { size: 26 };
     ops.push(
       text(
         truncate(`around ${day.area}`, areaFont, headerWidth, measure),
         MARGIN,
-        MARGIN + 214,
+        MARGIN + 224,
         areaFont,
-        MUTED,
+        PLATE_TEXT,
       ),
     );
   }
-  ops.push(sketch([day], { x: sketchX, y: MARGIN - 14, w: sketchSize, h: sketchSize }, 0.035));
+  ops.push(...sketch([day], { x: sketchX, y: 30, w: sketchSize, h: sketchSize - 30 }));
   if (model.demo) ops.push(demoStamp(sketchX + sketchSize / 2, MARGIN + sketchSize / 2));
 
-  const listTop = MARGIN + sketchSize + 36;
+  const listTop = BAND_HEIGHT + 40;
   const listBottom = FOOTER_TOP - 24;
   if (day.stops.length === 0) {
-    ops.push(
-      text(
-        'Nothing open fit this day.',
-        MARGIN,
-        listTop,
-        { family: 'serif', size: 30, italic: true },
-        MUTED,
-      ),
-    );
+    ops.push(text('Nothing open fit this day.', MARGIN, listTop, { size: 30 }, MUTED));
   } else {
     ops.push(...stopList(day, listTop, listBottom - listTop, measure));
   }
 
   const stats = [
     plural(day.stops.length, 'stop'),
-    `${duration(day.walkMinutes)} walking`,
+    `${duration(day.walkMinutes)} on foot`,
     `${duration(day.busyMinutes)} out`,
   ].join(' · ');
   ops.push(...footer(model, measure, stats));
-  return { width: CARD_WIDTH, height: CARD_HEIGHT, background: PAPER, seed: day.dayIndex + 2, ops };
+  return { width: CARD_WIDTH, height: CARD_HEIGHT, background: PANEL, ops };
 }
 
 interface StopFit {
   readonly scale: number;
   readonly whyLines: number;
-  /** Time and name on one line, no category line: for crowded days. */
+  /** No category line: for crowded days. */
   readonly compact: boolean;
 }
 
@@ -246,7 +234,11 @@ function stopList(day: CardDay, top: number, height: number, measure: Measure): 
   for (const fit of STOP_FITS) {
     const blocks = day.stops.map((s) => stopBlock(s, day.color, fit, measure));
     if (sum(blocks.map((b) => b.height)) <= height) {
-      return place(fillSpareRoom(day, blocks, fit, height, measure), top, height);
+      return withLine(
+        place(fillSpareRoom(day, blocks, fit, height, measure), top, height),
+        day,
+        fit,
+      );
     }
   }
   const last = STOP_FITS[STOP_FITS.length - 1] ?? { scale: 0.7, whyLines: 1, compact: true };
@@ -260,10 +252,35 @@ function stopList(day: CardDay, top: number, height: number, measure: Measure): 
     used += block.height;
   }
   const more = day.stops.length - kept.length;
-  const font: Font = { family: 'serif', size: 26, italic: true };
   return [
-    ...place(kept, top),
-    text(`+ ${plural(more, 'more stop')} in the app`, MARGIN + 56, top + used, font, MUTED),
+    ...withLine(place(kept, top), day, last),
+    text(
+      `+ ${plural(more, 'more stop')} in the app`,
+      MARGIN + 64,
+      top + used,
+      { size: 24, weight: 600 },
+      MUTED,
+    ),
+  ];
+}
+
+/** The day's line behind its stations, from the first to the last. */
+function withLine(placed: Placed, day: CardDay, { scale }: StopFit): DrawOp[] {
+  const first = placed.tops[0];
+  const last = placed.tops[placed.tops.length - 1];
+  if (first === undefined || last === undefined || first === last) return placed.ops;
+  const r = Math.round(STATION_R * scale);
+  const width = Math.round(10 * scale);
+  return [
+    {
+      kind: 'rect',
+      x: MARGIN + r - width / 2,
+      y: first + r,
+      w: width,
+      h: last - first,
+      fill: day.color,
+    },
+    ...placed.ops,
   ];
 }
 
@@ -273,6 +290,8 @@ interface StopBlock {
   readonly ops: readonly DrawOp[];
 }
 
+const STATION_R = 20;
+
 function stopBlock(
   stop: CardStop,
   color: string,
@@ -280,52 +299,54 @@ function stopBlock(
   measure: Measure,
 ): StopBlock {
   const s = (n: number) => Math.round(n * scale);
-  const x = MARGIN + s(58);
-  const width = RIGHT - x;
+  const r = s(STATION_R);
+  const x = MARGIN + s(64);
+  const [start = stop.time, end = ''] = stop.time.split('–');
+  const timeFont: Font = { size: s(32), weight: 800 };
+  const timeWidth = measure(start, timeFont) + s(24);
   const ops: DrawOp[] = [
-    { kind: 'circle', x: MARGIN + s(20), y: s(20), r: s(20), fill: color },
-    text(
-      String(stop.number),
-      MARGIN + s(20),
-      s(9),
-      { family: 'sans', size: s(22), weight: 700 },
-      SHEET,
-      'center',
-    ),
+    {
+      kind: 'circle',
+      x: MARGIN + r,
+      y: r,
+      r: r - s(3),
+      fill: stop.meal ? color : SHEET,
+      stroke: INK,
+      strokeWidth: s(7),
+    },
+    text(String(stop.number), MARGIN + r, r - s(10), { size: s(20), weight: 800 }, INK, 'center'),
+    text(start, RIGHT, 0, timeFont, INK, 'right'),
   ];
+  if (end && !compact) {
+    ops.push(text(end, RIGHT, timeFont.size + s(6), { size: s(20), weight: 600 }, MUTED, 'right'));
+  }
   let y = 0;
-  const nameFont: Font = { family: 'serif', size: s(34), weight: 700 };
-  const metaFont: Font = { family: 'mono', size: s(20) };
-  if (compact) {
-    const time = [stop.meal?.toUpperCase(), stop.time].filter(Boolean).join(' · ');
-    const timeWidth = measure(time, metaFont) + s(14);
-    const nameWidth = width - timeWidth;
-    ops.push(text(time, x, y + (nameFont.size - metaFont.size) / 2, metaFont, color));
-    ops.push(
-      text(truncate(stop.name, nameFont, nameWidth, measure), x + timeWidth, y, nameFont, INK),
-    );
-    y += nameFont.size + s(6);
-  } else {
-    ops.push(text(truncate(stop.name, nameFont, width, measure), x, y, nameFont, INK));
-    y += nameFont.size + s(8);
-    const meta = [stop.meal?.toUpperCase(), stop.time, stop.kind].filter(Boolean).join(' · ');
-    ops.push(text(truncate(meta, metaFont, width, measure), x, y, metaFont, color));
-    y += metaFont.size + s(8);
+  const nameFont: Font = { size: s(34), weight: 800 };
+  ops.push(
+    text(truncate(stop.name, nameFont, RIGHT - timeWidth - x, measure), x, y, nameFont, INK),
+  );
+  y += nameFont.size + s(8);
+  if (!compact) {
+    const meta = [stop.meal, stop.kind].filter(Boolean).join(' · ').toUpperCase();
+    const metaFont: Font = { size: s(19), weight: 800 };
+    ops.push(text(truncate(meta, metaFont, RIGHT - timeWidth - x, measure), x, y, metaFont, MUTED));
+    y += metaFont.size + s(10);
   }
 
-  const whyFont: Font = { family: 'serif', size: s(23), italic: true };
+  const width = RIGHT - x;
+  const whyFont: Font = { size: s(23) };
   for (const line of wrap(stop.why, whyFont, width, whyLines, measure)) {
     ops.push(text(line, x, y, whyFont, INK));
     y += whyFont.size * 1.3;
   }
   if (stop.note) {
-    const noteFont: Font = { family: 'sans', size: s(21) };
+    const noteFont: Font = { size: s(21), weight: 600 };
     ops.push(
       text(truncate(`✎ ${stop.note}`, noteFont, width, measure), x, y + s(2), noteFont, MUTED),
     );
     y += noteFont.size * 1.4;
   }
-  return { height: Math.max(y, s(40)) + s(compact ? 14 : 22), ops };
+  return { height: Math.max(y, 2 * r) + s(compact ? 14 : 22), ops };
 }
 
 /** Give stops whose why was cut another line, in order, while the room lasts. */
@@ -350,17 +371,25 @@ function fillSpareRoom(
   return result;
 }
 
+interface Placed {
+  readonly ops: DrawOp[];
+  /** Where each block starts. */
+  readonly tops: number[];
+}
+
 /** Stack blocks from `top`, spreading leftover height as extra gaps (up to a point). */
-function place(blocks: readonly StopBlock[], top: number, height = 0): DrawOp[] {
+function place(blocks: readonly StopBlock[], top: number, height = 0): Placed {
   const spare = height - sum(blocks.map((b) => b.height));
   const gap = blocks.length > 1 ? Math.min(Math.max(spare, 0) / (blocks.length - 1), 18) : 0;
   const ops: DrawOp[] = [];
+  const tops: number[] = [];
   let y = top;
   for (const block of blocks) {
+    tops.push(y);
     ops.push(...block.ops.map((op) => shift(op, y)));
     y += block.height + gap;
   }
-  return ops;
+  return { ops, tops };
 }
 
 function shift(op: DrawOp, dy: number): DrawOp {
@@ -382,31 +411,23 @@ interface Box {
 }
 
 /**
- * A hand-drawn-style route sketch: each day's stops in visiting order, joined by dashed
- * lines, on a sheet of paper. Positions are real coordinates; there is no basemap.
+ * A route sketch like a transit map: each day's stops in visiting order on a line in its
+ * colour, stations white with an ink ring, on a white plate. Positions are real coordinates;
+ * there is no basemap.
  */
-function sketch(days: readonly CardDay[], box: Box, rotate: number): DrawOp {
-  const ops: DrawOp[] = [
-    {
-      kind: 'rect',
-      x: box.x + 6,
-      y: box.y + 8,
-      w: box.w,
-      h: box.h,
-      fill: 'rgba(41, 37, 36, 0.12)',
-    },
-    { kind: 'rect', x: box.x, y: box.y, w: box.w, h: box.h, fill: SHEET, stroke: '#e7e0d0' },
-  ];
-  const project = projector(days, box, days.length > 1 ? 34 : 40);
+function sketch(days: readonly CardDay[], box: Box): DrawOp[] {
+  const ops: DrawOp[] = [{ kind: 'rect', x: box.x, y: box.y, w: box.w, h: box.h, fill: SHEET }];
   const many = days.length > 1;
+  const project = projector(days, box, many ? 34 : 40);
   for (const day of days) {
     const points = day.stops.flatMap((s) => {
       const p = project(s);
       return p ? [p] : [];
     });
-    if (points.length > 1) {
-      ops.push({ kind: 'path', points, color: day.color, width: many ? 4 : 5, dash: [14, 10] });
-    }
+    if (points.length > 1)
+      ops.push({ kind: 'path', points, color: day.color, width: many ? 8 : 10 });
+  }
+  for (const day of days) {
     day.stops.forEach((stop) => {
       const p = project(stop);
       if (!p) return;
@@ -414,31 +435,19 @@ function sketch(days: readonly CardDay[], box: Box, rotate: number): DrawOp {
         kind: 'circle',
         x: p[0],
         y: p[1],
-        r: many ? 9 : 15,
-        fill: day.color,
-        stroke: SHEET,
+        r: many ? 7 : 13,
+        fill: SHEET,
+        stroke: INK,
+        strokeWidth: many ? 4 : 5,
       });
       if (!many) {
         ops.push(
-          text(
-            String(stop.number),
-            p[0],
-            p[1] - 9,
-            { family: 'sans', size: 16, weight: 700 },
-            SHEET,
-            'center',
-          ),
+          text(String(stop.number), p[0], p[1] - 8, { size: 15, weight: 800 }, INK, 'center'),
         );
       }
     });
   }
-  return {
-    kind: 'group',
-    cx: box.x + box.w / 2,
-    cy: box.y + box.h / 2,
-    rotate,
-    ops: [...ops, tape(box.x + 40, box.y + 14, -0.7, 0.6)],
-  };
+  return ops;
 }
 
 /** Fits stops into the box at one scale for both axes, with metres the same either way. */
@@ -469,23 +478,34 @@ function projector(days: readonly CardDay[], box: Box, padding: number) {
   };
 }
 
+/** The dark band across the top. */
+function band(): DrawOp {
+  return { kind: 'rect', x: 0, y: 0, w: CARD_WIDTH, h: BAND_HEIGHT, fill: PLATE };
+}
+
+/** A day's line badge: its number in a circle of its colour. */
+function badge(day: CardDay, cx: number, cy: number, r: number): DrawOp[] {
+  return [
+    { kind: 'circle', x: cx, y: cy, r, fill: day.color },
+    text(
+      String(day.dayIndex + 1),
+      cx,
+      cy - r * 0.62,
+      { size: Math.round(r * 1.2), weight: 800 },
+      dayTextColor(day.dayIndex),
+      'center',
+    ),
+  ];
+}
+
 function footer(model: CardModel, measure: Measure, stats: string): DrawOp[] {
-  const statsFont: Font = { family: 'sans', size: 26, weight: 700 };
-  const creditFont: Font = { family: 'mono', size: 18 };
+  const statsFont: Font = { size: 26, weight: 800 };
+  const creditFont: Font = { size: 18 };
   const credit = `Places: ${model.attribution || '© OpenStreetMap contributors'}`;
   const brand = 'WONDERLUST';
-  const brandWidth = measure(brand, BRAND_FONT) + 24;
+  const brandWidth = measure(brand, BRAND_FONT) + 60;
   return [
-    {
-      kind: 'path',
-      points: [
-        [MARGIN, FOOTER_TOP],
-        [RIGHT, FOOTER_TOP],
-      ],
-      color: MUTED,
-      width: 2,
-      dash: [6, 8],
-    },
+    { kind: 'rect', x: MARGIN, y: FOOTER_TOP, w: RIGHT - MARGIN, h: 4, fill: INK },
     text(
       truncate(stats, statsFont, RIGHT - MARGIN - brandWidth, measure),
       MARGIN,
@@ -500,15 +520,30 @@ function footer(model: CardModel, measure: Measure, stats: string): DrawOp[] {
       creditFont,
       MUTED,
     ),
-    text(brand, RIGHT, FOOTER_TOP + 28, BRAND_FONT, MUTED, 'right'),
+    {
+      kind: 'circle',
+      x: RIGHT - measure(brand, BRAND_FONT) - 26,
+      y: FOOTER_TOP + 39,
+      r: 16,
+      fill: INK,
+    },
+    text(
+      'W',
+      RIGHT - measure(brand, BRAND_FONT) - 26,
+      FOOTER_TOP + 29,
+      { size: 19, weight: 800 },
+      SHEET,
+      'center',
+    ),
+    text(brand, RIGHT, FOOTER_TOP + 27, BRAND_FONT, INK, 'right'),
   ];
 }
 
-const BRAND_FONT: Font = { family: 'mono', size: 22, weight: 700 };
+const BRAND_FONT: Font = { size: 24, weight: 800 };
 
 /** Demo packs are fictional; a card must never pass them off as real places. */
 function demoStamp(cx: number, cy: number): DrawOp {
-  const font: Font = { family: 'mono', size: 26, weight: 700 };
+  const font: Font = { size: 26, weight: 800 };
   return {
     kind: 'group',
     cx,
@@ -521,24 +556,12 @@ function demoStamp(cx: number, cy: number): DrawOp {
         y: cy - 40,
         w: 340,
         h: 80,
-        fill: 'rgba(255, 253, 247, 0.85)',
+        fill: 'rgba(255, 255, 255, 0.9)',
         stroke: STAMP,
       },
       text('DEMO DATA', cx, cy - 32, font, STAMP, 'center'),
       text('FICTIONAL PLACES', cx, cy + 4, font, STAMP, 'center'),
     ],
-  };
-}
-
-function tape(cx: number, cy: number, rotate: number, size = 1): DrawOp {
-  const w = 180 * size;
-  const h = 40 * size;
-  return {
-    kind: 'group',
-    cx,
-    cy,
-    rotate,
-    ops: [{ kind: 'rect', x: cx - w / 2, y: cy - h / 2, w, h, fill: TAPE }],
   };
 }
 
@@ -550,7 +573,7 @@ function label(
   width?: number,
   measure?: Measure,
 ): DrawOp {
-  const font: Font = { family: 'mono', size: 22, weight: 700 };
+  const font: Font = { size: 22, weight: 800 };
   const fitted = width !== undefined && measure ? truncate(value, font, width, measure) : value;
   return text(fitted, x, y, font, color);
 }

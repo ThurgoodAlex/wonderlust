@@ -1,48 +1,295 @@
 @import 'tailwindcss';
 
-/* Numbered stop markers on the map; coloured per day inline. */
-.wl-marker {
+/*
+ * Design tokens (M6.5 design pass, "route diagram"): each day is a line on a transit map. The
+ * look lives here; components use these names through Tailwind classes, never raw palette
+ * colours. Map layers and trip cards take the same values from theme.ts.
+ */
+@theme {
+  --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+
+  --color-steel: #e3e4e1;
+  --color-rail: #d3d5d1;
+  --color-panel: #f3f3f1;
+  --color-sheet: #ffffff;
+  --color-ink: #1d1f21;
+  --color-ink-soft: #34383b;
+  --color-muted: #6b6f72;
+  --color-plate: #26282b;
+  --color-plate-text: #a6a9ac;
+  --color-alert: #c4001a;
+  --color-alert-soft: #fde5e7;
+  --color-notice: #fff4d6;
+  --color-fresh: #f5a800;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-bounce: cubic-bezier(0.18, 1.8, 0.4, 0.9);
+}
+
+@layer base {
+  html {
+    background: var(--color-steel);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Stations on the map: chunky stickers with a hard shadow; ringed in the day colour inline. */
+.wl-station {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 2px solid white;
+  width: 30px;
+  height: 30px;
+  border: 4px solid var(--color-ink);
   border-radius: 9999px;
-  color: white;
+  background: white;
+  color: var(--color-ink);
   font:
-    600 12px/1 system-ui,
+    900 12px/1 var(--font-sans),
     sans-serif;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  box-shadow: 0 3px 0 var(--color-ink);
   cursor: pointer;
   transition:
-    opacity 150ms,
-    transform 150ms;
+    opacity 200ms,
+    transform 350ms var(--ease-spring),
+    background-color 150ms,
+    color 150ms;
 }
 
-.wl-marker--faded {
-  opacity: 0.35;
+.wl-station:hover {
+  transform: translateY(-2px) scale(1.08);
 }
 
-.wl-marker--selected {
-  transform: scale(1.3);
-  z-index: 1;
-  outline: 3px solid rgb(0 0 0 / 0.25);
+.wl-station--selected {
+  transform: translateY(-6px) scale(1.4);
+  background: var(--color-ink);
+  color: white;
+  box-shadow:
+    0 0 0 3px white,
+    0 6px 0 rgb(0 0 0 / 0.25);
 }
 
-/* Replay stop cards slide in as the route reaches them. */
-.wl-replay-card {
-  animation: wl-card-in 350ms ease-out both;
+/* The walker on Play the day: a round little character with a bobbing step. */
+.wl-walker {
+  position: relative;
+  width: 34px;
+  height: 42px;
+  pointer-events: none;
+  z-index: 5;
 }
 
-@keyframes wl-card-in {
+.wl-walker__body {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  width: 28px;
+  height: 34px;
+  padding-bottom: 6px;
+  border: 3.5px solid var(--color-ink);
+  border-radius: 14px 14px 12px 12px;
+  background: var(--color-fresh);
+  box-shadow: inset -4px -4px 0 rgb(0 0 0 / 0.12);
+}
+
+.wl-walker--left .wl-walker__body {
+  transform: scaleX(-1);
+}
+
+.wl-walker__eye {
+  width: 5px;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--color-ink);
+  transform: translateX(2px);
+}
+
+.wl-walker__shadow {
+  position: absolute;
+  left: 7px;
+  bottom: 0;
+  width: 20px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.2);
+}
+
+/*
+ * Motion. Everything below is decoration: switched off for people who ask for reduced motion,
+ * and nothing waits on it.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Stations bounce onto the map one by one as the day's line draws itself. */
+  .wl-station--arrive {
+    animation: wl-pop 520ms var(--ease-bounce) both;
+    animation-delay: var(--wl-delay, 0ms);
+  }
+
+  .wl-station--selected {
+    animation: wl-jelly 600ms var(--ease-spring);
+  }
+
+  .wl-walker__body {
+    animation: wl-bob 360ms ease-in-out infinite alternate;
+  }
+
+  .wl-walker__shadow {
+    animation: wl-squash 360ms ease-in-out infinite alternate;
+  }
+
+  /* Cards, bars and panels arrive with a little overshoot. */
+  .wl-card-in {
+    animation: wl-card 520ms var(--ease-bounce) both;
+    animation-delay: var(--wl-delay, 0ms);
+  }
+
+  .wl-rise-in {
+    animation: wl-rise 380ms var(--ease-spring) both;
+  }
+
+  .wl-drop-in {
+    animation: wl-drop 600ms var(--ease-bounce) both;
+  }
+
+  .wl-panel-in {
+    animation: wl-panel 460ms var(--ease-spring) both;
+  }
+
+  .wl-stop-in {
+    animation: wl-rise 380ms ease-out both;
+    animation-delay: var(--wl-delay, 0ms);
+  }
+
+  .wl-sheet-in {
+    animation: wl-rise 420ms var(--ease-spring) both;
+  }
+
+  .wl-replay-card {
+    animation: wl-card 450ms var(--ease-bounce) both;
+  }
+
+  /* A stop the last re-plan brought in flashes once. */
+  .wl-fresh {
+    animation: wl-fresh 1400ms ease-out both;
+  }
+
+  /* Interest dots bounce when you like something more. */
+  .wl-bounce {
+    animation: wl-pop 420ms var(--ease-bounce) both;
+  }
+
+  /* Planning: a station dot rides along a line. */
+  .wl-ride {
+    animation: wl-ride 1100ms cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+  }
+}
+
+@keyframes wl-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes wl-jelly {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-10px) scale(1.5, 1.3);
+  }
+  70% {
+    transform: translateY(-4px) scale(1.32, 1.46);
+  }
+}
+
+@keyframes wl-bob {
+  from {
+    transform: translateY(0) rotate(-6deg);
+  }
+  to {
+    transform: translateY(-5px) rotate(6deg);
+  }
+}
+
+@keyframes wl-squash {
+  to {
+    transform: scaleX(0.7);
+    opacity: 0.6;
+  }
+}
+
+@keyframes wl-card {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(40px) rotate(2deg) scale(0.92);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wl-replay-card {
-    animation: none;
+@keyframes wl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
+}
+
+@keyframes wl-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+
+@keyframes wl-panel {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+}
+
+@keyframes wl-fresh {
+  0%,
+  30% {
+    background-color: var(--color-notice);
+  }
+}
+
+@keyframes wl-ride {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% - 12px);
+  }
+}
+
+/* MapLibre controls as chunky buttons, clear of the floating bar. */
+.maplibregl-ctrl-top-right {
+  top: 128px;
+}
+
+@media (min-width: 640px) {
+  .maplibregl-ctrl-top-right {
+    top: 96px;
+  }
+}
+
+.maplibregl-ctrl-group {
+  border-radius: 12px !important;
+  box-shadow: 0 3px 0 var(--color-rail) !important;
+}
+
+.maplibregl-ctrl-attrib {
+  font-family: var(--font-sans);
 }

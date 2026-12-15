@@ -1,102 +1,268 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { buildBoard } from './board/board';
 import { useReplay } from './board/useReplay';
+import { buildCardModel } from './card/model';
 import { BoardMap } from './components/BoardMap';
 import { BoardPanel } from './components/BoardPanel';
-import { MapView, type Selection } from './components/MapView';
-import { PlanList } from './components/PlanList';
-import { PreferencesPanel } from './components/PreferencesPanel';
+import { FloatingPanel } from './components/FloatingPanel';
+import { RefreshIcon } from './components/icons';
+import { MapView } from './components/MapView';
+import { NewTrip } from './components/NewTrip';
+import { CityPicker, DatesPicker, TastePicker } from './components/PreferencesPanel';
+import { StopCards } from './components/StopCards';
+import { BUTTON, LABEL } from './components/styles';
+import { TopBar, type Panel } from './components/TopBar';
 import { TripCardDialog } from './components/TripCardDialog';
-import { buildCardModel } from './card/model';
-import { isoDate, setNote, toggleVisited, tripTitle, type Trip } from './plan/trip';
+import { TripsView } from './components/TripsView';
+import { cityName } from './plan/labels';
+import {
+  isOutdated,
+  isoDate,
+  nextStop,
+  setNote,
+  toggleVisited,
+  tripDayIndex,
+  tripTitle,
+  type Trip,
+} from './plan/trip';
+import { useTripPlanner, type Status } from './plan/useTripPlanner';
 import type { PackInfo } from './solver/protocol';
-import { useTripPlanner } from './plan/useTripPlanner';
+
+/** How long Play the day stays on each stop. */
+const PLAY_STEP_MS = 2200;
 
 export function App() {
   const planner = useTripPlanner();
   const { trip, pack, status, notice } = planner;
-  const [selected, setSelected] = useState<Selection | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
   const [cardOpen, setCardOpen] = useState(false);
-  const [view, setView] = useState<'plan' | 'board'>('plan');
+  const [playing, setPlaying] = useState(false);
   const replay = useReplay();
+  const wide = useWide();
+  const [trayHeight, setTrayHeight] = useState(320);
+
+  const today = isoDate(new Date());
+  const todayIndex = trip ? tripDayIndex(trip, today) : null;
+
+  // The day on screen: today's while the trip is on, else the first. Reset per trip.
+  const [activeDay, setActiveDay] = useState(0);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [dayFor, setDayFor] = useState<string | null>(null);
+  if (trip && trip.id !== dayFor) {
+    setDayFor(trip.id);
+    setActiveDay(todayIndex ?? 0);
+    setChosen(null);
+    setPlaying(false);
+  }
+  const days = trip?.plan?.days ?? [];
+  const day = days[Math.min(activeDay, Math.max(days.length - 1, 0))] ?? null;
+  const now = new Date();
+  const todayPlan = todayIndex !== null ? days[todayIndex] : undefined;
+  const next =
+    todayPlan && trip
+      ? (nextStop(todayPlan, now.getHours() * 60 + now.getMinutes(), trip.visited)?.place ?? null)
+      : null;
+  // The open card: the one chosen on this day, else what's next, else the first stop.
+  const current =
+    (day?.stops.some((s) => s.place === chosen) ? chosen : null) ??
+    (day?.stops.some((s) => s.place === next) ? next : null) ??
+    day?.stops[0]?.place ??
+    null;
+
+  // Play the day: step through the stops, then stop at the last one.
+  useEffect(() => {
+    if (!playing || !day) return;
+    const index = day.stops.findIndex((s) => s.place === current);
+    const following = day.stops[index + 1];
+    const timer = setTimeout(() => {
+      if (following) setChosen(following.place);
+      else setPlaying(false);
+    }, PLAY_STEP_MS);
+    return () => clearTimeout(timer);
+  }, [playing, day, current]);
+
   const allTrips = useMemo(
     () => (trip ? [trip, ...planner.trips.filter((t) => t.id !== trip.id)] : planner.trips),
     [trip, planner.trips],
   );
-  const board = useMemo(() => buildBoard(allTrips, isoDate(new Date())), [allTrips]);
+  const board = useMemo(() => buildBoard(allTrips, today), [allTrips, today]);
+
+  // With no trip yet, the app opens on New trip and there's nothing to go back to.
+  const firstRun = planner.listed && !trip;
+  const shown: Panel = firstRun ? 'new' : panel;
+  const open = (next: Panel) => {
+    setPanel(next);
+    setPlaying(false);
+    if (next !== 'board') replay.stop();
+  };
+  const boardMode = shown === 'board';
   const busy = status.kind === 'solving' || status.kind === 'loading';
-  const city = pack?.city ?? '';
+  const panelOpen = shown !== null;
+  const insets = {
+    top: wide ? 90 : 124,
+    bottom: panelOpen && !wide ? 0 : trayHeight,
+    left: panelOpen && wide ? 440 : 0,
+    right: 0,
+  };
 
   return (
-    <div className="flex h-dvh flex-col bg-stone-50 text-stone-800 lg:flex-row">
-      <aside className="flex min-h-0 flex-1 flex-col border-stone-200 lg:w-[30rem] lg:flex-none lg:border-r">
-        <header className="flex items-center gap-2 border-b border-stone-200 px-4 py-3">
-          <h1 className="text-lg font-semibold tracking-tight text-teal-800">Wonderlust</h1>
-          <div
-            role="tablist"
-            aria-label="View"
-            className="flex rounded-md bg-stone-100 p-0.5 text-sm"
-          >
-            {(['plan', 'board'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={view === v}
-                className={`rounded px-2 py-0.5 font-medium ${
-                  view === v ? 'bg-white text-teal-800 shadow-sm' : 'text-stone-600'
-                }`}
-                onClick={() => {
-                  setView(v);
-                  replay.stop();
-                }}
+    <div className="relative h-dvh overflow-hidden bg-steel text-ink">
+      <div className="absolute inset-0">
+        {boardMode ? (
+          <BoardMap trips={board.trips} replay={replay.state} />
+        ) : (
+          <MapView
+            plan={trip?.plan ?? null}
+            places={trip?.places ?? {}}
+            center={pack?.center ?? null}
+            activeDay={day?.dayIndex ?? 0}
+            current={current}
+            walking={playing}
+            insets={insets}
+            onSelect={(selection) => {
+              setActiveDay(selection.dayIndex);
+              setChosen(selection.place);
+              setPlaying(false);
+              if (!wide) setPanel(null);
+            }}
+          />
+        )}
+      </div>
+
+      <div className="pointer-events-none absolute inset-0">
+        <TopBar
+          trip={trip}
+          panel={shown}
+          activeDay={day?.dayIndex ?? 0}
+          today={todayIndex}
+          canShare={Boolean(trip?.plan && pack && !busy)}
+          onDay={(d) => {
+            setActiveDay(d);
+            setChosen(null);
+            setPlaying(false);
+          }}
+          onPanel={(p) => (firstRun ? undefined : open(p))}
+          onShare={() => setCardOpen(true)}
+          onTitle={(title) => planner.updateDetails((t) => ({ ...t, title }))}
+        />
+
+        {!boardMode && (
+          <Notices>
+            {notice && (
+              <Notice onDismiss={planner.dismissNotice}>
+                That city&apos;s pack isn&apos;t published yet, so this trip uses the fictional demo
+                city.
+              </Notice>
+            )}
+            {pack?.demo && trip && (
+              <Notice>
+                <strong>Demo data.</strong> These places are made up, for trying the planner out.
+              </Notice>
+            )}
+            {trip && isOutdated(trip) && status.kind !== 'solving' && (
+              <Notice
+                action={
+                  <button type="button" className={BUTTON.primary} onClick={planner.refreshPlan}>
+                    <RefreshIcon /> Refresh
+                  </button>
+                }
               >
-                {v === 'plan' ? 'Plan' : 'Travel board'}
-              </button>
-            ))}
-          </div>
-          {trip && view === 'plan' && (
-            <select
-              aria-label="Saved trips"
-              className="ml-auto max-w-48 truncate rounded-md border border-stone-300 bg-white px-2 py-1 text-sm"
-              value={trip.id}
-              onChange={(e) => {
-                setSelected(null);
-                if (e.target.value === 'new') planner.startTrip();
-                else planner.openTrip(e.target.value);
+                The planner has improved since this plan was made. Your kept stops, notes and visits
+                stay.
+              </Notice>
+            )}
+            {trip?.plan?.warnings.some((w) => w.kind === 'pinUnplaced') && (
+              <Notice>
+                A kept stop couldn&apos;t fit its day (closed that day, or the day is full). Let one
+                go or try another pace.
+              </Notice>
+            )}
+            <StatusNotice status={status} />
+          </Notices>
+        )}
+
+        {!boardMode && trip && !(panelOpen && !wide) && (
+          <StopCards
+            left={insets.left}
+            onHeight={setTrayHeight}
+            trip={trip}
+            day={day}
+            places={trip.places}
+            changed={planner.changed}
+            current={current}
+            next={next}
+            busy={busy}
+            playing={playing}
+            onPlay={() => {
+              if (!playing && day && current === day.stops[day.stops.length - 1]?.place) {
+                setChosen(day.stops[0]?.place ?? null);
+              }
+              setPlaying(!playing);
+            }}
+            onCurrent={(place) => {
+              setChosen(place);
+              setPlaying(false);
+            }}
+            onPin={planner.togglePin}
+            onRemove={(place, dayIndex) => planner.removeStop(place, dayIndex)}
+            onNote={(osmId, note) => planner.updateDetails((t) => setNote(t, osmId, note))}
+            onVisited={(stop, dayIndex) =>
+              planner.updateDetails((t) => toggleVisited(t, stop, dayIndex, t.places[stop.place]))
+            }
+          />
+        )}
+
+        {shown === 'trips' && (
+          <FloatingPanel title="Your trips" onClose={() => open(null)}>
+            <TripsView
+              trips={planner.trips}
+              openId={trip?.id ?? null}
+              onNew={() => open('new')}
+              onOpen={(id) => {
+                planner.openTrip(id);
+                open(null);
               }}
-            >
-              {!planner.trips.some((t) => t.id === trip.id) && (
-                <option value={trip.id}>{tripTitle(trip, city)}</option>
-              )}
-              {planner.trips.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.id === trip.id
-                    ? tripTitle(trip, city)
-                    : tripTitle(t, t.source === 'demo' ? 'Demo city' : 'Prague')}
-                </option>
-              ))}
-              <option value="new">+ New trip</option>
-            </select>
-          )}
-          {trip && view === 'plan' && planner.trips.some((t) => t.id === trip.id) && (
-            <button
-              type="button"
-              className="rounded px-2 py-1 text-xs text-stone-500 hover:bg-red-50 hover:text-red-700"
-              onClick={() => {
-                if (window.confirm(`Delete “${tripTitle(trip, city)}” from this device?`)) {
-                  setSelected(null);
-                  void planner.removeTrip(trip.id);
+              onDelete={(t) => {
+                const title = tripTitle(t, cityName(t));
+                if (window.confirm(`Delete “${title}” from this device?`)) {
+                  void planner.removeTrip(t.id);
                 }
               }}
-            >
-              Delete
-            </button>
-          )}
-        </header>
-
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
-          {view === 'board' && (
+            />
+          </FloatingPanel>
+        )}
+        {shown === 'new' && (
+          <FloatingPanel title="New trip" onClose={firstRun ? null : () => open(null)}>
+            <NewTrip
+              onCancel={firstRun ? null : () => open('trips')}
+              onDone={(fresh) => {
+                planner.createTrip(fresh);
+                open(null);
+              }}
+            />
+          </FloatingPanel>
+        )}
+        {shown === 'adjust' && trip && (
+          <FloatingPanel title="Adjust the trip" onClose={() => open(null)}>
+            <div className="space-y-6 px-5 pt-5 pb-8">
+              <h2 className="pr-12 text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
+                Adjust
+              </h2>
+              <p className="-mt-3 text-sm text-muted">The plan updates as you change things.</p>
+              <section>
+                <h3 className={`${LABEL} mb-2 text-muted`}>Where</h3>
+                <CityPicker trip={trip} onChange={planner.updateInputs} />
+              </section>
+              <section>
+                <h3 className={`${LABEL} mb-2 text-muted`}>When</h3>
+                <DatesPicker trip={trip} onChange={planner.updateInputs} />
+              </section>
+              <TastePicker trip={trip} onChange={planner.updateInputs} />
+            </div>
+          </FloatingPanel>
+        )}
+        {shown === 'board' && (
+          <FloatingPanel title="Travel board" onClose={() => open(null)}>
             <BoardPanel
               board={board}
               replay={replay.state}
@@ -104,102 +270,93 @@ export function App() {
               onToggleReplay={replay.toggle}
               onStopReplay={replay.stop}
             />
-          )}
-          {view === 'plan' && notice && (
-            <div className="flex gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900">
-              <p>
-                The Prague pack hasn&apos;t been built yet, so this trip uses a fictional demo city.
-                Pick Prague again once the pack is published.
-              </p>
-              <button
-                type="button"
-                className="self-start text-sky-700"
-                onClick={planner.dismissNotice}
-              >
-                ✕
-              </button>
-            </div>
-          )}
-          {view === 'plan' && pack?.demo && (
-            <p className="rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-950">
-              <strong>Demo data.</strong> These places are made up, for trying the planner out. They
-              sit in the open sea on the map so they can&apos;t be mistaken for real ones.
-            </p>
-          )}
-          {view === 'plan' && trip && (
-            <>
-              <input
-                aria-label="Trip title"
-                className="w-full border-b border-transparent bg-transparent text-xl font-semibold text-stone-900 outline-none placeholder:text-stone-400 focus:border-stone-300"
-                placeholder={tripTitle({ ...trip, title: '' }, city)}
-                value={trip.title}
-                onChange={(e) => planner.updateDetails((t) => ({ ...t, title: e.target.value }))}
-              />
-              <PreferencesPanel trip={trip} onChange={planner.updateInputs} />
-              <div className="flex items-center gap-2">
-                <StatusLine status={status} />
-                {trip.plan && pack && (
-                  <button
-                    type="button"
-                    className="ml-auto shrink-0 rounded-md border border-teal-700 px-3 py-1 text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-40"
-                    disabled={busy}
-                    onClick={() => setCardOpen(true)}
-                  >
-                    Trip card
-                  </button>
-                )}
-              </div>
-              {trip.plan && (
-                <PlanList
-                  trip={trip}
-                  plan={trip.plan}
-                  places={trip.places}
-                  changed={planner.changed}
-                  selected={selected}
-                  busy={busy}
-                  onSelect={setSelected}
-                  onPin={planner.togglePin}
-                  onRemove={(place, dayIndex) => {
-                    setSelected(null);
-                    planner.removeStop(place, dayIndex);
-                  }}
-                  onNote={(osmId, note) => planner.updateDetails((t) => setNote(t, osmId, note))}
-                  onVisited={(stop, dayIndex) =>
-                    planner.updateDetails((t) =>
-                      toggleVisited(t, stop, dayIndex, t.places[stop.place]),
-                    )
-                  }
-                />
-              )}
-            </>
-          )}
-        </div>
-        {pack && (
-          <footer className="border-t border-stone-200 px-4 py-2 text-[11px] text-stone-500">
-            Places: {pack.attribution}
-            {pack.osmTimestamp && `, data as of ${pack.osmTimestamp.slice(0, 10)}`}. Trips are saved
-            only on this device.
-          </footer>
+          </FloatingPanel>
         )}
-      </aside>
+
+        {pack && (
+          <p className="pointer-events-auto absolute right-3 bottom-1 hidden text-[10px] text-muted sm:block">
+            Places: {pack.attribution}. Trips stay on this device.
+          </p>
+        )}
+      </div>
+
       {cardOpen && trip && pack && (
         <CardDialog trip={trip} pack={pack} onClose={() => setCardOpen(false)} />
       )}
-      <main className="h-[40dvh] shrink-0 lg:h-auto lg:flex-1">
-        {view === 'plan' ? (
-          <MapView
-            plan={trip?.plan ?? null}
-            places={trip?.places ?? {}}
-            center={pack?.center ?? null}
-            selected={selected}
-            onSelect={setSelected}
-          />
-        ) : (
-          <BoardMap trips={board.trips} replay={replay.state} />
-        )}
-      </main>
     </div>
   );
+}
+
+/** Small messages floating under the top bar. */
+function Notices({ children }: { children: ReactNode }) {
+  return (
+    <div className="absolute inset-x-2.5 top-[124px] z-10 mx-auto flex max-w-md flex-col gap-2 sm:top-[96px]">
+      {children}
+    </div>
+  );
+}
+
+function Notice({
+  children,
+  action,
+  onDismiss,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  onDismiss?: () => void;
+}) {
+  return (
+    <div className="wl-drop-in pointer-events-auto flex items-center gap-3 rounded-[16px] bg-notice px-4 py-2.5 text-sm shadow-[0_3px_0_#e8d9a6,0_10px_24px_-14px_rgb(0_0_0/0.5)]">
+      <p className="flex-1">{children}</p>
+      {action}
+      {onDismiss && (
+        <button type="button" aria-label="Dismiss" className="font-bold" onClick={onDismiss}>
+          ✕
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Planning progress: a station rides along a line while the worker solves. */
+function StatusNotice({ status }: { status: Status }) {
+  if (status.kind === 'ready') return null;
+  if (status.kind === 'error') {
+    return (
+      <p
+        role="alert"
+        className="pointer-events-auto rounded-[16px] bg-alert-soft px-4 py-2.5 text-sm text-alert"
+      >
+        {status.message}
+      </p>
+    );
+  }
+  return (
+    <div
+      role="status"
+      className="wl-drop-in mx-auto flex items-center gap-3 rounded-full bg-sheet px-4 py-2 shadow-[0_3px_0_var(--color-rail)]"
+    >
+      <span className="relative h-1.5 w-16 rounded-full bg-rail">
+        <span className="wl-ride absolute -top-[3px] left-0 h-3 w-3 rounded-full border-[3px] border-ink bg-sheet" />
+      </span>
+      <span className="text-sm font-bold">
+        {status.kind === 'loading' ? 'Loading the city…' : 'Planning…'}
+      </span>
+    </div>
+  );
+}
+
+/** True on screens wide enough for panels beside the cards rather than over them. */
+function useWide(): boolean {
+  const query = '(min-width: 640px)';
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const change = () => setWide(list.matches);
+    list.addEventListener('change', change);
+    return () => list.removeEventListener('change', change);
+  }, []);
+  return wide;
 }
 
 function CardDialog({ trip, pack, onClose }: { trip: Trip; pack: PackInfo; onClose: () => void }) {
@@ -208,23 +365,4 @@ function CardDialog({ trip, pack, onClose }: { trip: Trip; pack: PackInfo; onClo
     [trip, pack],
   );
   return model ? <TripCardDialog model={model} onClose={onClose} /> : null;
-}
-
-function StatusLine({ status }: { status: ReturnType<typeof useTripPlanner>['status'] }) {
-  switch (status.kind) {
-    case 'loading':
-      return <p className="text-sm text-stone-500">Loading the city…</p>;
-    case 'solving':
-      return <p className="text-sm text-stone-500">Planning…</p>;
-    case 'error':
-      return (
-        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{status.message}</p>
-      );
-    case 'ready':
-      return status.milliseconds === null ? null : (
-        <p className="text-xs text-stone-400">
-          Planned on this device in {Math.max(1, Math.round(status.milliseconds))} ms.
-        </p>
-      );
-  }
 }

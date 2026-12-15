@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cardPages, layoutCard, type CardPage } from '../card/layout';
 import type { CardModel } from '../card/model';
-import { canvasMeasure, canvasToPng, cardFileName, drawCard } from '../card/render';
+import { canvasMeasure, canvasToPng, cardFileName, drawCard, loadCardFonts } from '../card/render';
 
 interface Props {
   readonly model: CardModel;
@@ -25,11 +25,20 @@ export function TripCardDialog({ model, onClose }: Props) {
     const el = canvas.current;
     const ctx = el?.getContext('2d');
     if (!el || !ctx) return;
-    const shown = cardPages(model)[pageIndex] ?? { kind: 'cover' };
-    const card = layoutCard(model, shown, canvasMeasure(ctx));
-    el.width = card.width;
-    el.height = card.height;
-    drawCard(ctx, card);
+    let cancelled = false;
+    void loadCardFonts()
+      .catch(() => undefined)
+      .then(() => {
+        if (cancelled) return;
+        const shown = cardPages(model)[pageIndex] ?? { kind: 'cover' };
+        const card = layoutCard(model, shown, canvasMeasure(ctx));
+        el.width = card.width;
+        el.height = card.height;
+        drawCard(ctx, card);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [model, pageIndex]);
 
   const fileName = cardFileName(model.title, pageName(page));

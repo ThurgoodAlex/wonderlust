@@ -1,112 +1,153 @@
-import { INTERESTS, type Interest, type Pace } from '@wonderlust/engine';
+import { INTERESTS, type Interest } from '@wonderlust/engine';
+import { useState } from 'react';
+import { INTEREST_LABELS, PACES } from '../plan/labels';
 import { MAX_DAYS, withDays, type Trip } from '../plan/trip';
 import { PACK_SOURCES } from '../solver/packs';
-import type { PackSource } from '../solver/protocol';
-
-const INTEREST_LABELS: Readonly<Record<Interest, string>> = {
-  museums: 'Museums',
-  art: 'Art',
-  history: 'History',
-  viewpoints: 'Viewpoints',
-  parks: 'Parks',
-  bookshops: 'Bookshops',
-  vintage: 'Vintage & records',
-  markets: 'Markets',
-  cafes: 'Cafés',
-  food: 'Food',
-  nightlife: 'Nightlife',
-};
-
-const PACES: readonly { pace: Pace; label: string }[] = [
-  { pace: 'relaxed', label: 'Relaxed' },
-  { pace: 'normal', label: 'Normal' },
-  { pace: 'packed', label: 'Packed' },
-];
+import { CheckIcon } from './icons';
+import { LABEL } from './styles';
 
 const MAX_WEIGHT = 3;
-const WEIGHT_WORDS = ['', 'Like', 'Really like', 'Love'];
+const WEIGHT_WORDS = ['Not a priority', 'Like', 'Really like', 'Love'];
 
 interface Props {
   readonly trip: Trip;
   readonly onChange: (change: (t: Trip) => Trip) => void;
 }
 
-/** Preference chips and trip basics (PRD US-001, US-002). Every change re-solves the plan. */
-export function PreferencesPanel({ trip, onChange }: Props) {
+/** Where the trip goes: one big choice per city pack. */
+export function CityPicker({ trip, onChange }: Props) {
+  return (
+    <div role="radiogroup" aria-label="City" className="grid gap-2">
+      {PACK_SOURCES.map((p) => {
+        const on = trip.source === p.source;
+        return (
+          <button
+            key={p.source}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            className={`flex items-center gap-3 rounded-md border-2 px-4 py-3 text-left transition active:scale-[0.99] ${
+              on ? 'border-ink bg-sheet' : 'border-transparent bg-sheet/60 hover:border-rail'
+            }`}
+            onClick={() => onChange((t) => ({ ...t, source: p.source }))}
+          >
+            <span
+              className={`grid h-6 w-6 place-items-center rounded-full border-4 border-ink transition ${
+                on ? 'bg-ink text-white' : 'bg-sheet'
+              }`}
+            >
+              {on && <CheckIcon className="h-3 w-3" />}
+            </span>
+            <span className="font-extrabold">{p.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** When: the first day and how many days. */
+export function DatesPicker({ trip, onChange }: Props) {
+  return (
+    <div className="flex flex-wrap items-end gap-4">
+      <label className={`${LABEL} text-muted`}>
+        First day
+        <input
+          type="date"
+          className="mt-1.5 block rounded border-2 border-ink bg-sheet px-3 py-2 text-base font-semibold tracking-normal text-ink normal-case"
+          value={trip.startDate}
+          onChange={(e) => e.target.value && onChange((t) => ({ ...t, startDate: e.target.value }))}
+        />
+      </label>
+      <div>
+        <span className={`${LABEL} text-muted`}>Days</span>
+        <div className="mt-1.5 flex items-center rounded border-2 border-ink bg-sheet">
+          <Stepper
+            label="One day fewer"
+            disabled={trip.days <= 1}
+            onClick={() => onChange((t) => withDays(t, t.days - 1))}
+          >
+            −
+          </Stepper>
+          <span className="w-10 text-center text-lg font-extrabold tabular-nums" aria-live="polite">
+            {trip.days}
+          </span>
+          <Stepper
+            label="One day more"
+            disabled={trip.days >= MAX_DAYS}
+            onClick={() => onChange((t) => withDays(t, t.days + 1))}
+          >
+            +
+          </Stepper>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stepper(props: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={props.label}
+      disabled={props.disabled}
+      className="h-10 w-10 text-xl font-bold transition hover:bg-steel active:scale-90 disabled:opacity-30"
+      onClick={props.onClick}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+/** What the planner optimises for: pace, interests and the two filters (PRD US-001, US-002). */
+export function TastePicker({ trip, onChange }: Props) {
   const prefs = trip.preferences;
+  const [bounced, setBounced] = useState<Interest | null>(null);
   const setPrefs = (patch: Partial<Trip['preferences']>) =>
     onChange((t) => ({ ...t, preferences: { ...t.preferences, ...patch } }));
 
   return (
-    <section className="space-y-4" aria-label="Trip preferences">
-      <div className="grid grid-cols-[1fr_auto_auto] items-end gap-2">
-        <label className="text-xs font-medium text-stone-500">
-          City
-          <select
-            className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-800"
-            value={trip.source}
-            onChange={(e) => onChange((t) => ({ ...t, source: e.target.value as PackSource }))}
-          >
-            {PACK_SOURCES.map((p) => (
-              <option key={p.source} value={p.source}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs font-medium text-stone-500">
-          Start
-          <input
-            type="date"
-            className="mt-1 block rounded-md border border-stone-300 bg-white px-2 py-1 text-sm text-stone-800"
-            value={trip.startDate}
-            onChange={(e) =>
-              e.target.value && onChange((t) => ({ ...t, startDate: e.target.value }))
-            }
-          />
-        </label>
-        <label className="text-xs font-medium text-stone-500">
-          Days
-          <input
-            type="number"
-            min={1}
-            max={MAX_DAYS}
-            className="mt-1 block w-16 rounded-md border border-stone-300 bg-white px-2 py-1 text-sm text-stone-800"
-            value={trip.days}
-            onChange={(e) => {
-              const days = Number(e.target.value);
-              if (days >= 1) onChange((t) => withDays(t, days));
-            }}
-          />
-        </label>
-      </div>
-
+    <div className="space-y-5">
       <div>
-        <h2 className="mb-1.5 text-xs font-medium text-stone-500">Pace</h2>
-        <div className="inline-flex rounded-lg bg-stone-200 p-0.5" role="radiogroup">
-          {PACES.map(({ pace, label }) => (
-            <button
-              key={pace}
-              type="button"
-              role="radio"
-              aria-checked={prefs.pace === pace}
-              className={`rounded-md px-3 py-1 text-sm ${
-                prefs.pace === pace
-                  ? 'bg-white font-medium text-teal-800 shadow-sm'
-                  : 'text-stone-600'
-              }`}
-              onClick={() => setPrefs({ pace })}
-            >
-              {label}
-            </button>
-          ))}
+        <h3 className={`${LABEL} mb-2 text-muted`}>Pace</h3>
+        <div role="radiogroup" aria-label="Pace" className="grid grid-cols-3 gap-1.5">
+          {PACES.map(({ pace, label, hint }) => {
+            const on = prefs.pace === pace;
+            return (
+              <button
+                key={pace}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                className={`rounded border-2 px-2 py-2 text-left transition active:scale-[0.97] ${
+                  on ? 'border-ink bg-ink text-white' : 'border-rail bg-sheet hover:border-ink'
+                }`}
+                onClick={() => setPrefs({ pace })}
+              >
+                <span className="block text-sm font-extrabold">{label}</span>
+                <span
+                  className={`block text-[11px] leading-tight ${on ? 'text-rail' : 'text-muted'}`}
+                >
+                  {hint}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div>
-        <h2 className="mb-1.5 text-xs font-medium text-stone-500">
-          What are you into? <span className="font-normal">Tap again to like it more.</span>
-        </h2>
+        <h3 className={`${LABEL} mb-2 text-muted`}>
+          What are you into?{' '}
+          <span className="font-medium tracking-normal normal-case">
+            Tap again to like it more.
+          </span>
+        </h3>
         <div className="flex flex-wrap gap-1.5">
           {INTERESTS.map((interest) => {
             const weight = prefs.interests[interest] ?? 0;
@@ -116,19 +157,28 @@ export function PreferencesPanel({ trip, onChange }: Props) {
                 key={interest}
                 type="button"
                 aria-pressed={weight > 0}
-                title={weight ? WEIGHT_WORDS[weight] : 'Not a priority'}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors ${
-                  weight
-                    ? 'border-teal-700 bg-teal-700 text-white'
-                    : 'border-stone-300 bg-white text-stone-700 hover:border-teal-600'
+                aria-label={`${INTEREST_LABELS[interest]}: ${WEIGHT_WORDS[weight]}`}
+                className={`flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-sm font-bold transition active:scale-95 ${
+                  weight ? 'border-ink bg-ink text-white' : 'border-rail bg-sheet hover:border-ink'
                 }`}
-                onClick={() => setPrefs({ interests: { ...prefs.interests, [interest]: next } })}
+                onClick={() => {
+                  setPrefs({ interests: { ...prefs.interests, [interest]: next } });
+                  setBounced(interest);
+                }}
               >
                 {INTEREST_LABELS[interest]}
                 {weight > 0 && (
-                  <span aria-label={`${WEIGHT_WORDS[weight]}`} className="tracking-tighter">
-                    {'●'.repeat(weight)}
-                    <span className="opacity-40">{'●'.repeat(MAX_WEIGHT - weight)}</span>
+                  <span
+                    key={`${interest}-${weight}`}
+                    aria-hidden="true"
+                    className={`flex gap-0.5 ${bounced === interest ? 'wl-bounce' : ''}`}
+                  >
+                    {Array.from({ length: MAX_WEIGHT }, (_, i) => (
+                      <span
+                        key={i}
+                        className={`h-1.5 w-1.5 rounded-full ${i < weight ? 'bg-fresh' : 'bg-white/30'}`}
+                      />
+                    ))}
                   </span>
                 )}
               </button>
@@ -137,26 +187,36 @@ export function PreferencesPanel({ trip, onChange }: Props) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-stone-700">
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="accent-teal-700"
-            checked={prefs.noChains}
-            onChange={(e) => setPrefs({ noChains: e.target.checked })}
-          />
-          No chains
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="accent-teal-700"
-            checked={prefs.offBeatenPath}
-            onChange={(e) => setPrefs({ offBeatenPath: e.target.checked })}
-          />
-          Off the beaten path
-        </label>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
+        <Toggle
+          label="No chains"
+          on={prefs.noChains}
+          onChange={(noChains) => setPrefs({ noChains })}
+        />
+        <Toggle
+          label="Off the beaten path"
+          on={prefs.offBeatenPath}
+          onChange={(offBeatenPath) => setPrefs({ offBeatenPath })}
+        />
       </div>
-    </section>
+    </div>
+  );
+}
+
+function Toggle(props: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2">
+      <input
+        type="checkbox"
+        className="peer sr-only"
+        checked={props.on}
+        onChange={(e) => props.onChange(e.target.checked)}
+      />
+      <span
+        aria-hidden="true"
+        className="relative h-6 w-10 rounded-full bg-rail transition peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ink after:absolute after:top-1 after:left-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform after:duration-300 after:ease-[var(--ease-spring)] peer-checked:after:translate-x-4"
+      />
+      {props.label}
+    </label>
   );
 }

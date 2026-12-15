@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import type { Plan } from '@wonderlust/engine';
+import { PLANNER_VERSION, type DayPlan, type Plan } from '@wonderlust/engine';
 import {
   dateOfDay,
+  isOutdated,
   isoDate,
+  nextStop,
   newPlaces,
   newTrip,
   planRequest,
   removePlace,
   setNote,
   togglePin,
+  tripDayIndex,
+  tripTiming,
+  upgradeTrip,
   weekdayOf,
   withDays,
 } from './trip';
@@ -78,5 +83,44 @@ describe('trip', () => {
   it('finds the places a re-solve added', () => {
     expect([...newPlaces(planWith([1, 2], [3]), planWith([1, 4], [3, 5]))]).toEqual([4, 5]);
     expect(newPlaces(null, planWith([1])).size).toBe(0);
+  });
+});
+
+describe('trips over time', () => {
+  it('knows which trip day today is', () => {
+    expect(tripDayIndex(trip, '2027-09-13')).toBeNull();
+    expect(tripDayIndex(trip, '2027-09-14')).toBe(0);
+    expect(tripDayIndex(trip, '2027-09-16')).toBe(2);
+    expect(tripDayIndex(trip, '2027-09-17')).toBeNull();
+    expect(tripDayIndex({ startDate: '2027-10-30', days: 3 }, '2027-11-01')).toBe(2);
+  });
+
+  it('sorts a trip into now, upcoming or past', () => {
+    expect(tripTiming(trip, '2027-09-15')).toBe('now');
+    expect(tripTiming(trip, '2027-09-01')).toBe('upcoming');
+    expect(tripTiming(trip, '2027-09-20')).toBe('past');
+  });
+
+  it('finds the next stop: not visited and not over yet', () => {
+    const stop = (osmId: string, start: number, end: number) =>
+      ({ osmId, start, end }) as DayPlan['stops'][number];
+    const day = {
+      stops: [stop('a', 600, 660), stop('b', 670, 700), stop('c', 720, 800)],
+    } as unknown as DayPlan;
+    expect(nextStop(day, 500, {})?.osmId).toBe('a');
+    expect(nextStop(day, 665, {})?.osmId).toBe('b');
+    const visited = { b: { name: 'b', category: 'x', lat: 0, lng: 0, date: '', time: 0 } };
+    expect(nextStop(day, 665, visited)?.osmId).toBe('c');
+    expect(nextStop(day, 900, {})).toBeNull();
+  });
+
+  it('flags plans from an older planner, including ones saved before versions', () => {
+    const planned = { ...trip, plan: planWith([1]) };
+    expect(isOutdated(trip)).toBe(false);
+    expect(isOutdated({ ...planned, plannerVersion: PLANNER_VERSION })).toBe(false);
+    expect(isOutdated({ ...planned, plannerVersion: PLANNER_VERSION - 1 })).toBe(true);
+    const old = { ...planned } as Partial<typeof planned>;
+    delete old.plannerVersion;
+    expect(isOutdated(upgradeTrip(old as typeof planned))).toBe(true);
   });
 });

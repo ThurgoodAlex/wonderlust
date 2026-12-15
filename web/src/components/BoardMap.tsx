@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import type { BoardTrip } from '../board/board';
 import type { ReplayState } from '../board/useReplay';
 import { createBaseMap } from './baseMap';
+import { PALETTE } from '../theme';
+import { dayColor } from './dayColors';
 
 interface Props {
   readonly trips: readonly BoardTrip[];
@@ -120,7 +122,7 @@ function replayData(replay: ReplayState | null): FeatureCollection {
       properties: { color: line.color, kind: 'route' },
       geometry: { type: 'LineString', coordinates: line.coordinates },
     }));
-  const color = frame.lines[frame.dayIndex]?.color ?? '#0f766e';
+  const color = frame.lines[frame.dayIndex]?.color ?? dayColor(0);
   for (const stop of frame.reached) {
     features.push({
       type: 'Feature',
@@ -166,7 +168,7 @@ function addLayers(
     source: 'board',
     filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['get', 'upcoming']]],
     layout: { 'line-join': 'round', 'line-cap': 'round', visibility: show(!replaying) },
-    paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-opacity': 0.85 },
+    paint: { 'line-color': ['get', 'color'], 'line-width': 5, 'line-opacity': 0.9 },
   });
   instance.addLayer({
     id: 'board-upcoming',
@@ -188,10 +190,10 @@ function addLayers(
     filter: ['==', ['geometry-type'], 'Point'],
     layout: { visibility: show(!replaying) },
     paint: {
-      'circle-radius': 6,
-      'circle-color': ['get', 'color'],
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 2,
+      'circle-radius': 5,
+      'circle-color': PALETTE.sheet,
+      'circle-stroke-color': PALETTE.ink,
+      'circle-stroke-width': 3,
     },
   });
   instance.addLayer({
@@ -200,7 +202,7 @@ function addLayers(
     source: 'replay',
     filter: ['==', ['get', 'kind'], 'route'],
     layout: { 'line-join': 'round', 'line-cap': 'round', visibility: show(replaying) },
-    paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-opacity': 0.9 },
+    paint: { 'line-color': ['get', 'color'], 'line-width': 6, 'line-opacity': 1 },
   });
   instance.addLayer({
     id: 'replay-pins',
@@ -209,10 +211,10 @@ function addLayers(
     filter: ['==', ['get', 'kind'], 'pin'],
     layout: { visibility: show(replaying) },
     paint: {
-      'circle-radius': 7,
-      'circle-color': ['get', 'color'],
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 2,
+      'circle-radius': 6,
+      'circle-color': PALETTE.sheet,
+      'circle-stroke-color': PALETTE.ink,
+      'circle-stroke-width': 3.5,
     },
   });
   instance.addLayer({
@@ -223,8 +225,8 @@ function addLayers(
     layout: { visibility: show(replaying) },
     paint: {
       'circle-radius': 9,
-      'circle-color': '#ffffff',
-      'circle-stroke-color': ['get', 'color'],
+      'circle-color': ['get', 'color'],
+      'circle-stroke-color': PALETTE.ink,
       'circle-stroke-width': 4,
     },
   });

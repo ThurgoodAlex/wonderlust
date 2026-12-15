@@ -36,5 +36,6 @@ export { checkPlan } from './solver/check';
 export { replanDay } from './solver/replan';
 export type { Violation } from './solver/check';
 export { PACES, VISIT_MINUTES } from './solver/rules';
+export { PLANNER_VERSION } from './solver/version';
 
 export { explainStop, formatTime } from './explain/why';

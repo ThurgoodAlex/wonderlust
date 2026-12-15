@@ -1,16 +1,18 @@
+import { FONT_FAMILY } from '../theme';
 import type { Card, DrawOp, Font, Measure } from './layout';
 
 // Draws a laid-out trip card on a canvas and exports it as PNG, all in the browser (PRD §10).
-// System fonts only: no web font download, so cards render offline too.
-
-const FAMILIES: Readonly<Record<Font['family'], string>> = {
-  serif: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif',
-  mono: '"Courier New", "Courier Prime", ui-monospace, monospace',
-  sans: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-};
+// The app's own typeface, bundled with the app, so cards render offline too.
 
 export function cssFont(font: Font): string {
-  return `${font.italic ? 'italic ' : ''}${font.weight ?? 400} ${font.size}px ${FAMILIES[font.family]}`;
+  return `${font.weight ?? 400} ${font.size}px ${FONT_FAMILY}`;
+}
+
+/** Make sure the typeface is loaded before measuring or drawing, or the canvas falls back. */
+export async function loadCardFonts(): Promise<void> {
+  await Promise.all(
+    [400, 600, 800].map((w) => document.fonts.load(cssFont({ size: 20, weight: w as 400 }))),
+  );
 }
 
 /** A text measure backed by a canvas, for `layoutCard`. */
@@ -25,7 +27,6 @@ export function drawCard(ctx: CanvasRenderingContext2D, card: Card): void {
   ctx.save();
   ctx.fillStyle = card.background;
   ctx.fillRect(0, 0, card.width, card.height);
-  paperGrain(ctx, card);
   for (const op of card.ops) drawOp(ctx, op);
   ctx.restore();
 }
@@ -55,7 +56,7 @@ function drawOp(ctx: CanvasRenderingContext2D, op: DrawOp): void {
       ctx.fill();
       if (op.stroke) {
         ctx.strokeStyle = op.stroke;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = op.strokeWidth ?? 3;
         ctx.stroke();
       }
       return;
@@ -82,28 +83,6 @@ function drawOp(ctx: CanvasRenderingContext2D, op: DrawOp): void {
       for (const child of op.ops) drawOp(ctx, child);
       ctx.restore();
   }
-}
-
-/** Faint flecks, like recycled paper. Seeded, so a card renders the same every time. */
-function paperGrain(ctx: CanvasRenderingContext2D, card: Card): void {
-  const random = mulberry32(card.seed);
-  const flecks = Math.round((card.width * card.height) / 450);
-  for (let i = 0; i < flecks; i++) {
-    const shade = random() < 0.5 ? '41, 37, 36' : '255, 255, 255';
-    ctx.fillStyle = `rgba(${shade}, ${0.03 + random() * 0.07})`;
-    ctx.fillRect(random() * card.width, random() * card.height, 1 + random() * 2, 1 + random());
-  }
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {

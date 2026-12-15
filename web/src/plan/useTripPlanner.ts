@@ -1,9 +1,17 @@
-import type { Plan } from '@wonderlust/engine';
+import { PLANNER_VERSION, type Plan } from '@wonderlust/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SolverClient, SolverError } from '../solver/client';
 import type { PackInfo, PackSource, Solved } from '../solver/protocol';
 import { deleteTrip, listTrips, saveTrip } from '../storage/trips';
-import { newPlaces, newTrip, planRequest, removePlace, togglePin, type Trip } from './trip';
+import {
+  isoDate,
+  newPlaces,
+  planRequest,
+  removePlace,
+  togglePin,
+  tripDayIndex,
+  type Trip,
+} from './trip';
 
 const RESOLVE_DELAY_MS = 150;
 const SAVE_DELAY_MS = 300;
@@ -32,6 +40,8 @@ export function useTripPlanner() {
   const [pack, setPack] = useState<PackInfo | null>(null);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [notice, setNotice] = useState<Notice | null>(null);
+  /** The saved trips have been read. */
+  const [listed, setListed] = useState(false);
   const [changed, setChanged] = useState<ReadonlySet<number>>(new Set());
   /** Set when the trip's inputs change and the plan must be re-solved. */
   const [stale, setStale] = useState(false);
@@ -47,18 +57,23 @@ export function useTripPlanner() {
   }, []);
 
   /** Apply a solver result, unless a newer call has started since. */
-  const apply = useCallback((call: number, base: Trip, solved: Solved, previous: Plan | null) => {
-    if (call !== latestCall.current) return;
-    setTrip({
-      ...base,
-      plan: solved.plan,
-      places: solved.places,
-      packId: solved.plan.packId,
-      updatedAt: new Date().toISOString(),
-    });
-    setChanged(newPlaces(previous, solved.plan));
-    setStatus({ kind: 'ready', milliseconds: solved.milliseconds });
-  }, []);
+  const apply = useCallback(
+    (call: number, base: Trip, solved: Solved, previous: Plan | null, whole: boolean) => {
+      if (call !== latestCall.current) return;
+      setTrip({
+        ...base,
+        plan: solved.plan,
+        // Re-planning one day leaves the others as an older planner made them.
+        plannerVersion: whole ? PLANNER_VERSION : base.plannerVersion,
+        places: solved.places,
+        packId: solved.plan.packId,
+        updatedAt: new Date().toISOString(),
+      });
+      setChanged(newPlaces(previous, solved.plan));
+      setStatus({ kind: 'ready', milliseconds: solved.milliseconds });
+    },
+    [],
+  );
 
   const fail = useCallback((call: number, error: unknown) => {
     if (call !== latestCall.current) return;
@@ -101,7 +116,7 @@ export function useTripPlanner() {
           current = { ...current, pins: [], exclude: [], plan: null, places: {} };
         }
         const solved = await solver.current.call({ type: 'solve', request: planRequest(current) });
-        apply(call, current, solved, base.packId === info.id ? base.plan : null);
+        apply(call, current, solved, base.packId === info.id ? base.plan : null, true);
       } catch (error) {
         fail(call, error);
       }
@@ -123,7 +138,7 @@ export function useTripPlanner() {
           plan: next.plan,
           dayIndex,
         });
-        apply(call, next, solved, next.plan);
+        apply(call, next, solved, next.plan, false);
       } catch (error) {
         fail(call, error);
       }
@@ -131,7 +146,8 @@ export function useTripPlanner() {
     [apply, fail],
   );
 
-  // First load: open the most recent trip, or start one.
+  // First load: open the trip that's on today, else the most recent one. With no trips yet,
+  // nothing opens and the app starts a new one with the user.
   useEffect(() => {
     let cancelled = false;
     listTrips()
@@ -139,15 +155,15 @@ export function useTripPlanner() {
       .then(async (saved) => {
         if (cancelled) return;
         setTrips(saved);
-        const first = saved[0] ?? newTrip('prague', crypto.randomUUID(), new Date());
-        setTrip(first);
-        if (first.plan) {
-          const info = await ensurePack(first.source);
-          if (info && info.id === first.packId) setStatus({ kind: 'ready', milliseconds: null });
-          else void solveFull(first);
-        } else {
-          void solveFull(first);
+        setListed(true);
+        const today = isoDate(new Date());
+        const first = saved.find((t) => tripDayIndex(t, today) !== null) ?? saved[0];
+        if (!first) {
+          setStatus({ kind: 'ready', milliseconds: null });
+          return;
         }
+        setTrip(first);
+        await solveIfNeeded(first);
       });
     return () => {
       cancelled = true;
@@ -180,6 +196,7 @@ export function useTripPlanner() {
   }, [trip]);
 
   return {
+    listed,
     trips,
     trip,
     pack,
@@ -210,21 +227,25 @@ export function useTripPlanner() {
       setChanged(new Set());
       void solveIfNeeded(saved);
     },
-    startTrip: () => {
-      const fresh = newTrip(trip?.source ?? 'prague', crypto.randomUUID(), new Date());
+    /** Plan a new trip the user has set up. */
+    createTrip: (fresh: Trip) => {
       setTrip(fresh);
       setChanged(new Set());
       void solveFull(fresh);
+    },
+    /** Re-plan the whole trip with the current planner; pins, removals, notes and visits stay. */
+    refreshPlan: () => {
+      if (trip) void solveFull(trip);
     },
     removeTrip: async (id: string) => {
       await deleteTrip(id);
       const rest = trips.filter((t) => t.id !== id);
       setTrips(rest);
       if (trip?.id !== id) return;
-      const next = rest[0] ?? newTrip(trip.source, crypto.randomUUID(), new Date());
+      const next = rest[0] ?? null;
       setTrip(next);
       setChanged(new Set());
-      void solveIfNeeded(next);
+      if (next) void solveIfNeeded(next);
     },
   };
 

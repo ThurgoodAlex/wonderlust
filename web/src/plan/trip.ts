@@ -1,5 +1,13 @@
-import type { Pin, Plan, PlannedStop, PlanRequest, Preferences, Weekday } from '@wonderlust/engine';
-import { DEFAULT_PREFERENCES } from '@wonderlust/engine';
+import type {
+  DayPlan,
+  Pin,
+  Plan,
+  PlannedStop,
+  PlanRequest,
+  Preferences,
+  Weekday,
+} from '@wonderlust/engine';
+import { DEFAULT_PREFERENCES, PLANNER_VERSION } from '@wonderlust/engine';
 import type { PackSource, PlaceInfo } from '../solver/protocol';
 
 export const MAX_DAYS = 7;
@@ -23,6 +31,8 @@ export interface Trip {
   /** Stops the user marked as visited (PRD US-023), by OSM id, kept even if the plan changes. */
   readonly visited: Readonly<Record<string, VisitedStop>>;
   readonly plan: Plan | null;
+  /** The engine's PLANNER_VERSION when the plan was made; null for trips saved before M6.5. */
+  readonly plannerVersion: number | null;
   readonly places: Readonly<Record<number, PlaceInfo>>;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -55,6 +65,7 @@ export function newTrip(source: PackSource, id: string, now: Date): Trip {
     notes: {},
     visited: {},
     plan: null,
+    plannerVersion: null,
     places: {},
     createdAt: stamp,
     updatedAt: stamp,
@@ -162,5 +173,33 @@ export function toggleVisited(
 
 /** A trip saved before a field existed, brought up to the current shape. */
 export function upgradeTrip(saved: Trip): Trip {
-  return { ...saved, visited: saved.visited ?? {} };
+  return { ...saved, visited: saved.visited ?? {}, plannerVersion: saved.plannerVersion ?? null };
+}
+
+/** The plan was made by an older planner, so a refresh could give a better one. */
+export function isOutdated(trip: Trip): boolean {
+  return trip.plan !== null && trip.plannerVersion !== PLANNER_VERSION;
+}
+
+/** Which day of the trip `today` (`YYYY-MM-DD`) is, or null when the trip isn't on. */
+export function tripDayIndex(trip: Pick<Trip, 'startDate' | 'days'>, today: string): number | null {
+  const days = Math.round(
+    (dateOfDay(today, 0).getTime() - dateOfDay(trip.startDate, 0).getTime()) / 86_400_000,
+  );
+  return days >= 0 && days < trip.days ? days : null;
+}
+
+/** The first stop not yet visited that hasn't ended by `minutes` past midnight. */
+export function nextStop(
+  day: DayPlan,
+  minutes: number,
+  visited: Trip['visited'],
+): PlannedStop | null {
+  return day.stops.find((s) => s.end > minutes && !(s.osmId in visited)) ?? null;
+}
+
+/** Where a trip sits in time, for the trips list. */
+export function tripTiming(trip: Pick<Trip, 'startDate' | 'days'>, today: string) {
+  if (tripDayIndex(trip, today) !== null) return 'now' as const;
+  return trip.startDate > today ? ('upcoming' as const) : ('past' as const);
 }

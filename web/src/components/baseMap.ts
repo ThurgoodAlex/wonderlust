@@ -5,6 +5,7 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { cartoonStyle, MAP_COLORS } from './mapStyle';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 // OpenFreeMap: free, keyless vector tiles from OpenStreetMap, so the map adds no per-user cost
@@ -19,32 +20,37 @@ setWorkerUrl(mapWorkerUrl);
 const OFFLINE_STYLE: StyleSpecification = {
   version: 8,
   sources: {},
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#f5f5f4' } }],
+  layers: [
+    { id: 'background', type: 'background', paint: { 'background-color': MAP_COLORS.land } },
+  ],
 };
 
 /**
- * A MapLibre map on the shared basemap, falling back to a blank one offline. `onStyle` runs
- * once the style (either one) has loaded, to add the caller's own sources and layers.
+ * A MapLibre map on the shared basemap, recoloured to the app's palette. It starts on a blank
+ * background, so stops and routes show at once and offline, and swaps in the street map once
+ * the style arrives. `onStyle` runs after each style load, to add the caller's own layers.
  */
 export function createBaseMap(container: HTMLElement, onStyle: () => void): MapLibreMap {
   const instance = new MapLibreMap({
     container,
-    style: STYLE_URL,
+    style: OFFLINE_STYLE,
     center: [14.42, 50.087],
     zoom: 12,
     attributionControl: { compact: true },
   });
   instance.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-  let styled = false;
-  instance.on('style.load', () => {
-    styled = true;
-    onStyle();
+  instance.on('style.load', onStyle);
+  let removed = false;
+  instance.once('remove', () => {
+    removed = true;
   });
-  instance.on('error', () => {
-    if (!styled) {
-      styled = true;
-      instance.setStyle(OFFLINE_STYLE);
-    }
-  });
+  fetch(STYLE_URL)
+    .then((response) => (response.ok ? response.json() : Promise.reject(new Error('No style'))))
+    .then((style: StyleSpecification) => {
+      if (!removed) instance.setStyle(cartoonStyle(style), { diff: false });
+    })
+    .catch(() => {
+      // Offline or blocked: keep the blank background.
+    });
   return instance;
 }
