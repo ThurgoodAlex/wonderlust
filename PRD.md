@@ -6,7 +6,7 @@
 |---|---|
 | Author | Alex |
 | Status | Draft (Planning Phase) |
-| Last Updated | December 14, 2026 |
+| Last Updated | December 15, 2026 |
 | Version | 2.1 |
 | Supersedes | v1.0 (May 16, 2026), archived in `wonderlust-v0` |
 
@@ -21,7 +21,7 @@ v1 planned a server-side AI pipeline with a Leaflet map. v2.1 restarts the proje
 - **AI as an optional layer.** An agent mode, using the solver as a tool, is available with the user's own API key or an on-device model (ADR-006).
 - **Transparent reasoning.** Every stop's `why` comes from its exact score breakdown.
 - **Trip cards** as the core shareable artifact, and a **travel board** with animated trip replay (ADR-007).
-- **Stack updates.** MapLibre GL replaces Leaflet (ADR-007); Vite + React replaces Next.js (ADR-008). Accounts and the server become optional.
+- **Stack updates.** MapLibre GL replaces Leaflet (ADR-007); Vite + React replaces Next.js (ADR-008). Accounts and the server become optional: an optional backend adds sign-in, trip sync and share links (ADR-015), while planning stays on the device.
 
 Unchanged from v1: OpenStreetMap as the source of real places, and Python for data processing.
 
@@ -109,8 +109,9 @@ Priorities: **M** = Must Have, **S** = Should Have, **C** = Could Have.
 | US-016 | As a user, I can delete a trip | Confirmation prompt | S |
 | US-017 | As a user, I can export a trip card | Zine-style PNG rendered in the browser, featuring stops and their `why` | M |
 | US-018 | As a user, I can export and import a trip as a file | JSON export/import, for backup or moving devices | S |
-| US-019 | As a user, I can share a read-only link to a trip | Trip encoded in the URL, or stored on a minimal share service | C |
-| US-020 | As a user, I can fork someone's shared trip | Opening a shared link offers "make it mine" | C |
+| US-019 | As a user, I can share a read-only link to a trip | Read-only snapshot at an unguessable link; notes and visit times left out by default; revocable (ADR-015) | S |
+| US-020 | As a user, I can fork someone's shared trip | Opening a shared link offers "make it mine" | S |
+| US-020a | As a user, I can sign in to keep my trips on all my devices | Optional sign-in (Google, Apple or email); trips edited offline sync on reconnect; conflicts keep both copies (ADR-015) | S |
 
 ### On the Trip (Offline)
 
@@ -218,7 +219,7 @@ AI mode is a learning project and a power-user feature. It never runs on my bill
 | Trip storage | User's browser (IndexedDB) | $0 |
 | Trip cards | User's browser | $0 |
 | AI mode | User's API key or on-device | $0 to me |
-| Share links | URL-encoded trip (free) or a tiny share service | ~$0 |
+| Accounts, sync, share links (optional) | AWS serverless: Cognito, API Gateway + Lambda, DynamoDB, S3 + CloudFront (ADR-015) | ~$0 under free tiers; capped by sign-up limit, throttling, quotas and a budget kill switch |
 | Pack building | My machine or GitHub Actions | Fixed, not per user |
 
 **Rule:** any feature that would add per-user compute on my side needs an ADR and a hard spending cap.
@@ -240,7 +241,7 @@ A fixed set of test trips, run on every change to scoring, the solver or the cit
 
 ## 7. Data Model
 
-All user data lives on the device (IndexedDB) in v2. A server copy exists only for shared trips.
+All user data lives on the device (IndexedDB). Signed-in users' trips are also stored on the server for sync, and shared trips as read-only snapshots (ADR-015).
 
 ### Trip
 
@@ -314,8 +315,8 @@ Stored locally: each AI mode run with its steps (thoughts, tool calls, solver re
 └────────────────────────────────────────────────────────────────────────────┘
            ▲ static files                         ▲ optional
 ┌──────────┴──────────┐                  ┌────────┴─────────┐
-│ Static hosting / CDN│                  │ Share service    │
-│ app + city packs    │                  │ (later, minimal) │
+│ Static hosting / CDN│                  │ Sync + share API │
+│ app + city packs    │                  │ AWS (ADR-015)    │
 └──────────▲──────────┘                  └──────────────────┘
            │ built offline
 ┌──────────┴──────────────────────────┐
@@ -330,11 +331,11 @@ Stored locally: each AI mode run with its steps (thoughts, tool calls, solver re
 
 Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 
-- **ADR-001: FastAPI for the backend.** **Revised.** No always-on backend is needed for v2. Python remains the language of the city pack builder; a small FastAPI share service may come later.
+- **ADR-001: FastAPI for the backend.** **Revised.** No always-on backend is needed for v2. Python remains the language of the city pack builder; the optional sync and share API is TypeScript on AWS Lambda (ADR-015).
 - **ADR-002: OpenStreetMap for places.** Accepted. Now consumed offline by the pack builder instead of live per request.
 - **ADR-003: Leaflet for maps.** **Superseded by ADR-007.**
-- **ADR-004: Email/password with JWT.** **Deferred.** No accounts in v2; trips live on the device.
-- **ADR-005: PostgreSQL.** **Deferred.** Only needed if a share or sync service is built.
+- **ADR-004: Email/password with JWT.** **Superseded by ADR-015** (optional Cognito sign-in).
+- **ADR-005: PostgreSQL.** **Superseded by ADR-015** (DynamoDB).
 
 ### ADR-006: Agents as an Optional Layer over the Solver
 
@@ -404,7 +405,7 @@ Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 | Context | A public launch (including social media traffic) shouldn't create per-user compute costs for a side project. |
 | Decision | Run planning, storage and rendering on the user's device; serve only static files; make any paid compute opt-in and user-funded. |
 | Rationale | Launch traffic can't run up a bill; offline support falls out naturally; user data stays on their device. |
-| Consequences | No cross-device sync without export/import or a later sync service; limited analytics. |
+| Consequences | No cross-device sync without export/import or a later sync service (now ADR-015); limited analytics. |
 
 ### ADR-013: Precomputed City Packs over Live Overpass Queries
 
@@ -428,7 +429,8 @@ Carried over from v1 (full text in `wonderlust-v0`), with updated status:
 | Planning engine | TypeScript in a Web Worker (Rust/WASM optional later) |
 | Local storage | IndexedDB |
 | City pack builder | Python (OSM / Overpass extracts), GitHub Actions |
-| Hosting | Static hosting / CDN |
+| Hosting | S3 + CloudFront, defined in AWS CDK (ADR-015) |
+| Accounts, sync, sharing | Cognito, API Gateway HTTP API + Lambda (TypeScript), DynamoDB (ADR-015) |
 | Trip cards | In-browser rendering to PNG |
 | AI mode | Claude API with the user's key (Sonnet 5.5 / Haiku 5.5), or an on-device model |
 | Tests and evals | Vitest for the engine; eval runner script with committed results |
@@ -450,13 +452,13 @@ Each milestone is sized for a few evenings or a weekend.
 | M6 | **Travel board** | Visited map, stats and animated trip replay |
 | M6.5 | **Design pass** | One visual facelift across the plan view, trip cards and travel board: type, colour, spacing and components share one style, on phone and desktop |
 | M7 | **Offline PWA** | App, pack and tiles cached; on-device re-plan of the current day |
+| M7.5 | **Accounts, sync and sharing** | Optional sign-in; a trip edited offline on one device appears on another after reconnecting; share links open read-only and fork; spending caps and budget kill switch tested (ADR-015) |
 | M8 | **AI mode** | Bring-your-own-key agent that sets preferences, runs the solver and proposes diffs |
 | M9 | **Soft launch** | Packs for 5+ cities; 10–20 friends using it; feedback collected |
 
 ### Later
 
 - Multi-city trips with train legs and tradeoffs
-- Share links and forking
 - Travel journal on the device
 - On-device model for free-text input where browsers support it
 - Automated short-video generation from trip replays for faceless social content
@@ -483,5 +485,5 @@ Privacy-friendly and cheap to collect (aggregate, anonymous events, or opt-in):
 4. **Free-text parsing:** how far can a rule-based parser go before AI mode is needed?
 5. **AI mode keys:** call the API directly from the browser with the user's key, or through a thin proxy? What are the security implications of each?
 6. **Pack freshness:** how often to rebuild packs, and how to version them so saved trips don't break?
-7. **Sharing:** URL-encoded trips (no server) vs. a tiny share service (nicer links and previews)?
+7. **Sharing:** answered by ADR-015: snapshots on a small AWS share service.
 8. **Multi-city:** how should the solver handle travel days and train legs between packs?
