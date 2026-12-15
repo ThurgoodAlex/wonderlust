@@ -30,6 +30,16 @@ npm run typecheck -w infra
 npm run synth -w infra   # CloudFormation into infra/cdk.out (bundles the Lambdas with esbuild)
 ```
 
+## Try it locally, without AWS
+
+```sh
+npm run local -w infra                 # API, share links and a stand-in sign-in page on :8787
+WONDERLUST_LOCAL_API=1 npm run dev     # the app, with /api, /s and /config.json proxied there
+```
+
+Data lives in memory until the local server stops. The stand-in sign-in page signs in any email,
+so it is for local testing only. Two browser profiles make two devices.
+
 ## API
 
 All routes need a Cognito access token (`Authorization: Bearer …`). The user is always the

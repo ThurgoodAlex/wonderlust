@@ -3,11 +3,14 @@ import { buildBoard } from './board/board';
 import { useReplay } from './board/useReplay';
 import { buildCardModel } from './card/model';
 import { BoardMap } from './components/BoardMap';
+import { AccountSection } from './components/AccountSection';
 import { BoardPanel } from './components/BoardPanel';
 import { FloatingPanel } from './components/FloatingPanel';
 import { RefreshIcon } from './components/icons';
 import { MapView } from './components/MapView';
 import { NewTrip } from './components/NewTrip';
+import { ShareLinks } from './components/ShareLinks';
+import { SharedTripView } from './components/SharedTripView';
 import { CityPicker, DatesPicker, TastePicker } from './components/PreferencesPanel';
 import { StopCards } from './components/StopCards';
 import { BUTTON, LABEL } from './components/styles';
@@ -28,6 +31,8 @@ import {
 } from './plan/trip';
 import { useTripPlanner, type Status } from './plan/useTripPlanner';
 import type { PackInfo } from './solver/protocol';
+import { forkTrip, loadShared, ShareGoneError, shareIdFrom, type SharedTrip } from './sync/share';
+import { useAccount, type Account } from './sync/useAccount';
 
 /** How long Play the day stays on each stop. */
 const PLAY_STEP_MS = 2200;
@@ -35,6 +40,8 @@ const PLAY_STEP_MS = 2200;
 export function App() {
   const planner = useTripPlanner();
   const { trip, pack, status, notice } = planner;
+  const account = useAccount(planner.syncedChanges);
+  const shared = useSharedTrip();
   const [panel, setPanel] = useState<Panel>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -91,8 +98,8 @@ export function App() {
   const board = useMemo(() => buildBoard(allTrips, today), [allTrips, today]);
 
   // With no trip yet, the app opens on New trip and there's nothing to go back to.
-  const firstRun = planner.listed && !trip;
-  const shown: Panel = firstRun ? 'new' : panel;
+  const firstRun = planner.listed && !trip && !shared.trip;
+  const shown: Panel = shared.trip ? null : firstRun ? 'new' : panel;
   const open = (next: Panel) => {
     setPanel(next);
     setPlaying(false);
@@ -182,6 +189,7 @@ export function App() {
                 go or try another pace.
               </Notice>
             )}
+            {shared.error && <Notice onDismiss={shared.close}>{shared.error}</Notice>}
             <StatusNotice status={status} />
           </Notices>
         )}
@@ -262,11 +270,13 @@ export function App() {
               }}
               onDelete={(t) => {
                 const title = tripTitle(t, cityName(t));
-                if (window.confirm(`Delete “${title}” from this device?`)) {
+                const where = account.session ? 'from all your devices' : 'from this device';
+                if (window.confirm(`Delete “${title}” ${where}?`)) {
                   void planner.removeTrip(t.id);
                 }
               }}
             />
+            <AccountSection account={account} />
           </FloatingPanel>
         )}
         {shown === 'new' && (
@@ -278,6 +288,7 @@ export function App() {
                 open(null);
               }}
             />
+            {firstRun && <AccountSection account={account} />}
           </FloatingPanel>
         )}
         {shown === 'adjust' && trip && (
@@ -311,15 +322,29 @@ export function App() {
           </FloatingPanel>
         )}
 
+        {shared.trip && (
+          <FloatingPanel title="Shared trip" onClose={shared.close}>
+            <SharedTripView
+              shared={shared.trip}
+              onMakeMine={() => {
+                if (!shared.trip) return;
+                planner.adoptTrip(forkTrip(shared.trip, crypto.randomUUID(), new Date()));
+                shared.close();
+              }}
+            />
+          </FloatingPanel>
+        )}
+
         {pack && (
           <p className="pointer-events-auto absolute right-3 bottom-1 hidden text-[10px] text-muted sm:block">
-            Places: {pack.attribution}. Trips stay on this device.
+            Places: {pack.attribution}.{' '}
+            {account.session ? 'Trips sync to your account.' : 'Trips stay on this device.'}
           </p>
         )}
       </div>
 
       {cardOpen && trip && pack && (
-        <CardDialog trip={trip} pack={pack} onClose={() => setCardOpen(false)} />
+        <CardDialog trip={trip} pack={pack} account={account} onClose={() => setCardOpen(false)} />
       )}
     </div>
   );
@@ -397,12 +422,56 @@ function useWide(): boolean {
   return wide;
 }
 
-function CardDialog({ trip, pack, onClose }: { trip: Trip; pack: PackInfo; onClose: () => void }) {
+function CardDialog({
+  trip,
+  pack,
+  account,
+  onClose,
+}: {
+  trip: Trip;
+  pack: PackInfo;
+  account: Account;
+  onClose: () => void;
+}) {
   const model = useMemo(
     () => buildCardModel(trip, { city: pack.city, attribution: pack.attribution, demo: pack.demo }),
     [trip, pack],
   );
-  return model ? <TripCardDialog model={model} onClose={onClose} /> : null;
+  return model ? (
+    <TripCardDialog model={model} onClose={onClose}>
+      {!pack.demo && <ShareLinks trip={trip} account={account} />}
+    </TripCardDialog>
+  ) : null;
+}
+
+/** A share link this page was opened with (`/?s={shareId}`), loaded for a read-only look. */
+function useSharedTrip() {
+  const [shareId] = useState(() => shareIdFrom(location.search));
+  const [trip, setTrip] = useState<SharedTrip | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!shareId) return;
+    loadShared(shareId)
+      .then(setTrip)
+      .catch((e: unknown) =>
+        setError(
+          e instanceof ShareGoneError
+            ? 'That shared trip isn’t there any more. Its owner may have stopped sharing it.'
+            : 'Couldn’t open the shared trip. Check you’re online and try the link again.',
+        ),
+      );
+  }, [shareId]);
+  return {
+    trip,
+    error,
+    close: () => {
+      setTrip(null);
+      setError(null);
+      const url = new URL(location.href);
+      url.searchParams.delete('s');
+      history.replaceState(null, '', url);
+    },
+  };
 }
 
 function locationMessage(error: GeolocationPositionError): string {

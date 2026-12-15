@@ -303,6 +303,26 @@ export function useTripPlanner() {
     refreshPlan: () => {
       if (trip) void solveFull(trip);
     },
+    /** Open a trip made elsewhere, e.g. one copied from a share link; it saves as a new trip. */
+    adoptTrip: (adopted: Trip) => {
+      setShift(null);
+      setTrip(adopted);
+      setChanged(new Set());
+      void solveIfNeeded(adopted);
+    },
+    /** Trips a sync changed on this device: refresh the list, and the open trip if it's one. */
+    syncedChanges: async (ids: ReadonlySet<string>) => {
+      const saved = await listTrips().catch(() => null);
+      if (!saved) return;
+      setTrips(saved);
+      // With nothing open yet (a new device just signed in), open what arrived.
+      if (trip && !ids.has(trip.id)) return;
+      const next = saved.find((t) => t.id === trip?.id) ?? saved[0] ?? null;
+      setShift(null);
+      setChanged(new Set());
+      setTrip(next);
+      if (next) void solveIfNeeded(next);
+    },
     removeTrip: async (id: string) => {
       await deleteTrip(id);
       const rest = trips.filter((t) => t.id !== id);

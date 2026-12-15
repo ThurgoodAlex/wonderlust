@@ -3,7 +3,14 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// `WONDERLUST_LOCAL_API=1 npm run dev` talks to `npm run local -w infra` (sign-in, sync and share
+// links without AWS); see infra/README.md.
+const localApi = 'http://localhost:8787';
+
 export default defineConfig({
+  server: process.env.WONDERLUST_LOCAL_API
+    ? { proxy: { '/api': localApi, '/s/': localApi, '/config.json': localApi } }
+    : {},
   plugins: [
     react(),
     tailwindcss(),

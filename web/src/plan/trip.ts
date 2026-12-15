@@ -37,6 +37,8 @@ export interface Trip {
   /** The engine's PLANNER_VERSION when the plan was made; null for trips saved before M6.5. */
   readonly plannerVersion: number | null;
   readonly places: Readonly<Record<number, PlaceInfo>>;
+  /** The share link this trip was copied from with "Make it mine" (ADR-015), else null. */
+  readonly forkedFrom: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -71,6 +73,7 @@ export function newTrip(source: PackSource, id: string, now: Date): Trip {
     plan: null,
     plannerVersion: null,
     places: {},
+    forkedFrom: null,
     createdAt: stamp,
     updatedAt: stamp,
   };
@@ -195,6 +198,7 @@ export function upgradeTrip(saved: Trip): Trip {
     visited: saved.visited ?? {},
     dayPaces: saved.dayPaces ?? {},
     plannerVersion: saved.plannerVersion ?? null,
+    forkedFrom: saved.forkedFrom ?? null,
   };
 }
 

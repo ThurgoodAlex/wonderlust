@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cardPages, layoutCard, type CardPage } from '../card/layout';
 import type { CardModel } from '../card/model';
 import { canvasMeasure, canvasToPng, cardFileName, drawCard, loadCardFonts } from '../card/render';
@@ -6,10 +6,12 @@ import { canvasMeasure, canvasToPng, cardFileName, drawCard, loadCardFonts } fro
 interface Props {
   readonly model: CardModel;
   readonly onClose: () => void;
+  /** More ways to share, under the card (share links). */
+  readonly children?: ReactNode;
 }
 
 /** Preview and export the trip's cards as PNGs (PRD US-017): a cover plus one per day. */
-export function TripCardDialog({ model, onClose }: Props) {
+export function TripCardDialog({ model, onClose, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const pages = cardPages(model);
@@ -134,6 +136,7 @@ export function TripCardDialog({ model, onClose }: Props) {
             Download PNG
           </button>
         </div>
+        {children}
       </div>
     </dialog>
   );
