@@ -1,7 +1,9 @@
 name: Build city pack
 
-# Cloud dev sessions can't reach the Overpass API, so packs are built here and pushed to a
-# branch for review.
+# Cloud dev sessions can't reach OSM servers, so packs are built here and pushed to a branch
+# for review. Places come from the Overpass API; the walking network comes from an OSM extract
+# (BBBike's city extract by default), clipped to the city with osmium, because Overpass kept
+# failing on it.
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +11,10 @@ on:
         description: City slug (see packs/src/wonderlust_packs/cities.py)
         required: true
         default: prague
+      extract_url:
+        description: OSM .pbf extract that contains the city (Geofabrik or BBBike)
+        required: true
+        default: https://download.bbbike.org/osm/bbbike/Prag/Prag.osm.pbf
 
 permissions:
   contents: write
@@ -19,9 +25,12 @@ jobs:
     timeout-minutes: 90
     defaults:
       run:
+        # An explicit shell turns on pipefail, so a failed build isn't hidden by `tee`.
+        shell: bash
         working-directory: packs
     env:
       CITY: ${{ inputs.city }}
+      EXTRACT_URL: ${{ inputs.extract_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -29,6 +38,17 @@ jobs:
           enable-cache: true
           cache-dependency-glob: packs/uv.lock
       - run: uv sync --locked
+      - name: Install osmium
+        run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - name: Extract the walking network
+        run: |
+          curl -fsSL --retry 3 --max-time 1800 -o country.osm.pbf "$EXTRACT_URL"
+          bbox=$(uv run build-pack "$CITY" --print-bbox)
+          osmium extract --bbox "$bbox" --strategy complete_ways country.osm.pbf -o city.osm.pbf
+          osmium tags-filter city.osm.pbf w/highway -o walking.osm.pbf
+          mkdir -p "build/raw/$CITY"
+          osmium cat walking.osm.pbf -f opl,add_metadata=false -o "build/raw/$CITY/walking.opl"
+          ls -lh country.osm.pbf city.osm.pbf "build/raw/$CITY/walking.opl"
       - name: Build pack
         run: uv run build-pack "$CITY" --refresh --out ../web/public/packs 2>&1 | tee build.log
       - name: Push pack to a branch

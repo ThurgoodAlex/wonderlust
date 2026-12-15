@@ -9,6 +9,8 @@ class City:
     name: str
     # OSM relation of the city boundary. Overpass area ids are relation ids + 3_600_000_000.
     boundary_relation_id: int
+    # (west, south, east, north) around the boundary, for clipping an OSM extract with osmium.
+    bbox: tuple[float, float, float, float]
 
     @property
     def overpass_area_id(self) -> int:
@@ -16,7 +18,12 @@ class City:
 
 
 CITIES: dict[str, City] = {
-    "prague": City(slug="prague", name="Prague", boundary_relation_id=435514),
+    "prague": City(
+        slug="prague",
+        name="Prague",
+        boundary_relation_id=435514,
+        bbox=(14.22, 49.94, 14.71, 50.18),
+    ),
 }
 
 

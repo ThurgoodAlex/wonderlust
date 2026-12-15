@@ -11,19 +11,22 @@ uv run ruff check .         # lint
 uv run ruff format .        # format
 ```
 
-`build-pack` caches the raw Overpass responses in `packs/build/raw/<city>/` (gitignored), so a
-rebuild after a code change needs no network. Pass `--refresh` to download fresh data and
+`build-pack` caches the Overpass places response in `packs/build/raw/<city>/` (gitignored), so a
+rebuild after a code change needs no network. It reads the walking network from
+`packs/build/raw/<city>/walking.opl`, made with osmium from a BBBike or Geofabrik extract (see the workflow
+for the exact commands). Pass `--refresh` to download fresh places and
 `--out ../web/public/packs` to copy the pack where the app serves it. The build fails if the
 pack is over 3 MB gzipped.
 
-Cloud dev sessions can't reach the Overpass API, so packs are normally built by the **Build city
+Cloud dev sessions can't reach OSM servers, so packs are normally built by the **Build city
 pack** GitHub Action (Actions → Build city pack → Run workflow). It pushes the pack to a
 `pack/<city>-<date>` branch, with the build stats in the commit message, ready for a pull request.
 
 ## Pipeline
 
-1. **Fetch** (`overpass.py`): named candidate places plus `place=suburb|quarter` nodes, and the
-   walkable street and footpath network, both within the city boundary relation (`cities.py`).
+1. **Fetch**: named candidate places plus `place=suburb|quarter` nodes within the city boundary
+   relation, from Overpass (`overpass.py`), and every `highway=*` way in the city's box, from a
+   BBBike or Geofabrik extract in OPL format (`opl.py`).
 2. **Filter** (`categories.py`, `places.py`): map tags to a category, skip private and unnamed
    places, keep only notable memorials and churches (Wikidata, Wikipedia or heritage tags), and
    merge duplicates (same name and category within 75 m, keeping the better-tagged copy).

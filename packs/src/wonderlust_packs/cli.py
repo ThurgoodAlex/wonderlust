@@ -1,4 +1,9 @@
-"""``build-pack <city>``: fetch OSM data and write a city pack."""
+"""``build-pack <city>``: fetch places, route walking distances and write a city pack.
+
+Places come from the Overpass API. The walking network comes from an OSM extract in osmium's
+OPL format (see ``.github/workflows/build-pack.yml`` for how it is made), because Overpass
+can't reliably serve a whole city's footpaths.
+"""
 
 import argparse
 import sys
@@ -8,7 +13,8 @@ from pathlib import Path
 from . import pack_id
 from .cities import get_city
 from .neighborhoods import extract_neighborhoods
-from .overpass import fetch, places_query, walking_query
+from .opl import read_opl
+from .overpass import fetch, places_query
 from .pack import MAX_COMPRESSED_BYTES, build_pack, compressed_size, serialize
 from .places import extract_places
 from .walking import DEFAULT_NEIGHBORS, WalkGraph, walking_neighbors
@@ -19,24 +25,43 @@ BUILD_DIR = Path(__file__).resolve().parents[2] / "build"
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="build-pack", description=__doc__)
     parser.add_argument("city", help="city slug, e.g. prague")
-    parser.add_argument("--refresh", action="store_true", help="re-download OSM data")
+    parser.add_argument("--refresh", action="store_true", help="re-download places")
+    parser.add_argument(
+        "--walking-opl",
+        type=Path,
+        help="walking network as OPL (default: build/raw/<city>/walking.opl)",
+    )
+    parser.add_argument(
+        "--print-bbox",
+        action="store_true",
+        help="print the city's west,south,east,north box for osmium extract and exit",
+    )
     parser.add_argument("--out", type=Path, help="also copy the pack here")
     parser.add_argument("--neighbors", type=int, default=DEFAULT_NEIGHBORS)
     args = parser.parse_args(argv)
 
     city = get_city(args.city)
+    if args.print_bbox:
+        print(",".join(str(value) for value in city.bbox))
+        return 0
     raw_dir = BUILD_DIR / "raw" / city.slug
+    walking_opl = args.walking_opl or raw_dir / "walking.opl"
+    if not walking_opl.exists():
+        log(f"Walking network not found at {walking_opl}; see the Build city pack workflow.")
+        return 1
 
     log(f"Fetching places for {city.name}…")
     places_data = fetch(places_query(city), raw_dir / "places.json", refresh=args.refresh)
-    log("Fetching the walking network (this is the big download)…")
-    walking_data = fetch(walking_query(city), raw_dir / "walking.json", refresh=args.refresh)
-
     places = extract_places(places_data["elements"])
     neighborhoods = extract_neighborhoods(places_data["elements"])
     log(f"{len(places)} places, {len(neighborhoods)} neighborhoods")
+    if not places:
+        log("No places found; check the city boundary relation.")
+        return 1
 
-    graph = WalkGraph.from_elements(walking_data["elements"])
+    log(f"Reading the walking network from {walking_opl}…")
+    with walking_opl.open(encoding="utf-8") as lines:
+        graph = WalkGraph.from_elements(read_opl(lines))
     log(f"Walking graph: {len(graph)} vertices. Routing {args.neighbors} neighbors per place…")
     walking = walking_neighbors([(p.lat, p.lng) for p in places], graph, k=args.neighbors)
 

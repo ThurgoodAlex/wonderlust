@@ -25,15 +25,12 @@ def build_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             node(3, 50.0, 14.001, name="Centre", place="suburb"),
         ],
     }
-    walking = {
-        "elements": [
-            {"type": "node", "id": 10, "lat": 50.0, "lon": 14.0},
-            {"type": "node", "id": 11, "lat": 50.0, "lon": 14.002},
-            {"type": "way", "id": 20, "nodes": [10, 11], "tags": {"highway": "footway"}},
-        ]
-    }
     (raw / "places.json").write_text(json.dumps(places))
-    (raw / "walking.json").write_text(json.dumps(walking))
+    (raw / "walking.opl").write_text(
+        "n10 v1 dV c1 t2026-01-01T00:00:00Z i1 u T x14.0 y50.0\n"
+        "n11 v1 dV c1 t2026-01-01T00:00:00Z i1 u T x14.002 y50.0\n"
+        "w20 v1 dV c1 t2026-01-01T00:00:00Z i1 u Thighway=footway Nn10,n11\n"
+    )
     return tmp_path
 
 
@@ -45,6 +42,16 @@ def test_builds_pack_from_cache(build_dir: Path, tmp_path: Path) -> None:
     assert [p["name"] for p in pack["places"]] == ["Museum", "Café"]
     assert pack["neighborhoods"] == [{"name": "Centre", "lat": 50.0, "lng": 14.001}]
     assert pack["places"][0]["walk"] == [1, 143]
+
+
+def test_missing_walking_network_fails(build_dir: Path) -> None:
+    (build_dir / "raw" / "prague" / "walking.opl").unlink()
+    assert cli.main(["prague"]) == 1
+
+
+def test_print_bbox(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["prague", "--print-bbox"]) == 0
+    assert capsys.readouterr().out.strip() == "14.22,49.94,14.71,50.18"
 
 
 def test_unknown_city(build_dir: Path) -> None:
