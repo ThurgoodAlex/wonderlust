@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MapView, type Selection } from './components/MapView';
 import { PlanList } from './components/PlanList';
 import { PreferencesPanel } from './components/PreferencesPanel';
-import { setNote, tripTitle } from './plan/trip';
+import { TripCardDialog } from './components/TripCardDialog';
+import { buildCardModel } from './card/model';
+import { setNote, tripTitle, type Trip } from './plan/trip';
+import type { PackInfo } from './solver/protocol';
 import { useTripPlanner } from './plan/useTripPlanner';
 
 export function App() {
   const planner = useTripPlanner();
   const { trip, pack, status, notice } = planner;
   const [selected, setSelected] = useState<Selection | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   const busy = status.kind === 'solving' || status.kind === 'loading';
   const city = pack?.city ?? '';
 
@@ -89,7 +93,19 @@ export function App() {
                 onChange={(e) => planner.updateDetails((t) => ({ ...t, title: e.target.value }))}
               />
               <PreferencesPanel trip={trip} onChange={planner.updateInputs} />
-              <StatusLine status={status} />
+              <div className="flex items-center gap-2">
+                <StatusLine status={status} />
+                {trip.plan && pack && (
+                  <button
+                    type="button"
+                    className="ml-auto shrink-0 rounded-md border border-teal-700 px-3 py-1 text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-40"
+                    disabled={busy}
+                    onClick={() => setCardOpen(true)}
+                  >
+                    Trip card
+                  </button>
+                )}
+              </div>
               {trip.plan && (
                 <PlanList
                   trip={trip}
@@ -118,6 +134,9 @@ export function App() {
           </footer>
         )}
       </aside>
+      {cardOpen && trip && pack && (
+        <CardDialog trip={trip} pack={pack} onClose={() => setCardOpen(false)} />
+      )}
       <main className="h-[40dvh] shrink-0 lg:h-auto lg:flex-1">
         <MapView
           plan={trip?.plan ?? null}
@@ -129,6 +148,14 @@ export function App() {
       </main>
     </div>
   );
+}
+
+function CardDialog({ trip, pack, onClose }: { trip: Trip; pack: PackInfo; onClose: () => void }) {
+  const model = useMemo(
+    () => buildCardModel(trip, { city: pack.city, attribution: pack.attribution, demo: pack.demo }),
+    [trip, pack],
+  );
+  return model ? <TripCardDialog model={model} onClose={onClose} /> : null;
 }
 
 function StatusLine({ status }: { status: ReturnType<typeof useTripPlanner>['status'] }) {
