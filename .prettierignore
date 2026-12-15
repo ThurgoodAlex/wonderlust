@@ -3,3 +3,4 @@ dist/
 packs/
 package-lock.json
 PRD.md
+web/public/packs/

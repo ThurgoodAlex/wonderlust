@@ -1,0 +1,43 @@
+name: Build city pack
+
+# Cloud dev sessions can't reach the Overpass API, so packs are built here and pushed to a
+# branch for review.
+on:
+  workflow_dispatch:
+    inputs:
+      city:
+        description: City slug (see packs/src/wonderlust_packs/cities.py)
+        required: true
+        default: prague
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: packs
+    env:
+      CITY: ${{ inputs.city }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: packs/uv.lock
+      - run: uv sync --locked
+      - name: Build pack
+        run: uv run build-pack "$CITY" --refresh --out ../web/public/packs 2>&1 | tee build.log
+      - name: Push pack to a branch
+        run: |
+          branch="pack/${CITY}-$(date -u +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add ../web/public/packs
+          git commit -m "feat: build ${CITY} city pack" -m "$(cat build.log)"
+          git push origin "$branch"
+          { echo "Pushed \`$branch\`"; echo '```'; cat build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

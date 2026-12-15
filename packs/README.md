@@ -1,13 +1,68 @@
 # packs
 
-Python pipeline that builds Wonderlust city packs from OpenStreetMap (see PRD §4.1).
-M0 only sets up the project; the Prague builder arrives in M1.
+Python pipeline that builds Wonderlust city packs from OpenStreetMap (see PRD §4.1). Standard
+library only.
 
 ```sh
-uv sync                 # install
-uv run pytest           # test
-uv run ruff check .     # lint
-uv run ruff format .    # format
+uv sync                     # install
+uv run build-pack prague    # build packs/build/prague.v1.json
+uv run pytest               # test
+uv run ruff check .         # lint
+uv run ruff format .        # format
 ```
 
-Built packs go to `packs/build/` (gitignored).
+`build-pack` caches the raw Overpass responses in `packs/build/raw/<city>/` (gitignored), so a
+rebuild after a code change needs no network. Pass `--refresh` to download fresh data and
+`--out ../web/public/packs` to copy the pack where the app serves it. The build fails if the
+pack is over 3 MB gzipped.
+
+Cloud dev sessions can't reach the Overpass API, so packs are normally built by the **Build city
+pack** GitHub Action (Actions → Build city pack → Run workflow). It pushes the pack to a
+`pack/<city>-<date>` branch, with the build stats in the commit message, ready for a pull request.
+
+## Pipeline
+
+1. **Fetch** (`overpass.py`): named candidate places plus `place=suburb|quarter` nodes, and the
+   walkable street and footpath network, both within the city boundary relation (`cities.py`).
+2. **Filter** (`categories.py`, `places.py`): map tags to a category, skip private and unnamed
+   places, keep only notable memorials and churches (Wikidata, Wikipedia or heritage tags), and
+   merge duplicates (same name and category within 75 m, keeping the better-tagged copy).
+3. **Enrich**: parse `opening_hours` (`opening_hours.py`), add quality signals and a chain flag,
+   name the neighborhood (nearest suburb or quarter node, `neighborhoods.py`), and route walking
+   distances to each place's 30 nearest places over the footpath network (`walking.py`).
+4. **Pack** (`pack.py`): write compact JSON and check the size target.
+
+## Pack format (v1)
+
+```jsonc
+{
+  "id": "prague@v1",
+  "city": "Prague",
+  "osmTimestamp": "2026-12-14T21:00:00Z", // OSM data as of this time
+  "attribution": "© OpenStreetMap contributors, available under the ODbL 1.0",
+  "bbox": [minLat, minLng, maxLat, maxLng],
+  "walking": { "metersPerMinute": 75, "detourFactor": 1.3, "neighborsPerPlace": 30 },
+  "neighborhoods": [{ "name": "Vinohrady", "lat": 50.07, "lng": 14.44 }],
+  "places": [
+    {
+      "osmId": "node/123",                 // always a real OSM element
+      "name": "…",
+      "lat": 50.08, "lng": 14.42,          // 5 decimals (~1 m)
+      "category": "bookshop",              // see categories.py
+      "neighborhood": 0,                   // index into neighborhoods
+      "chain": false,                      // has a brand tag
+      "openingHours": "Mo-Fr 10:00-18:00", // raw OSM value or null
+      "hours": [[0, 600, 1080]],           // [weekday 0=Mon, opens, closes] in minutes; null = unknown
+      "signals": { "wikidata": false, "wikipedia": false, "website": true, "openingHours": true,
+                   "heritage": false, "touristAttraction": false, "tagCount": 9 },
+      "cuisine": ["czech"],                // only for places with a cuisine tag
+      "walk": [12, 140, 40, 310]           // flat [placeIndex, meters, …], nearest first
+    }
+  ]
+}
+```
+
+Walking time between two places is `walk` meters ÷ `metersPerMinute` when the pair is listed;
+otherwise straight-line distance × `detourFactor` ÷ `metersPerMinute`. `closes` can exceed 1440
+when a place is open past midnight, and `hours: []` means parsed and always closed. Public-holiday
+rules are ignored, and elevation and stairs are not modelled yet.

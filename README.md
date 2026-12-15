@@ -9,7 +9,7 @@ A local-first trip planner for self-directed solo travelers. Wonderlust builds r
 
 See [PRD.md](PRD.md) for the full product plan and architecture decisions, and [CLAUDE.md](CLAUDE.md) for conventions.
 
-**Status:** M0 (Foundation). No features yet.
+**Status:** M1 (Prague city pack). The pack builder is in `packs/`.
 
 ## Repo layout
 

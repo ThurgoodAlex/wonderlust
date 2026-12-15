@@ -6,6 +6,9 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = []
 
+[project.scripts]
+build-pack = "wonderlust_packs.cli:main"
+
 [dependency-groups]
 dev = ["pytest>=9", "ruff>=0.14"]
 
