@@ -1,4 +1,9 @@
-import { formatTime, type DayPlan, type PlannedStop } from '@wonderlust/engine';
+import {
+  formatTime,
+  type DayPlan,
+  type PlannedStop,
+  type RestOfDayAdjust,
+} from '@wonderlust/engine';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Trip } from '../plan/trip';
 import type { PlaceInfo } from '../solver/protocol';
@@ -18,6 +23,8 @@ interface Props {
   readonly busy: boolean;
   readonly playing: boolean;
   readonly onPlay: () => void;
+  /** Set when the day shown is today: re-plan the rest of it. */
+  readonly onRestOfToday: ((adjust: RestOfDayAdjust) => void) | null;
   readonly onCurrent: (place: number) => void;
   /** Room taken on the left by an open panel, in pixels. */
   readonly left: number;
@@ -96,7 +103,7 @@ export function StopCards(props: Props) {
           <button
             type="button"
             aria-pressed={playing}
-            className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-extrabold shadow-[0_3px_0_#000] transition active:translate-y-0.5 active:shadow-[0_1px_0_#000] ${
+            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-extrabold whitespace-nowrap shadow-[0_3px_0_#000] transition active:translate-y-0.5 active:shadow-[0_1px_0_#000] ${
               playing ? 'bg-fresh text-ink' : 'bg-ink text-white'
             }`}
             onClick={props.onPlay}
@@ -111,6 +118,7 @@ export function StopCards(props: Props) {
             )}
             {playing ? 'Pause' : 'Play the day'}
           </button>
+          {props.onRestOfToday && <RestOfToday busy={props.busy} onAdjust={props.onRestOfToday} />}
           <span className="truncate rounded-full bg-sheet px-3 py-2 text-xs font-bold shadow-[0_3px_0_var(--color-rail)]">
             {index + 1} of {stops.length}
             {index > 0 &&
@@ -355,5 +363,47 @@ function Action(props: {
       {props.icon}
       {props.label}
     </button>
+  );
+}
+
+const ADJUSTS: readonly {
+  readonly adjust: RestOfDayAdjust;
+  readonly short: string;
+  readonly label: string;
+  readonly title: string;
+}[] = [
+  {
+    adjust: 'tired',
+    short: 'Tired',
+    label: "I'm tired",
+    title: 'Re-plan the rest of today: fewer stops, short walks',
+  },
+  {
+    adjust: 'rain',
+    short: 'Rain',
+    label: "It's raining",
+    title: 'Re-plan the rest of today: indoor places, short walks',
+  },
+];
+
+/** "I'm tired" and "It's raining": re-plan what's left of today, on the device (PRD US-022). */
+function RestOfToday(props: { busy: boolean; onAdjust: (adjust: RestOfDayAdjust) => void }) {
+  return (
+    <span role="group" aria-label="Re-plan the rest of today" className="flex shrink-0 gap-1.5">
+      {ADJUSTS.map((a) => (
+        <button
+          key={a.adjust}
+          type="button"
+          title={a.title}
+          aria-label={a.label}
+          disabled={props.busy}
+          className="rounded-full bg-sheet px-3 py-2 text-xs font-extrabold shadow-[0_3px_0_var(--color-rail)] transition active:translate-y-0.5 active:shadow-[0_1px_0_var(--color-rail)] disabled:opacity-50"
+          onClick={() => props.onAdjust(a.adjust)}
+        >
+          <span className="sm:hidden">{a.short}</span>
+          <span className="hidden sm:inline">{a.label}</span>
+        </button>
+      ))}
+    </span>
   );
 }

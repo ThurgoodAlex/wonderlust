@@ -16,6 +16,8 @@ export interface DayContext {
   readonly weekday: Weekday;
   readonly pace: PaceRules;
   readonly walkMinutes: WalkMinutes;
+  /** Where the day sets off from, when it doesn't start at its first stop (the rest of a day). */
+  readonly origin?: number;
 }
 
 export interface ScheduledStop extends RouteStop {
@@ -52,7 +54,7 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
   let clock = ctx.pace.dayStart;
   let walked = 0;
   let visited = 0;
-  let previous: number | undefined;
+  let previous: number | undefined = ctx.origin;
 
   for (const stop of route) {
     const place = ctx.pack.places[stop.place];

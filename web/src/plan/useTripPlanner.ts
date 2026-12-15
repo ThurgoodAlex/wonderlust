@@ -1,4 +1,4 @@
-import { PLANNER_VERSION, type Plan } from '@wonderlust/engine';
+import { PLANNER_VERSION, type Plan, type RestOfDayAdjust } from '@wonderlust/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SolverClient, SolverError } from '../solver/client';
 import type { PackInfo, PackSource, Solved } from '../solver/protocol';
@@ -146,6 +146,29 @@ export function useTripPlanner() {
     [apply, fail],
   );
 
+  const replanRest = useCallback(
+    async (base: Trip, dayIndex: number, now: number, adjust: RestOfDayAdjust) => {
+      const client = solver.current;
+      if (!client || !base.plan) return;
+      const call = ++latestCall.current;
+      setStatus({ kind: 'solving' });
+      try {
+        const solved = await client.call({
+          type: 'replanRestOfDay',
+          request: planRequest(base),
+          plan: base.plan,
+          dayIndex,
+          now,
+          adjust,
+        });
+        apply(call, base, solved, base.plan, false);
+      } catch (error) {
+        fail(call, error);
+      }
+    },
+    [apply, fail],
+  );
+
   // First load: open the trip that's on today, else the most recent one. With no trips yet,
   // nothing opens and the app starts a new one with the user.
   useEffect(() => {
@@ -216,6 +239,11 @@ export function useTripPlanner() {
     },
     removeStop: (place: number, dayIndex: number) => {
       if (trip) void replan(removePlace(trip, place), dayIndex);
+    },
+    /** Re-plan what's left of today: the traveler is tired, or it's raining (PRD US-022). */
+    restOfToday: (dayIndex: number, adjust: RestOfDayAdjust) => {
+      const now = new Date();
+      if (trip) void replanRest(trip, dayIndex, now.getHours() * 60 + now.getMinutes(), adjust);
     },
     togglePin: (place: number, dayIndex: number) => {
       if (trip) void replan(togglePin(trip, place, dayIndex), dayIndex);

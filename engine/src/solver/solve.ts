@@ -140,15 +140,7 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
     request.days * CORE_PLACES_PER_DAY,
     AREA_RADIUS_METERS,
   ).map((area) => {
-    // Food places rarely outscore sights, so each area keeps its own shortlist for meals.
-    const food = area.filter((i) => MEAL_CATEGORIES.has(at(pack.places, i).category));
-    const sights = area.filter((i) => !MEAL_ONLY.has(at(pack.places, i).category));
-    return [
-      ...new Set([
-        ...topByScore(sights, scores, CANDIDATES_PER_DAY),
-        ...topByScore(food, scores, MEAL_CANDIDATES_PER_DAY),
-      ]),
-    ];
+    return shortlist(pack, area, scores);
   });
 
   const buildFor = (area: number, day: number, quick: boolean) =>
@@ -256,6 +248,25 @@ function dropNearbyNamesakes(
     kept.push(i);
   }
   return kept.sort((a, b) => a - b);
+}
+
+/**
+ * The places a day considers: the best sights, plus the best food places on their own list,
+ * because food places rarely outscore sights and a day still needs lunch and dinner.
+ */
+export function shortlist(
+  pack: CityPack,
+  places: readonly number[],
+  scores: readonly PlaceScore[],
+): number[] {
+  const food = places.filter((i) => MEAL_CATEGORIES.has(at(pack.places, i).category));
+  const sights = places.filter((i) => !MEAL_ONLY.has(at(pack.places, i).category));
+  return [
+    ...new Set([
+      ...topByScore(sights, scores, CANDIDATES_PER_DAY),
+      ...topByScore(food, scores, MEAL_CANDIDATES_PER_DAY),
+    ]),
+  ];
 }
 
 function topByScore(places: readonly number[], scores: readonly PlaceScore[], n: number): number[] {

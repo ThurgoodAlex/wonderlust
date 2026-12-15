@@ -1,5 +1,11 @@
 // Runs the engine off the main thread so the UI stays responsive while plans are solved.
-import { replanDay, solvePlan, type CityPack, type Plan } from '@wonderlust/engine';
+import {
+  replanDay,
+  replanRestOfDay,
+  solvePlan,
+  type CityPack,
+  type Plan,
+} from '@wonderlust/engine';
 import { loadPack, PackMissingError } from './packs';
 import type { PackInfo, PlaceInfo, Solved, WorkerRequest, WorkerResponse } from './protocol';
 
@@ -53,6 +59,12 @@ async function handle(message: WorkerRequest): Promise<PackInfo | Solved> {
   const current = pack;
   if (!current) throw new Error('No city pack loaded');
   if (message.type === 'solve') return solved(current, () => solvePlan(current, message.request));
+  if (message.type === 'replanRestOfDay') {
+    const { request, plan, dayIndex, now, adjust } = message;
+    return solved(current, () =>
+      replanRestOfDay(current, request, plan, dayIndex, { now, adjust }),
+    );
+  }
   return solved(current, () => replanDay(current, message.request, message.plan, message.dayIndex));
 }
 

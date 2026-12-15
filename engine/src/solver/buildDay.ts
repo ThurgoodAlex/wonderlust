@@ -29,6 +29,8 @@ export interface BuildDayInput {
   readonly candidates: readonly number[];
   /** Places that must be in this day. */
   readonly pins: readonly number[];
+  /** Meals already eaten earlier in the day (when planning the rest of it). */
+  readonly mealsDone?: ReadonlySet<Meal>;
   /** Skip local search: a quicker estimate, used to compare areas before the real build. */
   readonly quick?: boolean;
 }
@@ -81,7 +83,7 @@ export function buildDay(input: BuildDayInput): BuiltDay {
 function fill(input: BuildDayInput, start: State, pool: readonly number[]): State {
   let state = start;
   for (const meal of ['lunch', 'dinner'] as const) {
-    if (state.route.some((s) => s.role === meal)) continue;
+    if (state.route.some((s) => s.role === meal) || input.mealsDone?.has(meal)) continue;
     const eaters = pool.filter((p) => MEALS[meal].categories.has(categoryOf(input, p)));
     state = bestInsertion(input, state, eaters, false, 'ratio', meal) ?? state;
   }
@@ -141,7 +143,11 @@ function rolesFor(
   const category = categoryOf(input, place);
   const roles: Role[] = [];
   for (const meal of ['lunch', 'dinner'] as const satisfies readonly Meal[]) {
-    if (MEALS[meal].categories.has(category) && !route.some((s) => s.role === meal)) {
+    if (
+      MEALS[meal].categories.has(category) &&
+      !route.some((s) => s.role === meal) &&
+      !input.mealsDone?.has(meal)
+    ) {
       roles.push(meal);
     }
   }

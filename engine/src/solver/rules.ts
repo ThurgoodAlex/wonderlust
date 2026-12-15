@@ -89,6 +89,27 @@ export const MEALS: Readonly<Record<Meal, MealRules>> = {
   },
 };
 
+/**
+ * Places that are inside, for a rainy afternoon. Markets, castles and attractions are left out:
+ * too many of them are open-air courtyards and stalls.
+ */
+export const INDOOR: ReadonlySet<Category> = new Set([
+  'museum',
+  'gallery',
+  'theatre',
+  'cafe',
+  'restaurant',
+  'bar',
+  'nightclub',
+  'bookshop',
+  'vintage',
+  'records',
+  'church',
+]);
+
+/** Longest walk between stops for the rest of a day when the traveler is tired or it's raining. */
+export const TIRED_MAX_WALK_MINUTES = 15;
+
 /** Restaurants are only planned as meals, so a day never has three of them in a row. */
 export const MEAL_ONLY: ReadonlySet<Category> = new Set(['restaurant']);
 

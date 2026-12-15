@@ -60,11 +60,12 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
       const duration =
         stop.role === 'visit' ? VISIT_MINUTES[place.category] : MEALS[stop.role].minutes;
       const walk = previousPlace === undefined ? 0 : walkMinutes(previousPlace, stop.place);
-      // The first stop may start later than the day does; every later one is walked to.
+      // The first stop may start later than the day does; every later one is walked to, after
+      // a break if the rest of the day was re-planned later on.
       const arriveOk =
         previousEnd === undefined
           ? stop.arrive >= pace.dayStart - TOLERANCE
-          : Math.abs(stop.arrive - (previousEnd + walk)) <= TOLERANCE;
+          : stop.arrive >= previousEnd + walk - TOLERANCE;
       if (
         !arriveOk ||
         Math.abs(stop.walkMinutesFromPrevious - walk) > TOLERANCE ||

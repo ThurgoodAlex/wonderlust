@@ -203,6 +203,14 @@ export function App() {
               }
               setPlaying(!playing);
             }}
+            onRestOfToday={
+              day && day.dayIndex === todayIndex
+                ? (adjust) => {
+                    setPlaying(false);
+                    planner.restOfToday(day.dayIndex, adjust);
+                  }
+                : null
+            }
             onCurrent={(place) => {
               setChosen(place);
               setPlaying(false);

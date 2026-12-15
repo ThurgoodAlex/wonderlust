@@ -1,4 +1,4 @@
-import type { Plan, PlanRequest } from '@wonderlust/engine';
+import type { Plan, PlanRequest, RestOfDayAdjust } from '@wonderlust/engine';
 
 /** Where a city pack comes from. Real packs are static files built by `packs/`. */
 export type PackSource = 'prague' | 'demo';
@@ -36,6 +36,15 @@ export type SolverCall =
       readonly request: PlanRequest;
       readonly plan: Plan;
       readonly dayIndex: number;
+    }
+  | {
+      readonly type: 'replanRestOfDay';
+      readonly request: PlanRequest;
+      readonly plan: Plan;
+      readonly dayIndex: number;
+      /** Minutes from midnight, on the traveler's clock. */
+      readonly now: number;
+      readonly adjust: RestOfDayAdjust;
     };
 
 export type SolverReply<T extends SolverCall> = T['type'] extends 'load' ? PackInfo : Solved;
