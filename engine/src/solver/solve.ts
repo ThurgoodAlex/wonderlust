@@ -136,7 +136,7 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
     for (const place of day.unplacedPins) {
       warnings.push({ kind: 'pinUnplaced', place, dayIndex: d });
     }
-    return toDayPlan(at(contexts, d), d, day, scores);
+    return toDayPlan(at(contexts, d), d, day, scores, pinned);
   });
   return { packId: pack.id, days, warnings };
 }
@@ -206,11 +206,14 @@ function topByScore(places: readonly number[], scores: readonly PlaceScore[], n:
     .slice(0, n);
 }
 
-function toDayPlan(
+/** Turn a built day into the plan's form, with each stop's factors and `why`. */
+export function toDayPlan(
   ctx: DayContext,
   dayIndex: number,
   day: BuiltDay,
   scores: readonly PlaceScore[],
+  /** Places the user pinned; other fixed stops are not shown as pinned. */
+  userPins: ReadonlySet<number>,
 ): DayPlan {
   const penalties = repeatPenalties(ctx, day.route);
   const unexplained = delayMorning(day.schedule).stops.map((s, i): Omit<PlannedStop, 'why'> => {
@@ -226,7 +229,7 @@ function toDayPlan(
       name: place.name,
       category: place.category,
       role: s.role,
-      pinned: s.pinned,
+      pinned: userPins.has(s.place),
       arrive: s.arrive,
       start: s.start,
       end: s.end,

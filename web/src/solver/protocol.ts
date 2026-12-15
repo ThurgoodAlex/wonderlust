@@ -1,0 +1,47 @@
+import type { Plan, PlanRequest } from '@wonderlust/engine';
+
+/** Where a city pack comes from. Real packs are static files built by `packs/`. */
+export type PackSource = 'prague' | 'demo';
+
+export interface PackInfo {
+  readonly source: PackSource;
+  /** The pack's own id and version, e.g. `prague@v1`. */
+  readonly id: string;
+  readonly city: string;
+  readonly attribution: string;
+  readonly osmTimestamp: string;
+  readonly center: readonly [lng: number, lat: number];
+  readonly demo: boolean;
+}
+
+/** What the UI needs about a planned place that the plan itself doesn't carry. */
+export interface PlaceInfo {
+  readonly lat: number;
+  readonly lng: number;
+  readonly neighborhood: string;
+  readonly openingHours: string | null;
+}
+
+export interface Solved {
+  readonly plan: Plan;
+  readonly places: Readonly<Record<number, PlaceInfo>>;
+  readonly milliseconds: number;
+}
+
+export type SolverCall =
+  | { readonly type: 'load'; readonly source: PackSource }
+  | { readonly type: 'solve'; readonly request: PlanRequest }
+  | {
+      readonly type: 'replanDay';
+      readonly request: PlanRequest;
+      readonly plan: Plan;
+      readonly dayIndex: number;
+    };
+
+export type SolverReply<T extends SolverCall> = T['type'] extends 'load' ? PackInfo : Solved;
+
+export type WorkerRequest = SolverCall & { readonly id: number };
+
+export type WorkerResponse =
+  | { readonly id: number; readonly ok: true; readonly value: PackInfo | Solved }
+  | { readonly id: number; readonly ok: false; readonly error: string; readonly missing: boolean };
