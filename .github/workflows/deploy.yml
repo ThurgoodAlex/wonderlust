@@ -1,0 +1,58 @@
+name: Deploy
+
+# Deploys the AWS stack (ADR-015) and the web app to it. Manual only, and only from main: the
+# deploy role trusts nothing else. One-time setup is in infra/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Stack to deploy
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-${{ inputs.stage }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      STAGE: ${{ inputs.stage }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: npm ci
+      - run: npm run build
+      - name: Deploy the stack
+        working-directory: infra
+        run: >
+          npx cdk deploy "Wonderlust-$STAGE" --require-approval never --outputs-file outputs.json
+          -c stage="$STAGE"
+          -c alertEmail="${{ vars.ALERT_EMAIL }}"
+          -c authDomainPrefix="${{ vars.AUTH_DOMAIN_PREFIX }}"
+          -c googleClientId="${{ vars.GOOGLE_CLIENT_ID }}"
+      - name: Upload the app
+        run: |
+          bucket=$(jq -r ".\"Wonderlust-$STAGE\".SiteBucketName" infra/outputs.json)
+          distribution=$(jq -r ".\"Wonderlust-$STAGE\".DistributionId" infra/outputs.json)
+          # Hashed build assets never change; everything else (index.html, service worker,
+          # packs) must be revalidated. config.json is written by the stack, so it's left alone.
+          aws s3 sync web/dist/assets "s3://$bucket/assets" \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync web/dist "s3://$bucket" --delete --exclude "assets/*" --exclude config.json \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation --distribution-id "$distribution" --paths "/*"

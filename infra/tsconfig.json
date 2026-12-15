@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    // aws-cdk-lib's own types don't hold under this flag (e.g. Bucket vs IBucket's isWebsite).
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["bin", "lib", "src", "vitest.config.ts"]
+}

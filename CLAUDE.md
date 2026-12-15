@@ -23,6 +23,8 @@ shows exactly why every stop was chosen.
   and in unit tests.
 - `packs/`: Python city pack builder (OSM → filter → enrich → pack). Output goes to `packs/build/`
   (gitignored).
+- `infra/`: AWS CDK app and Lambda API for optional sign-in, trip sync and share links (ADR-015).
+  No planning logic; the app works without it.
 - `evals/`: plan quality evals (M4). Test trips on real packs; results table in `evals/results/`.
 - `docs/adr/`: new ADRs, numbered from ADR-014. ADR-001 to 013 live in PRD §9.
 

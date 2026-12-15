@@ -1,0 +1,137 @@
+import { App } from 'aws-cdk-lib';
+import { Match, Template } from 'aws-cdk-lib/assertions';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { GitHubDeployStack } from './githubDeployStack';
+import { readSettings } from './settings';
+import { WonderlustStack } from './wonderlustStack';
+
+function synth(context: Record<string, unknown> = {}): Template {
+  // Skip Lambda bundling: these tests check wiring, not the bundled code.
+  const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } });
+  const settings = readSettings((key) => context[key]);
+  return Template.fromStack(new WonderlustStack(app, 'Test', settings));
+}
+
+describe('WonderlustStack', () => {
+  let template: Template;
+  beforeAll(() => {
+    template = synth({ alertEmail: 'alerts@example.com' });
+  });
+
+  it('caps sign-ups with a pre-sign-up trigger on a Lite user pool', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      UserPoolTier: 'LITE',
+      LambdaConfig: { PreSignUp: Match.anyValue() },
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: { Variables: { MAX_USERS: '5000' } },
+    });
+  });
+
+  it('throttles the API stage', () => {
+    template.hasResourceProperties('AWS::ApiGatewayV2::Stage', {
+      StageName: '$default',
+      DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 },
+    });
+  });
+
+  it('puts every API route behind the Cognito JWT authorizer', () => {
+    const routes = template.findResources('AWS::ApiGatewayV2::Route');
+    const keys = Object.values(routes).map((r) => r.Properties.RouteKey as string);
+    expect(keys.sort()).toEqual([
+      'DELETE /api/me',
+      'DELETE /api/shares/{shareId}',
+      'DELETE /api/trips/{id}',
+      'GET /api/shares',
+      'GET /api/trips',
+      'POST /api/trips/{id}/share',
+      'PUT /api/trips/{id}',
+    ]);
+    for (const route of Object.values(routes)) {
+      expect(route.Properties.AuthorizationType).toBe('JWT');
+    }
+  });
+
+  it('runs the kill switch from a $20 budget at 100%, with email alerts before', () => {
+    template.hasResourceProperties('AWS::Budgets::Budget', {
+      Budget: { BudgetLimit: { Amount: 20, Unit: 'USD' }, TimeUnit: 'MONTHLY' },
+      NotificationsWithSubscribers: [
+        Match.objectLike({ Notification: Match.objectLike({ Threshold: 50 }) }),
+        Match.objectLike({ Notification: Match.objectLike({ Threshold: 80 }) }),
+        Match.objectLike({
+          Notification: Match.objectLike({ Threshold: 100 }),
+          Subscribers: Match.arrayWith([Match.objectLike({ SubscriptionType: 'SNS' })]),
+        }),
+      ],
+    });
+    template.hasResourceProperties('AWS::SNS::Subscription', { Protocol: 'lambda' });
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([Match.objectLike({ Action: 'apigateway:PATCH' })]),
+      },
+    });
+  });
+
+  it('keeps buckets private and serves them through CloudFront', () => {
+    template.allResourcesProperties('AWS::S3::Bucket', {
+      PublicAccessBlockConfiguration: {
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      },
+    });
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        CacheBehaviors: Match.arrayWith([
+          Match.objectLike({ PathPattern: '/api/*' }),
+          Match.objectLike({ PathPattern: '/s/*' }),
+        ]),
+      }),
+    });
+  });
+
+  it('keeps prod data on destroy and protects it from deletion', () => {
+    const prod = synth({ stage: 'prod' });
+    prod.hasResource('AWS::DynamoDB::GlobalTable', {
+      DeletionPolicy: 'Retain',
+      Properties: Match.objectLike({
+        Replicas: [Match.objectLike({ DeletionProtectionEnabled: true })],
+      }),
+    });
+    prod.hasResourceProperties('AWS::Cognito::UserPool', { DeletionProtection: 'ACTIVE' });
+  });
+
+  it('adds Google sign-in only when configured', () => {
+    expect(template.findResources('AWS::Cognito::UserPoolIdentityProvider')).toEqual({});
+    synth({ googleClientId: 'abc.apps.googleusercontent.com' }).hasResourceProperties(
+      'AWS::Cognito::UserPoolIdentityProvider',
+      { ProviderName: 'Google' },
+    );
+  });
+});
+
+describe('GitHubDeployStack', () => {
+  it('lets only main of the repository assume the deploy role', () => {
+    const app = new App();
+    const stack = new GitHubDeployStack(app, 'Deploy', {
+      repository: 'ThurgoodAlex/wonderlust',
+      oidcProviderArn: null,
+    });
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Role', {
+      AssumeRolePolicyDocument: {
+        Statement: [
+          Match.objectLike({
+            Condition: {
+              StringEquals: {
+                'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+                'token.actions.githubusercontent.com:sub':
+                  'repo:ThurgoodAlex/wonderlust:ref:refs/heads/main',
+              },
+            },
+          }),
+        ],
+      },
+    });
+  });
+});
