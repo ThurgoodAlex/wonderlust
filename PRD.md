@@ -82,6 +82,7 @@ Priorities: **M** = Must Have, **S** = Should Have, **C** = Could Have.
 | ID | Story | Acceptance | Pri |
 |---|---|---|---|
 | US-001 | As a user, I can pick a city, dates and pace and get a day-by-day plan | Plan generated on-device in under 1s for a 5-day trip | M |
+| US-001a | As a user, I can plan one trip across several cities | Trip = cities in order with nights in each; travel days planned around the train or bus by ride length (ADR-017) | S |
 | US-002 | As a user, I can say what I'm into with preference chips | Chips (bookshops, viewpoints, food markets, parks, museums, nightlife, no chains, etc.) adjust scoring weights | M |
 | US-003 | As a user, I can type preferences in plain text | Rule-based parser maps common phrases to chips; unrecognized text is shown back to the user | S |
 | US-004 | As a user, I only see real places | Every stop has an OSM ID from the city pack | M |
@@ -249,7 +250,8 @@ All user data lives on the device (IndexedDB). Signed-in users' trips are also s
 |---|---|---|
 | id | UUID | |
 | title | string | |
-| city_pack | string | Pack ID and version |
+| legs | list | City pack, days, pins and plan per city, in order (ADR-017); one leg for a single-city trip |
+| transfers | list | Between consecutive legs; see Leg below |
 | start_date | date | Nullable |
 | status | enum | `draft`, `planned`, `active`, `completed` |
 | pace | enum | `relaxed`, `normal`, `packed` |
@@ -291,7 +293,8 @@ All user data lives on the device (IndexedDB). Signed-in users' trips are also s
 |---|---|---|
 | id | UUID | |
 | trip_id | UUID | |
-| from_day / to_day | UUID | |
+| from_leg / to_leg | int | Consecutive legs; the transfer happens on the day they share |
+| depart / arrive | time | Nullable; estimated from distance when empty |
 | mode | enum | `train`, `bus`, `flight`, `ferry`, `car` |
 | why | string | Tradeoff explanation |
 
@@ -453,12 +456,13 @@ Each milestone is sized for a few evenings or a weekend.
 | M6.5 | **Design pass** | One visual facelift across the plan view, trip cards and travel board: type, colour, spacing and components share one style, on phone and desktop |
 | M7 | **Offline PWA** | App, pack and tiles cached; on-device re-plan of the current day |
 | M7.5 | **Accounts, sync and sharing** | Optional sign-in; a trip edited offline on one device appears on another after reconnecting; share links open read-only and fork; spending caps and budget kill switch tested (ADR-015) |
+| M7.6 | **Multi-city trips** | A trip spans several city packs as legs with transfers; travel days, plan view, map, cards, board, replay and offline handle city changes (ADR-017); multi-city eval cases pass |
 | M8 | **AI mode** | Bring-your-own-key agent that sets preferences, runs the solver and proposes diffs |
 | M9 | **Soft launch** | Packs for 5+ cities; 10–20 friends using it; feedback collected |
 
 ### Later
 
-- Multi-city trips with train legs and tradeoffs
+- Multi-city tradeoffs: suggesting which cities and how many nights each (legs and travel days are M7.6)
 - Travel journal on the device
 - On-device model for free-text input where browsers support it
 - Automated short-video generation from trip replays for faceless social content
@@ -486,4 +490,4 @@ Privacy-friendly and cheap to collect (aggregate, anonymous events, or opt-in):
 5. **AI mode keys:** call the API directly from the browser with the user's key, or through a thin proxy? What are the security implications of each?
 6. **Pack freshness:** how often to rebuild packs, and how to version them so saved trips don't break?
 7. **Sharing:** answered by ADR-015: snapshots on a small AWS share service.
-8. **Multi-city:** how should the solver handle travel days and train legs between packs?
+8. **Multi-city:** how should the solver handle travel days and train legs between packs? Decided in ADR-017: one pack per leg, travel days planned by ride length (both cities up to 3 h, arrival city only 3 to 6 h, no stops beyond).
