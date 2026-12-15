@@ -1,0 +1,511 @@
+{
+  "ranAt": "2026-12-15T02:45:05.732Z",
+  "commit": "f4efdf1",
+  "packs": ["prague@v1"],
+  "cases": [
+    {
+      "id": "first-timer-weekend",
+      "about": "No interests set, a Sat–Sun weekend",
+      "packId": "prague@v1",
+      "solveMs": 71,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 13,
+        "meals": 2,
+        "totalScore": 34.75,
+        "scorePerStop": 2.316666666666667,
+        "variety": 0.6190476190476191,
+        "offBeatenRatio": 0.06666666666666667,
+        "walkMinutesPerDay": 67.74940946310136,
+        "maxWalkMinutesDay": 110.16328475302198,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.8,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "history-3d",
+      "about": "History and museums, starting Monday",
+      "packId": "prague@v1",
+      "solveMs": 170,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 24,
+        "meals": 3,
+        "totalScore": 120.25,
+        "scorePerStop": 4.453703703703703,
+        "variety": 0.375,
+        "offBeatenRatio": 0.037037037037037035,
+        "walkMinutesPerDay": 83.90379939163968,
+        "maxWalkMinutesDay": 147.03990627211408,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.8148148148148148,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "museums-monday",
+      "about": "Museum day on a Monday (many museums close)",
+      "packId": "prague@v1",
+      "solveMs": 25,
+      "failures": [],
+      "metrics": {
+        "days": 1,
+        "visits": 5,
+        "meals": 0,
+        "totalScore": 25.75,
+        "scorePerStop": 5.15,
+        "variety": 0.4,
+        "offBeatenRatio": 0,
+        "walkMinutesPerDay": 17.6342108020029,
+        "maxWalkMinutesDay": 17.6342108020029,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.2,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "museums-tuesday",
+      "about": "Same as museums-monday on a Tuesday, for comparison",
+      "packId": "prague@v1",
+      "solveMs": 27,
+      "failures": [],
+      "metrics": {
+        "days": 1,
+        "visits": 4,
+        "meals": 0,
+        "totalScore": 21.25,
+        "scorePerStop": 5.3125,
+        "variety": 0.25,
+        "offBeatenRatio": 0,
+        "walkMinutesPerDay": 10.407063624666606,
+        "maxWalkMinutesDay": 10.407063624666606,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.25,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "art-relaxed",
+      "about": "Galleries at a relaxed pace",
+      "packId": "prague@v1",
+      "solveMs": 60,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 8,
+        "meals": 3,
+        "totalScore": 37.75,
+        "scorePerStop": 3.4318181818181817,
+        "variety": 0.5333333333333333,
+        "offBeatenRatio": 0.2727272727272727,
+        "walkMinutesPerDay": 38.69614082925342,
+        "maxWalkMinutesDay": 42.74763918446166,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.5454545454545454,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "views-and-parks",
+      "about": "Viewpoints and parks",
+      "packId": "prague@v1",
+      "solveMs": 77,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 14,
+        "meals": 2,
+        "totalScore": 62.75,
+        "scorePerStop": 3.921875,
+        "variety": 0.375,
+        "offBeatenRatio": 0.125,
+        "walkMinutesPerDay": 75.32025844761394,
+        "maxWalkMinutesDay": 99.82690294272282,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.6875,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "bookish-offbeat",
+      "about": "Bookshops and vintage, off the beaten path, no chains",
+      "packId": "prague@v1",
+      "solveMs": 91,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 16,
+        "meals": 1,
+        "totalScore": 64,
+        "scorePerStop": 3.764705882352941,
+        "variety": 0.4375,
+        "offBeatenRatio": 1,
+        "walkMinutesPerDay": 68.33550596484142,
+        "maxWalkMinutesDay": 105.84120957064559,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.058823529411764705,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "cafe-hopper",
+      "about": "Cafés, relaxed, off the beaten path, starting Sunday",
+      "packId": "prague@v1",
+      "solveMs": 70,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 15,
+        "meals": 3,
+        "totalScore": 56.25,
+        "scorePerStop": 3.125,
+        "variety": 0.26666666666666666,
+        "offBeatenRatio": 0.9444444444444444,
+        "walkMinutesPerDay": 40.97733855077028,
+        "maxWalkMinutesDay": 59.161184058635826,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.05555555555555555,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "foodie",
+      "about": "Food and markets, no chains",
+      "packId": "prague@v1",
+      "solveMs": 28,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 5,
+        "meals": 4,
+        "totalScore": 53.75,
+        "scorePerStop": 5.972222222222222,
+        "variety": 0.625,
+        "offBeatenRatio": 0.5555555555555556,
+        "walkMinutesPerDay": 96.94283724569652,
+        "maxWalkMinutesDay": 137.74960818272532,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.3333333333333333,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "nightlife-friday",
+      "about": "Nightlife on a packed Friday",
+      "packId": "prague@v1",
+      "solveMs": 38,
+      "failures": [],
+      "metrics": {
+        "days": 1,
+        "visits": 10,
+        "meals": 0,
+        "totalScore": 39,
+        "scorePerStop": 3.9,
+        "variety": 0.2,
+        "offBeatenRatio": 0,
+        "walkMinutesPerDay": 71.85771403581586,
+        "maxWalkMinutesDay": 71.85771403581586,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.4,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "offbeat-explorer",
+      "about": "Off the beaten path with mixed interests",
+      "packId": "prague@v1",
+      "solveMs": 165,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 24,
+        "meals": 1,
+        "totalScore": 68,
+        "scorePerStop": 2.72,
+        "variety": 0.625,
+        "offBeatenRatio": 0.48,
+        "walkMinutesPerDay": 109.0026303252561,
+        "maxWalkMinutesDay": 124.00294278193559,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.8,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "packed-5d",
+      "about": "Five packed days, broad interests",
+      "packId": "prague@v1",
+      "solveMs": 433,
+      "failures": [],
+      "metrics": {
+        "days": 5,
+        "visits": 48,
+        "meals": 8,
+        "totalScore": 192.25,
+        "scorePerStop": 3.4330357142857144,
+        "variety": 0.45999999999999996,
+        "offBeatenRatio": 0.19642857142857142,
+        "walkMinutesPerDay": 117.38924104369903,
+        "maxWalkMinutesDay": 181.33333333333331,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.8035714285714286,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "relaxed-5d",
+      "about": "Five relaxed days, broad interests",
+      "packId": "prague@v1",
+      "solveMs": 158,
+      "failures": [],
+      "metrics": {
+        "days": 5,
+        "visits": 22,
+        "meals": 6,
+        "totalScore": 94.5,
+        "scorePerStop": 3.375,
+        "variety": 0.8133333333333332,
+        "offBeatenRatio": 0.4642857142857143,
+        "walkMinutesPerDay": 43.84285730335006,
+        "maxWalkMinutesDay": 55.63767364264759,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.42857142857142855,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "week-long",
+      "about": "Seven days: does quality hold up late in a long trip?",
+      "packId": "prague@v1",
+      "solveMs": 543,
+      "failures": [],
+      "metrics": {
+        "days": 7,
+        "visits": 55,
+        "meals": 10,
+        "totalScore": 223,
+        "scorePerStop": 3.4307692307692306,
+        "variety": 0.45663265306122447,
+        "offBeatenRatio": 0.15384615384615385,
+        "walkMinutesPerDay": 86.27255828538547,
+        "maxWalkMinutesDay": 147.03990627211408,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.7692307692307693,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "sunday-only",
+      "about": "A single Sunday",
+      "packId": "prague@v1",
+      "solveMs": 32,
+      "failures": [],
+      "metrics": {
+        "days": 1,
+        "visits": 4,
+        "meals": 1,
+        "totalScore": 21.75,
+        "scorePerStop": 4.35,
+        "variety": 0.5,
+        "offBeatenRatio": 0,
+        "walkMinutesPerDay": 26.127611455900254,
+        "maxWalkMinutesDay": 26.127611455900254,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.4,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "sparse-markets",
+      "about": "Markets only: a sparse category (16 in Prague)",
+      "packId": "prague@v1",
+      "solveMs": 80,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 12,
+        "meals": 3,
+        "totalScore": 44.75,
+        "scorePerStop": 2.9833333333333334,
+        "variety": 0.75,
+        "offBeatenRatio": 0.13333333333333333,
+        "walkMinutesPerDay": 72.34943321872402,
+        "maxWalkMinutesDay": 103.57297554526411,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.8,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "sparse-vinyl",
+      "about": "Vintage and records only, off the beaten path: sparse categories",
+      "packId": "prague@v1",
+      "solveMs": 21,
+      "failures": [],
+      "metrics": {
+        "days": 1,
+        "visits": 5,
+        "meals": 0,
+        "totalScore": 17.75,
+        "scorePerStop": 3.55,
+        "variety": 0.4,
+        "offBeatenRatio": 1,
+        "walkMinutesPerDay": 47.58455758513381,
+        "maxWalkMinutesDay": 47.58455758513381,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "defaults-3d",
+      "about": "Default preferences, three days",
+      "packId": "prague@v1",
+      "solveMs": 98,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 20,
+        "meals": 4,
+        "totalScore": 48,
+        "scorePerStop": 2,
+        "variety": 0.5972222222222222,
+        "offBeatenRatio": 0.08333333333333333,
+        "walkMinutesPerDay": 112.90355572575062,
+        "maxWalkMinutesDay": 195.25386707262808,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.75,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "classic-pins",
+      "about": "Landmarks pinned across three days",
+      "packId": "prague@v1",
+      "solveMs": 157,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 24,
+        "meals": 1,
+        "totalScore": 91.5,
+        "scorePerStop": 3.66,
+        "variety": 0.4583333333333333,
+        "offBeatenRatio": 0,
+        "walkMinutesPerDay": 110.98728763814529,
+        "maxWalkMinutesDay": 171.98276656935224,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.76,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "many-pins-one-day",
+      "about": "Six far-apart pins on one packed day",
+      "packId": "prague@v1",
+      "solveMs": 77,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 20,
+        "meals": 0,
+        "totalScore": 58,
+        "scorePerStop": 2.9,
+        "variety": 0.4,
+        "offBeatenRatio": 0.05,
+        "walkMinutesPerDay": 80.58440042499925,
+        "maxWalkMinutesDay": 119.92614650541836,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.85,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "pin-always-closed",
+      "about": "Pin on a place whose hours say always closed",
+      "packId": "prague@v1",
+      "solveMs": 22,
+      "failures": [],
+      "metrics": {
+        "days": 1,
+        "visits": 4,
+        "meals": 0,
+        "totalScore": 17.25,
+        "scorePerStop": 4.3125,
+        "variety": 0.25,
+        "offBeatenRatio": 0,
+        "walkMinutesPerDay": 10.407063624666606,
+        "maxWalkMinutesDay": 10.407063624666606,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.25,
+        "warnings": 1
+      }
+    },
+    {
+      "id": "exclude-landmarks",
+      "about": "History lover who removed the castle and Charles Bridge",
+      "packId": "prague@v1",
+      "solveMs": 87,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 16,
+        "meals": 0,
+        "totalScore": 79,
+        "scorePerStop": 4.9375,
+        "variety": 0.3125,
+        "offBeatenRatio": 0,
+        "walkMinutesPerDay": 52.4013155154921,
+        "maxWalkMinutesDay": 71.00175714517133,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.875,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "independent-food",
+      "about": "Food and cafés, relaxed, no chains",
+      "packId": "prague@v1",
+      "solveMs": 24,
+      "failures": [],
+      "metrics": {
+        "days": 1,
+        "visits": 3,
+        "meals": 2,
+        "totalScore": 27,
+        "scorePerStop": 5.4,
+        "variety": 0.6666666666666666,
+        "offBeatenRatio": 0,
+        "walkMinutesPerDay": 35.33775955619248,
+        "maxWalkMinutesDay": 35.33775955619248,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.2,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "every-interest",
+      "about": "Every interest at weight 1",
+      "packId": "prague@v1",
+      "solveMs": 117,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 22,
+        "meals": 5,
+        "totalScore": 84.75,
+        "scorePerStop": 3.138888888888889,
+        "variety": 0.6805555555555555,
+        "offBeatenRatio": 0.07407407407407407,
+        "walkMinutesPerDay": 64.70002879035364,
+        "maxWalkMinutesDay": 87.75394523211779,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.7777777777777778,
+        "warnings": 0
+      }
+    }
+  ]
+}

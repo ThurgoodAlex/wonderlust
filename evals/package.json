@@ -1,0 +1,19 @@
+{
+  "name": "@wonderlust/evals",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Plan quality evals: fixed test trips run against @wonderlust/engine on real city packs.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "eval": "vitest run --config vitest.eval.config.ts && prettier --write --log-level warn results"
+  },
+  "dependencies": {
+    "@wonderlust/engine": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "vitest": "^5.1.2"
+  }
+}

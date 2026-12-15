@@ -23,7 +23,7 @@ shows exactly why every stop was chosen.
   and in unit tests.
 - `packs/`: Python city pack builder (OSM → filter → enrich → pack). Output goes to `packs/build/`
   (gitignored).
-- `evals/`: eval suite for plan quality (M4). Stub for now.
+- `evals/`: plan quality evals (M4). Test trips on real packs; results table in `evals/results/`.
 - `docs/adr/`: new ADRs, numbered from ADR-014. ADR-001 to 013 live in PRD §9.
 
 ## Commands
@@ -39,6 +39,7 @@ Node ≥ 22.12 (CI uses `.nvmrc`), [uv](https://docs.astral.sh/uv/) for Python.
 | Typecheck | `npm run typecheck`                   | n/a                                                   |
 | Build     | `npm run build`                       | n/a                                                   |
 | Format    | `npm run format`                      | `uv run ruff format .`                                |
+| Evals     | `npm run eval` (writes evals/results) | n/a                                                   |
 
 Single workspace: `npm test -w engine`, `npm run dev -w web`. CI (`.github/workflows/ci.yml`)
 runs all of the above on every push and pull request.
@@ -51,6 +52,8 @@ runs all of the above on every push and pull request.
   seed passed in.
 - **Tests next to code:** `foo.ts` → `foo.test.ts` (Vitest); Python tests in `packs/tests/`.
 - **Test first in `engine/`:** write the failing test, then the code.
+- **Evals with every scoring, solver or pack change:** run `npm run eval` and commit
+  `evals/results/` in the same PR.
 - **Types at the edges:** validate pack JSON once at load, then trust the types inside.
 - **No speculative code:** build only what the current milestone needs.
 - **Readable over clever:** clear names; comments only to explain why.

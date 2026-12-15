@@ -1,0 +1,300 @@
+import type { Interest, Pace, Weekday } from '@wonderlust/engine';
+
+/** A pin or exclusion names its place by OSM id, so cases survive pack rebuilds that reorder. */
+export interface CasePin {
+  readonly osmId: string;
+  readonly dayIndex: number;
+}
+
+export interface EvalCase {
+  /** Stable, kebab-case; results are keyed by it. */
+  readonly id: string;
+  /** What the case is checking, in a few words. */
+  readonly about: string;
+  /** Pack file name without `.json` under web/public/packs/. */
+  readonly pack: string;
+  readonly days: number;
+  readonly firstWeekday: Weekday;
+  readonly pace: Pace;
+  readonly interests: Readonly<Partial<Record<Interest, number>>>;
+  readonly noChains?: boolean;
+  readonly offBeatenPath?: boolean;
+  readonly pins?: readonly CasePin[];
+  readonly exclude?: readonly string[];
+}
+
+export const MON = 0;
+export const TUE = 1;
+export const WED = 2;
+export const THU = 3;
+export const FRI = 4;
+export const SAT = 5;
+export const SUN = 6;
+
+/** Real Prague places used as pins (OSM ids from prague.v1). */
+const PRAGUE_CASTLE = 'way/1568419131';
+const CHARLES_BRIDGE = 'way/4053134';
+const OLD_TOWN_HALL = 'way/255771323';
+const NATIONAL_MUSEUM = 'relation/85291';
+const STRAHOV_GALLERY = 'node/3920219971';
+const RIEGER_GARDENS = 'relation/7455148';
+/** Its pack hours are `[]` (always closed), so a pin on it must come back as a warning. */
+const VYSEHRAD_CASEMATES = 'node/292756808';
+
+/**
+ * The fixed test set (PRD §6). Only Prague has a pack so far; add other cities as their packs
+ * land. Ids are stable: change a case's inputs only together with a new id.
+ */
+export const CASES: readonly EvalCase[] = [
+  {
+    id: 'first-timer-weekend',
+    about: 'No interests set, a Sat–Sun weekend',
+    pack: 'prague.v1',
+    days: 2,
+    firstWeekday: SAT,
+    pace: 'normal',
+    interests: {},
+  },
+  {
+    id: 'history-3d',
+    about: 'History and museums, starting Monday',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: MON,
+    pace: 'normal',
+    interests: { history: 3, museums: 2 },
+  },
+  {
+    id: 'museums-monday',
+    about: 'Museum day on a Monday (many museums close)',
+    pack: 'prague.v1',
+    days: 1,
+    firstWeekday: MON,
+    pace: 'normal',
+    interests: { museums: 3, art: 2 },
+  },
+  {
+    id: 'museums-tuesday',
+    about: 'Same as museums-monday on a Tuesday, for comparison',
+    pack: 'prague.v1',
+    days: 1,
+    firstWeekday: TUE,
+    pace: 'normal',
+    interests: { museums: 3, art: 2 },
+  },
+  {
+    id: 'art-relaxed',
+    about: 'Galleries at a relaxed pace',
+    pack: 'prague.v1',
+    days: 2,
+    firstWeekday: WED,
+    pace: 'relaxed',
+    interests: { art: 3, cafes: 1 },
+  },
+  {
+    id: 'views-and-parks',
+    about: 'Viewpoints and parks',
+    pack: 'prague.v1',
+    days: 2,
+    firstWeekday: THU,
+    pace: 'normal',
+    interests: { viewpoints: 3, parks: 2 },
+  },
+  {
+    id: 'bookish-offbeat',
+    about: 'Bookshops and vintage, off the beaten path, no chains',
+    pack: 'prague.v1',
+    days: 2,
+    firstWeekday: FRI,
+    pace: 'normal',
+    interests: { bookshops: 3, vintage: 3, cafes: 1 },
+    noChains: true,
+    offBeatenPath: true,
+  },
+  {
+    id: 'cafe-hopper',
+    about: 'Cafés, relaxed, off the beaten path, starting Sunday',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: SUN,
+    pace: 'relaxed',
+    interests: { cafes: 3, parks: 1 },
+    offBeatenPath: true,
+  },
+  {
+    id: 'foodie',
+    about: 'Food and markets, no chains',
+    pack: 'prague.v1',
+    days: 2,
+    firstWeekday: SAT,
+    pace: 'normal',
+    interests: { food: 3, markets: 2 },
+    noChains: true,
+  },
+  {
+    id: 'nightlife-friday',
+    about: 'Nightlife on a packed Friday',
+    pack: 'prague.v1',
+    days: 1,
+    firstWeekday: FRI,
+    pace: 'packed',
+    interests: { nightlife: 3 },
+  },
+  {
+    id: 'offbeat-explorer',
+    about: 'Off the beaten path with mixed interests',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: TUE,
+    pace: 'normal',
+    interests: { history: 2, parks: 2, cafes: 1 },
+    offBeatenPath: true,
+  },
+  {
+    id: 'packed-5d',
+    about: 'Five packed days, broad interests',
+    pack: 'prague.v1',
+    days: 5,
+    firstWeekday: MON,
+    pace: 'packed',
+    interests: { museums: 2, history: 2, viewpoints: 2, parks: 1, food: 1 },
+  },
+  {
+    id: 'relaxed-5d',
+    about: 'Five relaxed days, broad interests',
+    pack: 'prague.v1',
+    days: 5,
+    firstWeekday: WED,
+    pace: 'relaxed',
+    interests: { art: 2, cafes: 2, parks: 2, viewpoints: 1 },
+  },
+  {
+    id: 'week-long',
+    about: 'Seven days: does quality hold up late in a long trip?',
+    pack: 'prague.v1',
+    days: 7,
+    firstWeekday: MON,
+    pace: 'normal',
+    interests: { history: 2, museums: 2, parks: 1, cafes: 1, food: 1 },
+  },
+  {
+    id: 'sunday-only',
+    about: 'A single Sunday',
+    pack: 'prague.v1',
+    days: 1,
+    firstWeekday: SUN,
+    pace: 'normal',
+    interests: { museums: 2, markets: 2 },
+  },
+  {
+    id: 'sparse-markets',
+    about: 'Markets only: a sparse category (16 in Prague)',
+    pack: 'prague.v1',
+    days: 2,
+    firstWeekday: THU,
+    pace: 'normal',
+    interests: { markets: 3 },
+  },
+  {
+    id: 'sparse-vinyl',
+    about: 'Vintage and records only, off the beaten path: sparse categories',
+    pack: 'prague.v1',
+    days: 1,
+    firstWeekday: SAT,
+    pace: 'relaxed',
+    interests: { vintage: 3 },
+    offBeatenPath: true,
+  },
+  {
+    id: 'defaults-3d',
+    about: 'Default preferences, three days',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: THU,
+    pace: 'normal',
+    interests: {},
+  },
+  {
+    id: 'classic-pins',
+    about: 'Landmarks pinned across three days',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: FRI,
+    pace: 'normal',
+    interests: { history: 2 },
+    pins: [
+      { osmId: PRAGUE_CASTLE, dayIndex: 0 },
+      { osmId: CHARLES_BRIDGE, dayIndex: 0 },
+      { osmId: OLD_TOWN_HALL, dayIndex: 1 },
+      { osmId: NATIONAL_MUSEUM, dayIndex: 2 },
+    ],
+  },
+  {
+    id: 'many-pins-one-day',
+    about: 'Six far-apart pins on one packed day',
+    pack: 'prague.v1',
+    days: 2,
+    firstWeekday: SAT,
+    pace: 'packed',
+    interests: { history: 1, viewpoints: 1 },
+    pins: [
+      { osmId: PRAGUE_CASTLE, dayIndex: 0 },
+      { osmId: STRAHOV_GALLERY, dayIndex: 0 },
+      { osmId: CHARLES_BRIDGE, dayIndex: 0 },
+      { osmId: OLD_TOWN_HALL, dayIndex: 0 },
+      { osmId: NATIONAL_MUSEUM, dayIndex: 0 },
+      { osmId: RIEGER_GARDENS, dayIndex: 0 },
+    ],
+  },
+  {
+    id: 'pin-always-closed',
+    about: 'Pin on a place whose hours say always closed',
+    pack: 'prague.v1',
+    days: 1,
+    firstWeekday: WED,
+    pace: 'normal',
+    interests: { museums: 2 },
+    pins: [{ osmId: VYSEHRAD_CASEMATES, dayIndex: 0 }],
+  },
+  {
+    id: 'exclude-landmarks',
+    about: 'History lover who removed the castle and Charles Bridge',
+    pack: 'prague.v1',
+    days: 2,
+    firstWeekday: TUE,
+    pace: 'normal',
+    interests: { history: 3 },
+    exclude: [PRAGUE_CASTLE, CHARLES_BRIDGE, OLD_TOWN_HALL],
+  },
+  {
+    id: 'independent-food',
+    about: 'Food and cafés, relaxed, no chains',
+    pack: 'prague.v1',
+    days: 1,
+    firstWeekday: WED,
+    pace: 'relaxed',
+    interests: { food: 3, cafes: 3 },
+    noChains: true,
+  },
+  {
+    id: 'every-interest',
+    about: 'Every interest at weight 1',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: THU,
+    pace: 'normal',
+    interests: {
+      museums: 1,
+      art: 1,
+      history: 1,
+      viewpoints: 1,
+      parks: 1,
+      bookshops: 1,
+      vintage: 1,
+      markets: 1,
+      cafes: 1,
+      food: 1,
+      nightlife: 1,
+    },
+  },
+];

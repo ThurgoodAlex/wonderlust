@@ -4,6 +4,7 @@
   "type": "module",
   "workspaces": [
     "engine",
+    "evals",
     "web"
   ],
   "engines": {
@@ -15,7 +16,8 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "eval": "npm run eval -w evals"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

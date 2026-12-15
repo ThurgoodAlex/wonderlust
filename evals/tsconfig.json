@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // Evals run in Node (via Vitest): they read packs and write results with node:fs.
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src", "*.config.ts"]
+}
