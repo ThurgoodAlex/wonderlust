@@ -45,6 +45,8 @@ export type SolverCall =
       /** Minutes from midnight, on the traveler's clock. */
       readonly now: number;
       readonly adjust: RestOfDayAdjust;
+      /** Where the traveler is, from the phone's location. */
+      readonly from: { readonly lat: number; readonly lng: number } | null;
     };
 
 export type SolverReply<T extends SolverCall> = T['type'] extends 'load' ? PackInfo : Solved;

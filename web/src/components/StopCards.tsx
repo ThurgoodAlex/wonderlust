@@ -5,6 +5,7 @@ import {
   type RestOfDayAdjust,
 } from '@wonderlust/engine';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Trip } from '../plan/trip';
 import type { PlaceInfo } from '../solver/protocol';
 import { dayColor } from './dayColors';
@@ -25,6 +26,12 @@ interface Props {
   readonly onPlay: () => void;
   /** Set when the day shown is today: re-plan the rest of it. */
   readonly onRestOfToday: ((adjust: RestOfDayAdjust) => void) | null;
+  /** What the last change to today did; Undo is null when there's nothing to undo. */
+  readonly shift: {
+    readonly text: string;
+    readonly onUndo: (() => void) | null;
+    readonly onClose: () => void;
+  } | null;
   readonly onCurrent: (place: number) => void;
   /** Room taken on the left by an open panel, in pixels. */
   readonly left: number;
@@ -98,6 +105,7 @@ export function StopCards(props: Props) {
       className="pointer-events-none absolute right-0 bottom-0 z-10 pb-[max(14px,env(safe-area-inset-bottom))] transition-[left] duration-300 ease-[var(--ease-spring)]"
       style={{ left: props.left }}
     >
+      {props.shift && <ShiftNote {...props.shift} />}
       {stops.length > 0 && stop && (
         <div className="wl-rise-in pointer-events-auto mx-auto mb-2.5 flex max-w-[44rem] items-center gap-2 px-3">
           <button
@@ -118,7 +126,7 @@ export function StopCards(props: Props) {
             )}
             {playing ? 'Pause' : 'Play the day'}
           </button>
-          {props.onRestOfToday && <RestOfToday busy={props.busy} onAdjust={props.onRestOfToday} />}
+          {props.onRestOfToday && <ChangeToday busy={props.busy} onAdjust={props.onRestOfToday} />}
           <span className="truncate rounded-full bg-sheet px-3 py-2 text-xs font-bold shadow-[0_3px_0_var(--color-rail)]">
             {index + 1} of {stops.length}
             {index > 0 &&
@@ -368,42 +376,115 @@ function Action(props: {
 
 const ADJUSTS: readonly {
   readonly adjust: RestOfDayAdjust;
-  readonly short: string;
   readonly label: string;
-  readonly title: string;
+  readonly detail: string;
 }[] = [
   {
-    adjust: 'tired',
-    short: 'Tired',
-    label: "I'm tired",
-    title: 'Re-plan the rest of today: fewer stops, short walks',
+    adjust: 'late',
+    label: 'Running late',
+    detail: 'Push the rest back 30 min; drop what no longer fits',
   },
-  {
-    adjust: 'rain',
-    short: 'Rain',
-    label: "It's raining",
-    title: 'Re-plan the rest of today: indoor places, short walks',
-  },
+  { adjust: 'more', label: 'More time', detail: 'A faster pace today: keep every stop, add more' },
+  { adjust: 'hungry', label: 'Hungry now', detail: 'The meal that’s due, or a snack, next' },
+  { adjust: 'coffee', label: 'Coffee break', detail: 'A café a short walk away, next' },
+  { adjust: 'tired', label: 'I’m tired', detail: 'Fewer stops and short walks; dinner stays' },
+  { adjust: 'rain', label: 'It’s raining', detail: 'Indoor places only, short walks' },
+  { adjust: 'here', label: 'From where I am', detail: 'Use your location as the starting point' },
 ];
 
-/** "I'm tired" and "It's raining": re-plan what's left of today, on the device (PRD US-022). */
-function RestOfToday(props: { busy: boolean; onAdjust: (adjust: RestOfDayAdjust) => void }) {
+/**
+ * "Change today": re-plan what's left of today for how it's going (PRD US-022). Everything runs
+ * on the device, so it works with no signal.
+ */
+function ChangeToday(props: { busy: boolean; onAdjust: (adjust: RestOfDayAdjust) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <span role="group" aria-label="Re-plan the rest of today" className="flex shrink-0 gap-1.5">
-      {ADJUSTS.map((a) => (
-        <button
-          key={a.adjust}
-          type="button"
-          title={a.title}
-          aria-label={a.label}
-          disabled={props.busy}
-          className="rounded-full bg-sheet px-3 py-2 text-xs font-extrabold shadow-[0_3px_0_var(--color-rail)] transition active:translate-y-0.5 active:shadow-[0_1px_0_var(--color-rail)] disabled:opacity-50"
-          onClick={() => props.onAdjust(a.adjust)}
-        >
-          <span className="sm:hidden">{a.short}</span>
-          <span className="hidden sm:inline">{a.label}</span>
-        </button>
-      ))}
+    <span className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        disabled={props.busy}
+        className="rounded-full bg-sheet px-3.5 py-2 text-sm font-extrabold whitespace-nowrap shadow-[0_3px_0_var(--color-rail)] transition active:translate-y-0.5 active:shadow-[0_1px_0_var(--color-rail)] disabled:opacity-50"
+        onClick={() => setOpen(!open)}
+      >
+        Change today
+      </button>
+      {open &&
+        // A sheet over the cards, not a dropdown: the day row sits low and the top bar high,
+        // so there's no room between them on a phone. In a portal, because the animated row
+        // around the button would otherwise contain a fixed element.
+        createPortal(
+          <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/25 p-3">
+            <button
+              type="button"
+              aria-label="Close"
+              className="absolute inset-0 cursor-default"
+              onClick={() => setOpen(false)}
+            />
+            <div
+              role="menu"
+              aria-label="Change the rest of today"
+              className="wl-rise-in relative w-full max-w-md rounded-[22px] bg-sheet p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_4px_0_var(--color-rail),0_12px_30px_-14px_rgb(0_0_0/0.45)]"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setOpen(false);
+              }}
+            >
+              <p className="px-1 pb-2 text-sm font-extrabold">Change the rest of today</p>
+              <div className="grid grid-cols-2 gap-2">
+                {ADJUSTS.map((a) => (
+                  <button
+                    key={a.adjust}
+                    type="button"
+                    role="menuitem"
+                    className="rounded-[14px] bg-steel px-3 py-2 text-left transition hover:bg-rail focus:bg-rail active:scale-95"
+                    onClick={() => {
+                      setOpen(false);
+                      props.onAdjust(a.adjust);
+                    }}
+                  >
+                    <span className="block text-sm font-extrabold">{a.label}</span>
+                    <span className="block text-[11px] leading-tight font-semibold text-muted">
+                      {a.detail}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </span>
+  );
+}
+
+/** What the last change to today did, with Undo. */
+function ShiftNote(props: { text: string; onUndo: (() => void) | null; onClose: () => void }) {
+  return (
+    <div
+      role="status"
+      className="wl-rise-in pointer-events-auto mx-auto mb-2 flex max-w-[44rem] items-start gap-2 px-3"
+    >
+      <p className="flex-1 rounded-[14px] bg-ink px-3.5 py-2.5 text-xs leading-snug font-semibold text-white shadow-[0_3px_0_#000]">
+        {props.text}
+      </p>
+      {props.onUndo && (
+        <button
+          type="button"
+          className="shrink-0 rounded-full bg-sheet px-3.5 py-2 text-sm font-extrabold shadow-[0_3px_0_var(--color-rail)]"
+          onClick={props.onUndo}
+        >
+          Undo
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label="Dismiss"
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sheet shadow-[0_3px_0_var(--color-rail)]"
+        onClick={props.onClose}
+      >
+        <CloseIcon className="h-4 w-4" />
+      </button>
+    </div>
   );
 }

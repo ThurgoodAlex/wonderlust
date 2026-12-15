@@ -1,7 +1,7 @@
 import type { CityPack } from '../pack/types';
-import { createWalkMinutes } from '../pack/walking';
-import { MEAL_ONLY, MEALS, openWindows, PACES, VISIT_MINUTES } from './rules';
-import type { Plan, PlanRequest } from './solve';
+import { createWalkMinutes, walkMinutesFromPoint } from '../pack/walking';
+import { MEAL_ONLY, MEALS, openWindows, VISIT_MINUTES } from './rules';
+import { dayPace, type Plan, type PlanRequest } from './solve';
 
 export interface Violation {
   readonly dayIndex: number;
@@ -33,13 +33,13 @@ const TOLERANCE = 1e-6;
 export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Violation[] {
   const violations: Violation[] = [];
   const add = (v: Violation) => violations.push(v);
-  const pace = PACES[request.preferences.pace];
   const walkMinutes = createWalkMinutes(pack);
   const excluded = new Set(request.exclude ?? []);
   const seen = new Set<number>();
 
   for (const day of plan.days) {
     const { dayIndex } = day;
+    const pace = dayPace(request, dayIndex);
     let previousEnd: number | undefined;
     let previousPlace: number | undefined;
     let busy = 0;
@@ -59,11 +59,17 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
 
       const duration =
         stop.role === 'visit' ? VISIT_MINUTES[place.category] : MEALS[stop.role].minutes;
-      const walk = previousPlace === undefined ? 0 : walkMinutes(previousPlace, stop.place);
+      const restart = day.restart?.stop === i ? day.restart : undefined;
+      const walk = restart
+        ? walkMinutesFromPoint(pack, restart, stop.place)
+        : previousPlace === undefined
+          ? 0
+          : walkMinutes(previousPlace, stop.place);
       // The first stop may start later than the day does; every later one is walked to, after
-      // a break if the rest of the day was re-planned later on.
-      const arriveOk =
-        previousEnd === undefined
+      // a break if the rest of the day was re-planned later on, or from where the traveler was.
+      const arriveOk = restart
+        ? stop.arrive >= restart.at + walk - TOLERANCE
+        : previousEnd === undefined
           ? stop.arrive >= pace.dayStart - TOLERANCE
           : stop.arrive >= previousEnd + walk - TOLERANCE;
       if (

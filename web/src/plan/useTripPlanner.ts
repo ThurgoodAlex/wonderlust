@@ -1,9 +1,16 @@
-import { PLANNER_VERSION, type Plan, type RestOfDayAdjust } from '@wonderlust/engine';
+import {
+  describeShift,
+  PLANNER_VERSION,
+  type LatLng,
+  type Plan,
+  type RestOfDayAdjust,
+} from '@wonderlust/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SolverClient, SolverError } from '../solver/client';
 import type { PackInfo, PackSource, Solved } from '../solver/protocol';
 import { deleteTrip, listTrips, saveTrip } from '../storage/trips';
 import {
+  fasterDay,
   isoDate,
   newPlaces,
   planRequest,
@@ -31,6 +38,12 @@ export interface Notice {
  * The plan view's state: the open trip, its pack, solving in the worker, and saving to
  * IndexedDB. Components get plain data and intent callbacks.
  */
+/** The last change to the rest of today: what it did, and the trip before it, for Undo. */
+export interface Shift {
+  readonly before: Trip;
+  readonly text: string;
+}
+
 export function useTripPlanner() {
   const solver = useRef<SolverClient | null>(null);
   const loaded = useRef<PackInfo | null>(null);
@@ -43,6 +56,7 @@ export function useTripPlanner() {
   /** The saved trips have been read. */
   const [listed, setListed] = useState(false);
   const [changed, setChanged] = useState<ReadonlySet<number>>(new Set());
+  const [shift, setShift] = useState<Shift | null>(null);
   /** Set when the trip's inputs change and the plan must be re-solved. */
   const [stale, setStale] = useState(false);
 
@@ -70,6 +84,8 @@ export function useTripPlanner() {
         updatedAt: new Date().toISOString(),
       });
       setChanged(newPlaces(previous, solved.plan));
+      // Undo covers the last change to today only, so any newer plan replaces it.
+      setShift(null);
       setStatus({ kind: 'ready', milliseconds: solved.milliseconds });
     },
     [],
@@ -147,21 +163,30 @@ export function useTripPlanner() {
   );
 
   const replanRest = useCallback(
-    async (base: Trip, dayIndex: number, now: number, adjust: RestOfDayAdjust) => {
+    async (before: Trip, dayIndex: number, adjust: RestOfDayAdjust, from: LatLng | null) => {
       const client = solver.current;
-      if (!client || !base.plan) return;
+      if (!client || !before.plan) return;
       const call = ++latestCall.current;
+      const clock = new Date();
+      const now = clock.getHours() * 60 + clock.getMinutes();
+      const base = adjust === 'more' ? fasterDay(before, dayIndex) : before;
       setStatus({ kind: 'solving' });
       try {
         const solved = await client.call({
           type: 'replanRestOfDay',
           request: planRequest(base),
-          plan: base.plan,
+          plan: base.plan ?? before.plan,
           dayIndex,
           now,
           adjust,
+          from,
         });
-        apply(call, base, solved, base.plan, false);
+        apply(call, base, solved, before.plan, false);
+        const was = before.plan.days[dayIndex];
+        const is = solved.plan.days[dayIndex];
+        if (call === latestCall.current && was && is) {
+          setShift({ before, text: describeShift(was, is, { now, adjust }) });
+        }
       } catch (error) {
         fail(call, error);
       }
@@ -240,17 +265,30 @@ export function useTripPlanner() {
     removeStop: (place: number, dayIndex: number) => {
       if (trip) void replan(removePlace(trip, place), dayIndex);
     },
-    /** Re-plan what's left of today: the traveler is tired, or it's raining (PRD US-022). */
-    restOfToday: (dayIndex: number, adjust: RestOfDayAdjust) => {
-      const now = new Date();
-      if (trip) void replanRest(trip, dayIndex, now.getHours() * 60 + now.getMinutes(), adjust);
+    /**
+     * Re-plan what's left of today (PRD US-022): tired, raining, running late, more time,
+     * hungry, a coffee break, or from where the traveler is (`from`).
+     */
+    restOfToday: (dayIndex: number, adjust: RestOfDayAdjust, from: LatLng | null = null) => {
+      if (trip) void replanRest(trip, dayIndex, adjust, from);
     },
+    /** What the last change to today did, with the trip as it was before, for Undo. */
+    shift,
+    undoShift: () => {
+      if (!shift) return;
+      ++latestCall.current;
+      setTrip({ ...shift.before, updatedAt: new Date().toISOString() });
+      setChanged(new Set());
+      setShift(null);
+    },
+    dismissShift: () => setShift(null),
     togglePin: (place: number, dayIndex: number) => {
       if (trip) void replan(togglePin(trip, place, dayIndex), dayIndex);
     },
     openTrip: (id: string) => {
       const saved = trips.find((t) => t.id === id);
       if (!saved) return;
+      setShift(null);
       setTrip(saved);
       setChanged(new Set());
       void solveIfNeeded(saved);

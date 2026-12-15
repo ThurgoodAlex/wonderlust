@@ -4,9 +4,9 @@ import { haversineMeters } from '../geo/haversine';
 import { scorePlace } from '../scoring/score';
 import { at } from '../util/at';
 import { buildDay } from './buildDay';
-import { openWindows, PACES } from './rules';
+import { openWindows } from './rules';
 import type { DayContext } from './schedule';
-import { CANDIDATES_PER_DAY, toDayPlan, type Plan, type PlanRequest } from './solve';
+import { CANDIDATES_PER_DAY, dayPace, toDayPlan, type Plan, type PlanRequest } from './solve';
 
 /** How far from the day's remaining stops a replacement may come from. */
 export const REPLAN_RADIUS_METERS = 1500;
@@ -42,7 +42,7 @@ export function replanDay(
   const ctx: DayContext = {
     pack,
     weekday,
-    pace: PACES[request.preferences.pace],
+    pace: dayPace(request, dayIndex),
     walkMinutes: createWalkMinutes(pack),
   };
   const scores = pack.places.map((p) => scorePlace(p, request.preferences));

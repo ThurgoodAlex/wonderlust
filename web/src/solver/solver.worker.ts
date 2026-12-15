@@ -60,10 +60,9 @@ async function handle(message: WorkerRequest): Promise<PackInfo | Solved> {
   if (!current) throw new Error('No city pack loaded');
   if (message.type === 'solve') return solved(current, () => solvePlan(current, message.request));
   if (message.type === 'replanRestOfDay') {
-    const { request, plan, dayIndex, now, adjust } = message;
-    return solved(current, () =>
-      replanRestOfDay(current, request, plan, dayIndex, { now, adjust }),
-    );
+    const { request, plan, dayIndex, now, adjust, from } = message;
+    const options = { now, adjust, ...(from && { from }) };
+    return solved(current, () => replanRestOfDay(current, request, plan, dayIndex, options));
   }
   return solved(current, () => replanDay(current, message.request, message.plan, message.dayIndex));
 }

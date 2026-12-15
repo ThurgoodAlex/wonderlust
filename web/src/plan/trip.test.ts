@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLANNER_VERSION, type DayPlan, type Plan } from '@wonderlust/engine';
 import {
   dateOfDay,
+  fasterDay,
   isOutdated,
   isoDate,
   nextStop,
@@ -42,6 +43,15 @@ describe('trip', () => {
     expect(trip.plan).toBeNull();
   });
 
+  it('gives one day a faster pace for "More time", up to packed', () => {
+    const once = fasterDay(trip, 1);
+    expect(once.dayPaces).toEqual({ 1: 'packed' });
+    expect(fasterDay(once, 1).dayPaces).toEqual({ 1: 'packed' });
+    const relaxed = { ...trip, preferences: { ...trip.preferences, pace: 'relaxed' as const } };
+    expect(fasterDay(relaxed, 0).dayPaces).toEqual({ 0: 'normal' });
+    expect(planRequest(once).dayPaces).toEqual({ 1: 'packed' });
+  });
+
   it('counts weekdays from Monday, like the engine', () => {
     expect(weekdayOf('2027-09-13')).toBe(0); // a Monday
     expect(weekdayOf('2027-09-19')).toBe(6); // a Sunday
@@ -57,6 +67,7 @@ describe('trip', () => {
       preferences: trip.preferences,
       pins: [{ place: 3, dayIndex: 1 }],
       exclude: [7],
+      dayPaces: {},
     });
   });
 

@@ -42,6 +42,7 @@ export function App() {
   const offline = useOfflineCity(trip?.source ?? null);
   const wide = useWide();
   const [trayHeight, setTrayHeight] = useState(320);
+  const [locationError, setLocationError] = useState<string | null>(null);
 
   const today = isoDate(new Date());
   const todayIndex = trip ? tripDayIndex(trip, today) : null;
@@ -207,9 +208,34 @@ export function App() {
               day && day.dayIndex === todayIndex
                 ? (adjust) => {
                     setPlaying(false);
-                    planner.restOfToday(day.dayIndex, adjust);
+                    setLocationError(null);
+                    if (adjust !== 'here') {
+                      planner.restOfToday(day.dayIndex, adjust);
+                      return;
+                    }
+                    // GPS works with no signal, so this stays offline too.
+                    navigator.geolocation.getCurrentPosition(
+                      ({ coords }) =>
+                        planner.restOfToday(day.dayIndex, 'here', {
+                          lat: coords.latitude,
+                          lng: coords.longitude,
+                        }),
+                      (error) => setLocationError(locationMessage(error)),
+                      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+                    );
                   }
                 : null
+            }
+            shift={
+              locationError
+                ? { text: locationError, onUndo: null, onClose: () => setLocationError(null) }
+                : planner.shift
+                  ? {
+                      text: planner.shift.text,
+                      onUndo: planner.undoShift,
+                      onClose: planner.dismissShift,
+                    }
+                  : null
             }
             onCurrent={(place) => {
               setChosen(place);
@@ -377,4 +403,11 @@ function CardDialog({ trip, pack, onClose }: { trip: Trip; pack: PackInfo; onClo
     [trip, pack],
   );
   return model ? <TripCardDialog model={model} onClose={onClose} /> : null;
+}
+
+function locationMessage(error: GeolocationPositionError): string {
+  if (error.code === error.PERMISSION_DENIED) {
+    return 'Location is off for Wonderlust, so the plan can’t start from where you are. Turn it on in your browser’s site settings.';
+  }
+  return 'Couldn’t find where you are just now. Try again in a moment, or use another change.';
 }

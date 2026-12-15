@@ -1,11 +1,11 @@
 import type { Category, CityPack, Weekday } from '../pack/types';
 import { haversineMeters } from '../geo/haversine';
 import { createWalkMinutes } from '../pack/walking';
-import type { Preferences } from '../scoring/preferences';
+import type { Pace, Preferences } from '../scoring/preferences';
 import { scorePlace, type PlaceScore, type ScoreFactor } from '../scoring/score';
 import { buildDay, repeatPenalties, type BuiltDay } from './buildDay';
 import { clusterPlaces } from './cluster';
-import { MEAL_ONLY, MEALS, openWindows, PACES } from './rules';
+import { MEAL_ONLY, MEALS, openWindows, PACES, type PaceRules } from './rules';
 import { delayMorning, type DayContext, type Role } from './schedule';
 import { at } from '../util/at';
 import { explainStop } from '../explain/why';
@@ -41,6 +41,13 @@ export interface PlanRequest {
   readonly pins?: readonly Pin[];
   /** Places the user removed; never planned. */
   readonly exclude?: readonly number[];
+  /** A different pace for some days, by 0-based day: "more time" on the trip. */
+  readonly dayPaces?: Readonly<Partial<Record<number, Pace>>>;
+}
+
+/** The pace rules for one day of a request. */
+export function dayPace(request: PlanRequest, dayIndex: number): PaceRules {
+  return PACES[request.dayPaces?.[dayIndex] ?? request.preferences.pace];
 }
 
 /** A place's score factors plus the ones that depend on the rest of the day. */
@@ -79,6 +86,16 @@ export interface DayPlan {
   readonly walkMinutes: number;
   readonly visitMinutes: number;
   readonly score: number;
+  /**
+   * Set when the rest of the day was re-planned from where the traveler was, not from a stop:
+   * stop `stop` is walked to from (lat, lng), setting off at `at` (minutes from midnight).
+   */
+  readonly restart?: {
+    readonly stop: number;
+    readonly lat: number;
+    readonly lng: number;
+    readonly at: number;
+  };
 }
 
 export type PlanWarning =
@@ -99,14 +116,18 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
   if (!Number.isInteger(request.days) || request.days < 1) {
     throw new RangeError('days must be a positive integer');
   }
-  const pace = PACES[request.preferences.pace];
   const walkMinutes = createWalkMinutes(pack);
   const scores = pack.places.map((p) => scorePlace(p, request.preferences));
   const weekdays = Array.from(
     { length: request.days },
     (_, d) => ((request.firstWeekday + d) % 7) as Weekday,
   );
-  const contexts: DayContext[] = weekdays.map((weekday) => ({ pack, weekday, pace, walkMinutes }));
+  const contexts: DayContext[] = weekdays.map((weekday, d) => ({
+    pack,
+    weekday,
+    pace: dayPace(request, d),
+    walkMinutes,
+  }));
 
   const warnings: PlanWarning[] = [];
   const pinsByDay: number[][] = weekdays.map(() => []);

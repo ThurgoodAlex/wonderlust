@@ -36,6 +36,7 @@ export { checkPlan } from './solver/check';
 export { replanDay } from './solver/replan';
 export { replanRestOfDay } from './solver/restOfDay';
 export type { RestOfDayAdjust, RestOfDayOptions } from './solver/restOfDay';
+export { describeShift } from './explain/shift';
 export type { Violation } from './solver/check';
 export { INDOOR, PACES, VISIT_MINUTES } from './solver/rules';
 export { PLANNER_VERSION } from './solver/version';

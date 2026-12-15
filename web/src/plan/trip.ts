@@ -1,5 +1,6 @@
 import type {
   DayPlan,
+  Pace,
   Pin,
   Plan,
   PlannedStop,
@@ -30,6 +31,8 @@ export interface Trip {
   readonly notes: Readonly<Record<string, string>>;
   /** Stops the user marked as visited (PRD US-023), by OSM id, kept even if the plan changes. */
   readonly visited: Readonly<Record<string, VisitedStop>>;
+  /** A faster pace for some days, by 0-based day, from "More time" on the trip. */
+  readonly dayPaces: Readonly<Partial<Record<number, Pace>>>;
   readonly plan: Plan | null;
   /** The engine's PLANNER_VERSION when the plan was made; null for trips saved before M6.5. */
   readonly plannerVersion: number | null;
@@ -64,6 +67,7 @@ export function newTrip(source: PackSource, id: string, now: Date): Trip {
     exclude: [],
     notes: {},
     visited: {},
+    dayPaces: {},
     plan: null,
     plannerVersion: null,
     places: {},
@@ -99,7 +103,20 @@ export function planRequest(trip: Trip): PlanRequest {
     preferences: trip.preferences,
     pins: trip.pins,
     exclude: trip.exclude,
+    dayPaces: trip.dayPaces,
   };
+}
+
+const FASTER: Readonly<Record<Pace, Pace>> = {
+  relaxed: 'normal',
+  normal: 'packed',
+  packed: 'packed',
+};
+
+/** "More time": the day one pace faster than it is, so the rest of it can hold more. */
+export function fasterDay(trip: Trip, dayIndex: number): Trip {
+  const pace = trip.dayPaces[dayIndex] ?? trip.preferences.pace;
+  return { ...trip, dayPaces: { ...trip.dayPaces, [dayIndex]: FASTER[pace] } };
 }
 
 /** Remove a place from the trip for good: it is excluded and unpinned. */
@@ -173,7 +190,12 @@ export function toggleVisited(
 
 /** A trip saved before a field existed, brought up to the current shape. */
 export function upgradeTrip(saved: Trip): Trip {
-  return { ...saved, visited: saved.visited ?? {}, plannerVersion: saved.plannerVersion ?? null };
+  return {
+    ...saved,
+    visited: saved.visited ?? {},
+    dayPaces: saved.dayPaces ?? {},
+    plannerVersion: saved.plannerVersion ?? null,
+  };
 }
 
 /** The plan was made by an older planner, so a refresh could give a better one. */

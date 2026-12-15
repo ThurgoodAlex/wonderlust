@@ -1,4 +1,4 @@
-import { haversineMeters } from '../geo/haversine';
+import { haversineMeters, type LatLng } from '../geo/haversine';
 import type { CityPack } from './types';
 
 /** Walking minutes between two places, by index into `pack.places`. */
@@ -22,6 +22,16 @@ export function createWalkMinutes(pack: CityPack): WalkMinutes {
         : straightLineMeters(pack, from, to) * detourFactor;
     return meters / metersPerMinute;
   };
+}
+
+/**
+ * Walking time from a point that isn't a place (where the traveler is): straight-line distance ×
+ * the pack's detour factor, as for places with no routed leg between them.
+ */
+export function walkMinutesFromPoint(pack: CityPack, from: LatLng, to: number): number {
+  const place = pack.places[to];
+  if (!place) throw new RangeError(`no place at index ${to}`);
+  return (haversineMeters(from, place) * pack.walking.detourFactor) / pack.walking.metersPerMinute;
 }
 
 function straightLineMeters(pack: CityPack, from: number, to: number): number {

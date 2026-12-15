@@ -3,7 +3,7 @@ import { DEFAULT_PREFERENCES } from '../scoring/preferences';
 import { daily, fixturePack, h, type FixturePlace } from '../testing/fixtures';
 import { at } from '../util/at';
 import { checkPlan } from './check';
-import { replanRestOfDay } from './restOfDay';
+import { LATE_MINUTES, replanRestOfDay } from './restOfDay';
 import { INDOOR, TIRED_MAX_WALK_MINUTES } from './rules';
 import { solvePlan, type PlanRequest } from './solve';
 
@@ -20,6 +20,8 @@ function town(): FixturePlace[] {
     { name: 'Corner Books', category: 'bookshop', x: -200, y: -200, hours: daily(h(10), h(20)) },
     { name: 'Spin Records', category: 'records', x: 600, y: -100, hours: daily(h(11), h(20)) },
     { name: 'Bean Café', category: 'cafe', x: 100, y: -150, hours: daily(h(8), h(20)) },
+    { name: 'Nook Café', category: 'cafe', x: 450, y: 350, hours: daily(h(8), h(19)) },
+    { name: 'Hall Market', category: 'market', x: -350, y: -250, hours: daily(h(8), h(17)) },
     { name: 'Lamp Bistro', category: 'restaurant', x: -100, y: 250, hours: daily(h(11), h(23)) },
     { name: 'Fork Diner', category: 'restaurant', x: 300, y: 300, hours: daily(h(11), h(23)) },
     { name: 'Stone Church', category: 'church', x: -250, y: -50, signals: { heritage: true } },
@@ -113,5 +115,83 @@ describe('replanRestOfDay', () => {
     const next = replanRestOfDay(busy, req, full, 0, { now: h(16), adjust: 'tired' });
     expect(at(next.days, 0).stops.some((s) => s.role === 'dinner')).toBe(true);
     expect(checkPlan(busy, req, next)).toEqual([]);
+  });
+});
+
+describe('replanRestOfDay: in-the-moment shifts', () => {
+  const pack = fixturePack(town());
+  const request: PlanRequest = {
+    days: 1,
+    firstWeekday: 2,
+    preferences: { ...DEFAULT_PREFERENCES, interests: { history: 2, parks: 1, viewpoints: 1 } },
+  };
+  const plan = solvePlan(pack, request);
+  const day = at(plan.days, 0);
+  const remaining = (now: number) => day.stops.filter((s) => s.start >= now);
+
+  it('running late: keeps only what was planned, in order, and drops what no longer fits', () => {
+    // An hour behind, just as the third stop was due.
+    const now = at(day.stops, 2).start + 60;
+    const next = replanRestOfDay(pack, request, plan, 0, { now, adjust: 'late' });
+    const planned = remaining(at(day.stops, 2).start).map((s) => s.place);
+    const added = at(next.days, 0)
+      .stops.filter((s) => s.start >= now)
+      .map((s) => s.place);
+    expect(added.length).toBeGreaterThan(0);
+    for (const place of added) expect(planned).toContain(place);
+    expect(at(next.days, 0).stops.find((s) => s.start >= now)?.start).toBeGreaterThanOrEqual(
+      Math.max(now, at(day.stops, 1).end) + LATE_MINUTES,
+    );
+    expect(added).toEqual(planned.filter((p) => added.includes(p)));
+    expect(checkPlan(pack, request, next)).toEqual([]);
+  });
+
+  it('more time: keeps every planned stop and adds more at a faster pace', () => {
+    const now = at(day.stops, 2).start + 1;
+    const faster: PlanRequest = { ...request, dayPaces: { 0: 'packed' } };
+    const next = replanRestOfDay(pack, faster, plan, 0, { now, adjust: 'more' });
+    const places = at(next.days, 0).stops.map((s) => s.place);
+    for (const stop of day.stops) expect(places).toContain(stop.place);
+    expect(places.length).toBeGreaterThan(day.stops.length);
+    expect(checkPlan(pack, faster, next)).toEqual([]);
+  });
+
+  it('coffee break: a café is next, a short walk away', () => {
+    const now = at(day.stops, 1).start + 1;
+    const next = replanRestOfDay(pack, request, plan, 0, { now, adjust: 'coffee' });
+    const first = at(next.days, 0).stops.find((s) => s.start >= now);
+    expect(first?.category).toBe('cafe');
+    expect(first?.walkMinutesFromPrevious).toBeLessThanOrEqual(TIRED_MAX_WALK_MINUTES);
+    expect(checkPlan(pack, request, next)).toEqual([]);
+  });
+
+  it('hungry: lunch next when it is lunchtime, else a snack at a café or market', () => {
+    const lunch = day.stops.findIndex((s) => s.role === 'lunch');
+    const nearLunch = at(day.stops, lunch).start - 1;
+    const atLunch = replanRestOfDay(pack, request, plan, 0, { now: nearLunch, adjust: 'hungry' });
+    expect(at(next(atLunch), 0).role).toBe('lunch');
+
+    const afternoon = h(15, 30);
+    const snack = replanRestOfDay(pack, request, plan, 0, { now: afternoon, adjust: 'hungry' });
+    const first = at(next(snack, afternoon), 0);
+    expect(['cafe', 'market']).toContain(first.category);
+    expect(first.start - afternoon).toBeLessThanOrEqual(TIRED_MAX_WALK_MINUTES + 15);
+    for (const p of [atLunch, snack]) expect(checkPlan(pack, request, p)).toEqual([]);
+
+    function next(p: typeof plan, from = nearLunch) {
+      return at(p.days, 0).stops.filter((s) => s.start >= from);
+    }
+  });
+
+  it('start from here: the next stop is walked to from where the traveler is', () => {
+    const now = at(day.stops, 2).start + 1;
+    const here = { lat: 50.0, lng: 14.0 };
+    const next = replanRestOfDay(pack, request, plan, 0, { now, adjust: 'here', from: here });
+    const replanned = at(next.days, 0);
+    expect(replanned.restart).toMatchObject({ lat: here.lat, lng: here.lng, at: now });
+    const first = at(replanned.stops, replanned.restart?.stop ?? -1);
+    expect(first.start).toBeGreaterThanOrEqual(now);
+    expect(first.why).toContain('from where you were');
+    expect(checkPlan(pack, request, next)).toEqual([]);
   });
 });

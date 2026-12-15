@@ -1,5 +1,6 @@
 import type { CityPack, Weekday } from '../pack/types';
-import type { WalkMinutes } from '../pack/walking';
+import type { LatLng } from '../geo/haversine';
+import { walkMinutesFromPoint, type WalkMinutes } from '../pack/walking';
 import { MEALS, openWindows, VISIT_MINUTES, type Meal, type PaceRules } from './rules';
 
 export type Role = 'visit' | Meal;
@@ -11,13 +12,16 @@ export interface RouteStop {
   readonly pinned: boolean;
 }
 
+/** A place in the pack, or a point such as where the traveler is standing. */
+export type Origin = { readonly place: number } | LatLng;
+
 export interface DayContext {
   readonly pack: CityPack;
   readonly weekday: Weekday;
   readonly pace: PaceRules;
   readonly walkMinutes: WalkMinutes;
   /** Where the day sets off from, when it doesn't start at its first stop (the rest of a day). */
-  readonly origin?: number;
+  readonly origin?: Origin;
 }
 
 export interface ScheduledStop extends RouteStop {
@@ -54,12 +58,18 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
   let clock = ctx.pace.dayStart;
   let walked = 0;
   let visited = 0;
-  let previous: number | undefined = ctx.origin;
+  const origin = ctx.origin;
+  let previous: number | undefined = origin && 'place' in origin ? origin.place : undefined;
 
   for (const stop of route) {
     const place = ctx.pack.places[stop.place];
     if (!place) throw new RangeError(`no place at index ${stop.place}`);
-    const walk = previous === undefined ? 0 : ctx.walkMinutes(previous, stop.place);
+    const walk =
+      previous !== undefined
+        ? ctx.walkMinutes(previous, stop.place)
+        : origin && 'lat' in origin
+          ? walkMinutesFromPoint(ctx.pack, origin, stop.place)
+          : 0;
     if (walk > ctx.pace.maxLegMinutes) return null;
     const arrive = clock + walk;
     const duration = visitMinutes(ctx, stop);
