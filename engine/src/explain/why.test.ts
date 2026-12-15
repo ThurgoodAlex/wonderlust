@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import type { PlannedStop } from '../solver/solve';
+import { h } from '../testing/fixtures';
+import { explainStop, formatTime } from './why';
+
+const stop = (s: Partial<PlannedStop> = {}): Omit<PlannedStop, 'why'> => ({
+  place: 0,
+  osmId: 'node/9000000000',
+  name: 'Book Nook',
+  category: 'bookshop',
+  role: 'visit',
+  pinned: false,
+  arrive: h(14),
+  start: h(14),
+  end: h(14, 30),
+  walkMinutesFromPrevious: 6.2,
+  closes: h(20),
+  hoursAssumed: false,
+  score: 4.25,
+  factors: [
+    { kind: 'interest', points: 3, interest: 'bookshops', weight: 3 },
+    { kind: 'category', points: 0.5, category: 'bookshop' },
+    { kind: 'independent', points: 0.5 },
+    { kind: 'website', points: 0.25 },
+  ],
+  ...s,
+});
+
+const lookout = stop({ name: 'Hill Lookout', category: 'viewpoint' });
+
+describe('explainStop', () => {
+  it('names the top factors with their points, the hours and the walk', () => {
+    expect(explainStop(stop(), lookout, 1)).toBe(
+      'Picked because: matches your interest in bookshops (+3), a bookshop (+0.5), ' +
+        'independent, not a chain (+0.5); open until 8pm on Tuesday (fits); ' +
+        '6 min walk from Hill Lookout.',
+    );
+  });
+
+  it('says when it is the first stop of the day', () => {
+    expect(explainStop(stop(), undefined, 1)).toMatch(/first stop of the day\.$/);
+  });
+
+  it('flags assumed opening hours', () => {
+    expect(explainStop(stop({ hoursAssumed: true }), lookout, 1)).toContain(
+      'opening hours not listed, check before going',
+    );
+  });
+
+  it('leaves out closing time for places open all day', () => {
+    expect(explainStop(stop({ closes: h(24) }), lookout, 1)).not.toContain('open until');
+  });
+
+  it('says so for pinned stops and meals', () => {
+    expect(explainStop(stop({ pinned: true }), lookout, 1)).toMatch(/^Pinned by you\. /);
+    expect(explainStop(stop({ role: 'lunch', category: 'cafe' }), lookout, 1)).toMatch(
+      /^Lunch\. Picked because/,
+    );
+  });
+
+  it('never mentions penalties', () => {
+    const s = stop({
+      factors: [
+        { kind: 'category', points: 1.5, category: 'museum' },
+        { kind: 'touristy', points: -1 },
+        { kind: 'repeatCategory', points: -0.5, category: 'museum' },
+      ],
+    });
+    expect(explainStop(s, lookout, 1)).not.toMatch(/-|−/);
+  });
+
+  it('falls back to small factors when there is nothing bigger', () => {
+    const s = stop({ factors: [{ kind: 'website', points: 0.25 }] });
+    expect(explainStop(s, lookout, 1)).toContain('has a website (+0.25)');
+  });
+});
+
+describe('formatTime', () => {
+  it('formats minutes from midnight as a 12-hour clock', () => {
+    expect(formatTime(h(8))).toBe('8am');
+    expect(formatTime(h(12))).toBe('noon');
+    expect(formatTime(h(17, 30))).toBe('5:30pm');
+    expect(formatTime(h(24))).toBe('midnight');
+    expect(formatTime(h(25, 5))).toBe('1:05am');
+  });
+});

@@ -1,0 +1,252 @@
+import type { Category, CityPack, Weekday } from '../pack/types';
+import { createWalkMinutes } from '../pack/walking';
+import type { Preferences } from '../scoring/preferences';
+import { scorePlace, type PlaceScore, type ScoreFactor } from '../scoring/score';
+import { buildDay, repeatPenalties, type BuiltDay } from './buildDay';
+import { clusterPlaces } from './cluster';
+import { openWindows, PACES } from './rules';
+import { delayMorning, type DayContext, type Role } from './schedule';
+import { at } from '../util/at';
+import { explainStop } from '../explain/why';
+
+/** Most promising places per area that a day considers; keeps solving well under a second. */
+export const CANDIDATES_PER_DAY = 120;
+
+export interface Pin {
+  readonly place: number;
+  /** 0-based day of the trip. */
+  readonly dayIndex: number;
+}
+
+export interface PlanRequest {
+  readonly days: number;
+  /** Weekday of the first day; later days follow on. */
+  readonly firstWeekday: Weekday;
+  readonly preferences: Preferences;
+  readonly pins?: readonly Pin[];
+  /** Places the user removed; never planned. */
+  readonly exclude?: readonly number[];
+}
+
+/** A place's score factors plus the ones that depend on the rest of the day. */
+export type StopFactor =
+  | ScoreFactor
+  | { readonly kind: 'repeatCategory'; readonly points: number; readonly category: Category };
+
+export interface PlannedStop {
+  /** Index into `pack.places`. */
+  readonly place: number;
+  readonly osmId: string;
+  readonly name: string;
+  readonly category: Category;
+  readonly role: Role;
+  readonly pinned: boolean;
+  /** Minutes from midnight. */
+  readonly arrive: number;
+  readonly start: number;
+  readonly end: number;
+  readonly walkMinutesFromPrevious: number;
+  /** Closing time of the opening window the visit fits in. */
+  readonly closes: number;
+  /** The pack has no hours for this place; the plan used an assumed window. */
+  readonly hoursAssumed: boolean;
+  /** Exactly the sum of `factors`. */
+  readonly score: number;
+  readonly factors: readonly StopFactor[];
+  /** Plain-language reason, rendered from `factors` and the schedule. */
+  readonly why: string;
+}
+
+export interface DayPlan {
+  readonly dayIndex: number;
+  readonly weekday: Weekday;
+  readonly stops: readonly PlannedStop[];
+  readonly walkMinutes: number;
+  readonly visitMinutes: number;
+  readonly score: number;
+}
+
+export type PlanWarning =
+  | { readonly kind: 'pinUnplaced'; readonly place: number; readonly dayIndex: number }
+  | { readonly kind: 'pinInvalid'; readonly place: number; readonly dayIndex: number };
+
+export interface Plan {
+  readonly packId: string;
+  readonly days: readonly DayPlan[];
+  readonly warnings: readonly PlanWarning[];
+}
+
+/**
+ * Plan a multi-day trip (PRD §4.3): score every place, split the city into one area per day,
+ * match areas to days, and build each day by greedy insertion and local search.
+ */
+export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
+  if (!Number.isInteger(request.days) || request.days < 1) {
+    throw new RangeError('days must be a positive integer');
+  }
+  const pace = PACES[request.preferences.pace];
+  const walkMinutes = createWalkMinutes(pack);
+  const scores = pack.places.map((p) => scorePlace(p, request.preferences));
+  const weekdays = Array.from(
+    { length: request.days },
+    (_, d) => ((request.firstWeekday + d) % 7) as Weekday,
+  );
+  const contexts: DayContext[] = weekdays.map((weekday) => ({ pack, weekday, pace, walkMinutes }));
+
+  const warnings: PlanWarning[] = [];
+  const pinsByDay: number[][] = weekdays.map(() => []);
+  const excluded = new Set(request.exclude ?? []);
+  for (const pin of request.pins ?? []) {
+    const day = pinsByDay[pin.dayIndex];
+    if (!day || !pack.places[pin.place] || excluded.has(pin.place)) {
+      warnings.push({ kind: 'pinInvalid', place: pin.place, dayIndex: pin.dayIndex });
+    } else if (!pinsByDay.some((d) => d.includes(pin.place))) {
+      day.push(pin.place);
+    }
+  }
+  const pinned = new Set(pinsByDay.flat());
+
+  const tripWeekdays = new Set(weekdays);
+  const candidates = pack.places
+    .map((_, i) => i)
+    .filter(
+      (i) =>
+        !excluded.has(i) &&
+        !pinned.has(i) &&
+        (scores[i]?.total ?? 0) > 0 &&
+        [...tripWeekdays].some((w) => openWindows(at(pack.places, i), w).windows.length > 0),
+    );
+  const areas = clusterPlaces(
+    pack,
+    candidates,
+    candidates.map((i) => scores[i]?.total ?? 0),
+    request.days,
+  ).map((area) => topByScore(area, scores, CANDIDATES_PER_DAY));
+
+  const built = assignAreas(areas.length, request.days, (area, day) =>
+    buildDay({
+      ctx: at(contexts, day),
+      scores,
+      candidates: areas[area] ?? [],
+      pins: pinsByDay[day] ?? [],
+    }),
+  );
+
+  const days = built.map((day, d) => {
+    for (const place of day.unplacedPins) {
+      warnings.push({ kind: 'pinUnplaced', place, dayIndex: d });
+    }
+    return toDayPlan(at(contexts, d), d, day, scores);
+  });
+  return { packId: pack.id, days, warnings };
+}
+
+/**
+ * Match areas to days so the trip's total value is high: greedy on the best (area, day) pair,
+ * then swap pairs of days while that helps. Weekdays matter (closures), and pins tie a day to
+ * wherever its pinned places are.
+ */
+function assignAreas(
+  areaCount: number,
+  dayCount: number,
+  build: (area: number, day: number) => BuiltDay,
+): BuiltDay[] {
+  const cache = new Map<string, BuiltDay>();
+  const get = (area: number, day: number): BuiltDay => {
+    const key = `${area}:${day}`;
+    let result = cache.get(key);
+    if (!result) {
+      result = build(area, day);
+      cache.set(key, result);
+    }
+    return result;
+  };
+  const value = (area: number, day: number) => {
+    const b = get(area, day);
+    // A day that drops a pin is much worse than any score difference.
+    return b.value - 1000 * b.unplacedPins.length;
+  };
+
+  const areaOfDay: number[] = Array.from({ length: dayCount }, () => -1);
+  const freeAreas = new Set(Array.from({ length: areaCount }, (_, a) => a));
+  while (areaOfDay.includes(-1)) {
+    let best: { area: number; day: number; v: number } | undefined;
+    for (let day = 0; day < dayCount; day++) {
+      if (areaOfDay[day] !== -1) continue;
+      for (const area of freeAreas) {
+        const v = value(area, day);
+        if (!best || v > best.v + 1e-9) best = { area, day, v };
+      }
+    }
+    if (!best) break;
+    areaOfDay[best.day] = best.area;
+    freeAreas.delete(best.area);
+  }
+
+  for (let improved = true; improved;) {
+    improved = false;
+    for (let a = 0; a < dayCount; a++) {
+      for (let b = a + 1; b < dayCount; b++) {
+        const x = at(areaOfDay, a);
+        const y = at(areaOfDay, b);
+        if (value(y, a) + value(x, b) > value(x, a) + value(y, b) + 1e-9) {
+          areaOfDay[a] = y;
+          areaOfDay[b] = x;
+          improved = true;
+        }
+      }
+    }
+  }
+  return areaOfDay.map((area, day) => get(area, day));
+}
+
+function topByScore(places: readonly number[], scores: readonly PlaceScore[], n: number): number[] {
+  return [...places]
+    .sort((a, b) => (scores[b]?.total ?? 0) - (scores[a]?.total ?? 0) || a - b)
+    .slice(0, n);
+}
+
+function toDayPlan(
+  ctx: DayContext,
+  dayIndex: number,
+  day: BuiltDay,
+  scores: readonly PlaceScore[],
+): DayPlan {
+  const penalties = repeatPenalties(ctx, day.route);
+  const unexplained = delayMorning(day.schedule).stops.map((s, i): Omit<PlannedStop, 'why'> => {
+    const place = at(ctx.pack.places, s.place);
+    const factors: StopFactor[] = [...(scores[s.place]?.factors ?? [])];
+    const penalty = penalties[i] ?? 0;
+    if (penalty < 0) {
+      factors.push({ kind: 'repeatCategory', points: penalty, category: place.category });
+    }
+    return {
+      place: s.place,
+      osmId: place.osmId,
+      name: place.name,
+      category: place.category,
+      role: s.role,
+      pinned: s.pinned,
+      arrive: s.arrive,
+      start: s.start,
+      end: s.end,
+      walkMinutesFromPrevious: s.walkMinutes,
+      closes: s.closes,
+      hoursAssumed: s.hoursAssumed,
+      score: factors.reduce((sum, f) => sum + f.points, 0),
+      factors,
+    };
+  });
+  const stops = unexplained.map((stop, i): PlannedStop => ({
+    ...stop,
+    why: explainStop(stop, unexplained[i - 1], ctx.weekday),
+  }));
+  return {
+    dayIndex,
+    weekday: ctx.weekday,
+    stops,
+    walkMinutes: day.schedule.walkMinutes,
+    visitMinutes: day.schedule.visitMinutes,
+    score: stops.reduce((sum, s) => sum + s.score, 0),
+  };
+}

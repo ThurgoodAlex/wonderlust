@@ -1,0 +1,118 @@
+import type { CityPack, Weekday } from '../pack/types';
+import type { WalkMinutes } from '../pack/walking';
+import { MEALS, openWindows, VISIT_MINUTES, type Meal, type PaceRules } from './rules';
+
+export type Role = 'visit' | Meal;
+
+export interface RouteStop {
+  /** Index into `pack.places`. */
+  readonly place: number;
+  readonly role: Role;
+  readonly pinned: boolean;
+}
+
+export interface DayContext {
+  readonly pack: CityPack;
+  readonly weekday: Weekday;
+  readonly pace: PaceRules;
+  readonly walkMinutes: WalkMinutes;
+}
+
+export interface ScheduledStop extends RouteStop {
+  /** Minutes from midnight. */
+  readonly arrive: number;
+  readonly start: number;
+  readonly end: number;
+  /** Walk from the previous stop; 0 for the first. */
+  readonly walkMinutes: number;
+  /** Closing time of the opening window the visit fits in. */
+  readonly closes: number;
+  /** The pack has no hours for this place; `closes` comes from an assumed window. */
+  readonly hoursAssumed: boolean;
+}
+
+export interface Schedule {
+  readonly stops: readonly ScheduledStop[];
+  readonly walkMinutes: number;
+  readonly visitMinutes: number;
+}
+
+export function visitMinutes(ctx: DayContext, stop: RouteStop): number {
+  const place = ctx.pack.places[stop.place];
+  if (!place) throw new RangeError(`no place at index ${stop.place}`);
+  return stop.role === 'visit' ? VISIT_MINUTES[place.category] : MEALS[stop.role].minutes;
+}
+
+/**
+ * Time a route: each stop starts as early as it can (waiting for opening or a meal window if
+ * needed). Returns null if any stop can't fit its hours, the day's window or the pace budget.
+ */
+export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Schedule | null {
+  const stops: ScheduledStop[] = [];
+  let clock = ctx.pace.dayStart;
+  let walked = 0;
+  let visited = 0;
+  let previous: number | undefined;
+
+  for (const stop of route) {
+    const place = ctx.pack.places[stop.place];
+    if (!place) throw new RangeError(`no place at index ${stop.place}`);
+    const walk = previous === undefined ? 0 : ctx.walkMinutes(previous, stop.place);
+    const arrive = clock + walk;
+    const duration = visitMinutes(ctx, stop);
+    const meal = stop.role === 'visit' ? undefined : MEALS[stop.role];
+    const { windows, assumed } = openWindows(place, ctx.weekday);
+
+    let slot: { start: number; closes: number } | undefined;
+    for (const [opens, closes] of windows) {
+      const start = Math.max(arrive, opens, meal?.earliestStart ?? 0);
+      const end = start + duration;
+      if (meal && start > meal.latestStart) continue;
+      if (end <= closes && end <= ctx.pace.dayEnd) {
+        slot = { start, closes };
+        break;
+      }
+    }
+    if (!slot) return null;
+
+    walked += walk;
+    visited += duration;
+    if (walked + visited > ctx.pace.budgetMinutes) return null;
+
+    stops.push({
+      ...stop,
+      arrive,
+      start: slot.start,
+      end: slot.start + duration,
+      walkMinutes: walk,
+      closes: slot.closes,
+      hoursAssumed: assumed,
+    });
+    clock = slot.start + duration;
+    previous = stop.place;
+  }
+  return { stops, walkMinutes: walked, visitMinutes: visited };
+}
+
+/**
+ * Start the day later instead of waiting for lunch: stops before lunch move as late as their
+ * hours and the next stop allow. Never changes order, walking or budget, only clock times.
+ */
+export function delayMorning(schedule: Schedule): Schedule {
+  const lunch = schedule.stops.findIndex((s) => s.role === 'lunch');
+  if (lunch <= 0) return schedule;
+  const stops = [...schedule.stops];
+  for (let i = lunch - 1; i >= 0; i--) {
+    const stop = stops[i];
+    const next = stops[i + 1];
+    if (!stop || !next) continue;
+    const duration = stop.end - stop.start;
+    const latestEnd = Math.min(next.start - next.walkMinutes, stop.closes);
+    const start = Math.max(stop.start, latestEnd - duration);
+    stops[i] = { ...stop, start, end: start + duration };
+    stops[i + 1] = { ...next, arrive: start + duration + next.walkMinutes };
+  }
+  const first = stops[0];
+  if (first) stops[0] = { ...first, arrive: first.start };
+  return { ...schedule, stops };
+}

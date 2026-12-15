@@ -1,2 +1,39 @@
 export { haversineMeters, EARTH_RADIUS_METERS } from './geo/haversine';
 export type { LatLng } from './geo/haversine';
+
+export { parsePack, PackFormatError } from './pack/parse';
+export { CATEGORIES } from './pack/types';
+export type {
+  Category,
+  CityPack,
+  Neighborhood,
+  OpeningInterval,
+  Place,
+  PlaceSignals,
+  WalkLeg,
+  WalkingParams,
+  Weekday,
+} from './pack/types';
+export { createWalkMinutes } from './pack/walking';
+export type { WalkMinutes } from './pack/walking';
+
+export { DEFAULT_PREFERENCES, INTEREST_CATEGORIES, INTERESTS } from './scoring/preferences';
+export type { Interest, Pace, Preferences } from './scoring/preferences';
+export { scorePlace } from './scoring/score';
+export type { PlaceScore, ScoreFactor } from './scoring/score';
+
+export { solvePlan } from './solver/solve';
+export type {
+  DayPlan,
+  Pin,
+  Plan,
+  PlannedStop,
+  PlanRequest,
+  PlanWarning,
+  StopFactor,
+} from './solver/solve';
+export { checkPlan } from './solver/check';
+export type { Violation } from './solver/check';
+export { PACES, VISIT_MINUTES } from './solver/rules';
+
+export { explainStop, formatTime } from './explain/why';
