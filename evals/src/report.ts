@@ -75,12 +75,12 @@ export function resultsMarkdown(run: ResultsFile, previous?: ResultsFile): strin
     `| Walking minutes per day | ${Math.round(m((x) => x.walkMinutesPerDay))} |`,
     `| Stops on assumed hours | ${percent(m((x) => x.hoursAssumedShare))} |`,
     '',
-    '| Case | Days | Checks | Solve ms | Score | Δ score | Score/stop | Visits/day | Variety | Off-beat | Paid | Walk/day | Max walk | Assumed hrs | Warnings |',
-    '| --- | --: | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
+    '| Case | Days | Checks | Solve ms | Score | Δ score | Score/stop | Visits/day | Variety | Off-beat | Paid | Walk/day | Max walk | Home/day | Assumed hrs | Warnings |',
+    '| --- | --: | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
     ...run.cases.map((c) => {
       const x = c.metrics;
       const prev = before.get(c.id)?.metrics.totalScore;
-      return `| ${c.id} | ${x.days} | ${passes(c) ? 'pass' : '**FAIL**'} | ${c.solveMs} | ${fixed(x.totalScore, 1)} | ${prev === undefined ? '' : signed(x.totalScore - prev)} | ${fixed(x.scorePerStop)} | ${fixed(x.visits / Math.max(1, x.days), 1)} | ${fixed(x.variety)} | ${percent(x.offBeatenRatio)} | ${percent(x.paidEntryShare)} | ${Math.round(x.walkMinutesPerDay)} | ${Math.round(x.maxWalkMinutesDay)} | ${percent(x.hoursAssumedShare)} | ${x.warnings} |`;
+      return `| ${c.id} | ${x.days} | ${passes(c) ? 'pass' : '**FAIL**'} | ${c.solveMs} | ${fixed(x.totalScore, 1)} | ${prev === undefined ? '' : signed(x.totalScore - prev)} | ${fixed(x.scorePerStop)} | ${fixed(x.visits / Math.max(1, x.days), 1)} | ${fixed(x.variety)} | ${percent(x.offBeatenRatio)} | ${percent(x.paidEntryShare)} | ${Math.round(x.walkMinutesPerDay)} | ${Math.round(x.maxWalkMinutesDay)} | ${x.homeMinutesPerDay ? Math.round(x.homeMinutesPerDay) : ''} | ${percent(x.hoursAssumedShare)} | ${x.warnings} |`;
     }),
   ];
 
@@ -110,10 +110,22 @@ export function plansMarkdown(results: readonly CaseResult[]): string {
         '',
       );
       if (day.stops.length === 0) lines.push('- (no stops)');
+      const leg = (l: { minutes: number; mode: string }) =>
+        `${Math.round(l.minutes)} min ${l.mode === 'walk' ? 'walk' : 'ride'}`;
+      if (day.fromHome) {
+        lines.push(
+          `- ${formatTime(Math.round(day.fromHome.leave))} leave the lodging (${leg(day.fromHome)})`,
+        );
+      }
       for (const s of day.stops) {
         const role = s.role === 'visit' ? '' : ` (${s.role})`;
         lines.push(
           `- ${formatTime(s.start)} ${s.name}${role}: ${s.category}, score ${fixed(s.score, 1)}, \`${s.osmId}\``,
+        );
+      }
+      if (day.toHome) {
+        lines.push(
+          `- ${formatTime(Math.round(day.toHome.arrive))} back at the lodging (${leg(day.toHome)})`,
         );
       }
     }

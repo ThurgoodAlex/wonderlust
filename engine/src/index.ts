@@ -43,6 +43,13 @@ export type {
   StopFactor,
 } from './solver/solve';
 export { checkPlan } from './solver/check';
+export {
+  homeLeg,
+  legBetween,
+  TRANSIT_MINUTES_PER_KM,
+  TRANSIT_OVERHEAD_MINUTES,
+} from './solver/lodging';
+export type { HomeLeg } from './solver/lodging';
 export { replanDay } from './solver/replan';
 export { replanRestOfDay } from './solver/restOfDay';
 export type { RestOfDayAdjust, RestOfDayOptions } from './solver/restOfDay';

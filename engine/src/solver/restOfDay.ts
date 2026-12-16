@@ -18,6 +18,7 @@ import {
 import { scheduleDay, type DayContext, type RouteStop, type Schedule } from './schedule';
 import {
   dayPace,
+  homeTrips,
   shortlist,
   STATION_RADIUS_METERS,
   toDayPlan,
@@ -122,9 +123,10 @@ export function replanRestOfDay(
     // Before a train the morning still ends at the station, whatever changed.
     ...(window?.endAt && { destination: window.endAt }),
     ...(lastFood && !askedForFood && { lastFoodEnd: lastFood.end }),
+    ...(request.lodging && { home: request.lodging }),
   };
   if (ctx.pace.budgetMinutes <= 0 || ctx.pace.dayStart >= pace.dayEnd) {
-    return withDay(plan, withoutRestart(current), past);
+    return withDay(plan, withHome(withoutRestart(current), current, homeTrips(ctx, past)), past);
   }
 
   const excluded = new Set(request.exclude ?? []);
@@ -223,9 +225,12 @@ export function replanRestOfDay(
       ? { stop: past.length, lat: options.from.lat, lng: options.from.lng, at: ctx.pace.dayStart }
       : undefined;
   const asked = askedForFood && lead ? { askedForFood: past.length } : {};
+  // Out of the door as before once the day is under way; home from wherever it now ends.
+  const trips = homeTrips(ctx, [...past, ...rest]);
+  const out = past.length > 0 ? current : homeTrips(ctx, rest);
   const next = withDay(
     plan,
-    { ...day, ...(restart && { restart }), ...asked },
+    { ...withHome(day, out, trips), ...(restart && { restart }), ...asked },
     [...past, ...rest],
     past.length,
   );
@@ -268,6 +273,22 @@ function pickSnack(
     }
   }
   return best?.schedule ?? null;
+}
+
+/** The day with its way out from `out` and its way home from `back`. */
+function withHome(
+  day: DayPlan,
+  out: Pick<DayPlan, 'fromHome'>,
+  back: Pick<DayPlan, 'toHome'>,
+): DayPlan {
+  const copy: { -readonly [K in keyof DayPlan]?: DayPlan[K] } = { ...day };
+  delete copy.fromHome;
+  delete copy.toHome;
+  return {
+    ...(copy as DayPlan),
+    ...(out.fromHome && { fromHome: out.fromHome }),
+    ...(back.toHome && { toHome: back.toHome }),
+  };
 }
 
 function withoutRestart(day: DayPlan): DayPlan {

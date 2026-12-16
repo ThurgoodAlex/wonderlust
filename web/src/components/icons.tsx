@@ -181,3 +181,16 @@ export const TrainIcon = (p: IconProps) => (
     <path d="M5 10h14M8 20l-2 2M16 20l2 2M9 13h.01M15 13h.01" />
   </Icon>
 );
+
+export const HomeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3.5 11L12 4l8.5 7M6 9.5V20h4.5v-5h3v5H18V9.5" />
+  </Icon>
+);
+
+export const LocateIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="6.5" />
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+  </Icon>
+);

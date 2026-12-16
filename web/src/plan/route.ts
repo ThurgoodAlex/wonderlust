@@ -1,9 +1,11 @@
 import {
+  legBetween,
   PACES,
   rideTimes,
   travelDayWindows,
   travelHalves,
   type DayWindow,
+  type HomeLeg,
   type PlanRequest,
   type RideTimes,
 } from '@wonderlust/engine';
@@ -38,6 +40,8 @@ export interface TravelDay {
   readonly halves: { readonly morning: boolean; readonly evening: boolean };
   readonly morning: DayWindow;
   readonly evening: DayWindow;
+  /** From the arrival station to the new city's lodging, when it is set. */
+  readonly toLodging: HomeLeg | null;
 }
 
 /** The travel day of transfer `index`, or null until both cities' packs are known. */
@@ -51,7 +55,17 @@ export function travelDay(trip: Trip, index: number, infos: PackInfos): TravelDa
   const times = rideTimes(transfer, from, to);
   const halves = travelHalves(transfer, times);
   const pace = PACES[trip.preferences.pace];
-  return { from, to, times, halves, ...travelDayWindows(times, halves, pace, from, to) };
+  const lodging = trip.legs[index + 1]?.lodging;
+  const toLodging = lodging ? legBetween(toInfo.walking, to, lodging, pace.maxLegMinutes) : null;
+  const windows = travelDayWindows(
+    times,
+    halves,
+    pace,
+    from,
+    to,
+    ...(lodging && toLodging ? [{ at: lodging, minutes: toLodging.minutes }] : []),
+  );
+  return { from, to, times, halves, ...windows, toLodging };
 }
 
 /** The solver request for one city: its days, with the travel days at either end narrowed. */

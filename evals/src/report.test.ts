@@ -13,6 +13,7 @@ const metrics: PlanMetrics = {
   paidEntryShare: 0.5,
   walkMinutesPerDay: 60,
   maxWalkMinutesDay: 80,
+  homeMinutesPerDay: 0,
   emptyDays: 0,
   hoursAssumedShare: 0.5,
   warnings: 0,

@@ -16,7 +16,19 @@ import { freeTimeBefore } from '../plan/labels';
 import type { PackInfos } from '../plan/route';
 import { calendarIndex, type LegDay, type Transfer, type Trip } from '../plan/trip';
 import { dayColor } from './dayColors';
-import { CheckIcon, CloseIcon, NoteIcon, PinIcon, PlayIcon, StarIcon, WalkIcon } from './icons';
+import { homeLegLabel, UNNAMED_LODGING } from '../plan/lodging';
+import { cityName } from '../plan/labels';
+import {
+  CheckIcon,
+  CloseIcon,
+  HomeIcon,
+  NoteIcon,
+  PinIcon,
+  PlayIcon,
+  StarIcon,
+  TrainIcon,
+  WalkIcon,
+} from './icons';
 import { Photo } from './Photo';
 import { TransferCard } from './TransferCard';
 
@@ -47,6 +59,8 @@ interface Props {
   readonly onNote: (osmId: string, note: string) => void;
   readonly onVisited: (stop: PlannedStop, part: LegDay) => void;
   readonly onTransfer: (index: number, change: Partial<Transfer>) => void;
+  /** Set where the traveler stays in a city (by leg). */
+  readonly onLodging: (leg: number) => void;
 }
 
 /** Room for the time column, then the station on the day's line. */
@@ -111,6 +125,7 @@ export function DayTimeline(props: Props) {
         </div>
       )}
 
+      <LodgingPrompt trip={props.trip} view={view} onLodging={props.onLodging} />
       {items.length === 0 ? (
         <p className="mx-4 rounded-[14px] bg-steel p-4 text-sm font-semibold">
           Nothing open fits this day with these preferences. Try another pace or more interests.
@@ -139,25 +154,57 @@ export function DayTimeline(props: Props) {
             }
             const color = dayColor(calendarIndex(props.trip, item.part));
             const walk =
-              previous?.kind === 'stop'
+              previous?.kind === 'stop' && previous.part.leg === item.part.leg
                 ? Math.max(1, Math.round(item.stop.walkMinutesFromPrevious))
                 : null;
+            const following = items[i + 1];
+            const leg = props.trip.legs[item.part.leg];
+            const lodging = leg?.lodging ?? null;
+            const plan = leg?.plan?.days[item.part.dayIndex];
+            const home = lodging?.name || UNNAMED_LODGING;
+            const firstHere = previous?.kind !== 'stop' || previous.part.leg !== item.part.leg;
+            const lastHere = following?.kind !== 'stop' || following.part.leg !== item.part.leg;
+            const out = lodging && firstHere ? plan?.fromHome : undefined;
+            const back = lodging && lastHere ? plan?.toHome : undefined;
+            // After a train, the way out starts once the bags are dropped at the new place.
+            const arrived = item.part.dayIndex === 0 && item.part.leg > 0;
             return (
               <li
                 key={item.key}
                 className="wl-stop-in"
                 style={{ '--wl-delay': `${Math.min(i, 8) * 40}ms` } as CSSProperties}
               >
-                {walk !== null && <Walk minutes={walk} color={color} />}
+                {out && (
+                  <>
+                    <HomeRow
+                      time={out.leave}
+                      text={arrived ? `Bags dropped at ${home}` : `Set off from ${home}`}
+                      color={color}
+                      first
+                    />
+                    <Walk text={homeLegLabel(out)} transit={out.mode === 'transit'} color={color} />
+                  </>
+                )}
+                {walk !== null && <Walk text={`${walk} min walk`} color={color} />}
                 <StopRow
                   {...props}
                   item={item}
                   color={color}
                   on={on}
-                  first={previous?.kind !== 'stop'}
-                  last={items[i + 1]?.kind !== 'stop'}
+                  first={firstHere && !out}
+                  last={lastHere && !back}
                   setRef={setRef(item.key)}
                 />
+                {back && (
+                  <>
+                    <Walk
+                      text={homeLegLabel(back)}
+                      transit={back.mode === 'transit'}
+                      color={color}
+                    />
+                    <HomeRow time={back.arrive} text={`Back at ${home}`} color={color} />
+                  </>
+                )}
               </li>
             );
           })}
@@ -167,8 +214,16 @@ export function DayTimeline(props: Props) {
   );
 }
 
-/** The walk between two stops, drawn on the day's line. */
-function Walk({ minutes, color }: { minutes: number; color: string }) {
+/** The way between two stops, or to and from the lodging, drawn on the day's line. */
+function Walk({
+  text,
+  color,
+  transit = false,
+}: {
+  text: string;
+  color: string;
+  transit?: boolean;
+}) {
   return (
     <div className="flex h-6 items-stretch gap-2 text-xs font-semibold text-muted">
       <span className={`${TIME_COLUMN} shrink-0`} />
@@ -180,10 +235,60 @@ function Walk({ minutes, color }: { minutes: number; color: string }) {
         />
       </span>
       <span className="flex items-center gap-1.5">
-        <WalkIcon className="h-3.5 w-3.5" />
-        {minutes} min walk
+        {transit ? <TrainIcon className="h-3.5 w-3.5" /> : <WalkIcon className="h-3.5 w-3.5" />}
+        {text}
       </span>
     </div>
+  );
+}
+
+/** Leaving the lodging in the morning, or back at it at night: an end of the day's line. */
+function HomeRow(props: { time: number; text: string; color: string; first?: boolean }) {
+  return (
+    <div className="flex items-stretch gap-2 py-1.5">
+      <span
+        className={`${TIME_COLUMN} shrink-0 pt-1 text-right text-xs font-extrabold text-muted tabular-nums`}
+      >
+        {formatTime(Math.round(props.time))}
+      </span>
+      <span className="relative flex w-8 shrink-0 justify-center">
+        <span
+          aria-hidden="true"
+          className={`absolute left-1/2 w-1.5 -translate-x-1/2 ${props.first ? 'top-3 -bottom-1.5' : '-top-1.5 bottom-[calc(100%-0.75rem)]'}`}
+          style={{ background: props.color }}
+        />
+        <span className="relative grid h-6 w-6 place-items-center rounded-[7px] bg-ink text-fresh">
+          <HomeIcon className="h-3.5 w-3.5" />
+        </span>
+      </span>
+      <span className="flex-1 truncate pt-0.5 pr-3 text-sm font-bold">{props.text}</span>
+    </div>
+  );
+}
+
+/** A nudge to say where the traveler stays, for a city of this day that has no lodging yet. */
+function LodgingPrompt(props: { trip: Trip; view: DayView; onLodging: (leg: number) => void }) {
+  const part = props.view.day.parts.find((p) => {
+    const leg = props.trip.legs[p.leg];
+    return leg && !leg.lodging && leg.source !== 'demo';
+  });
+  if (!part) return null;
+  const leg = props.trip.legs[part.leg];
+  if (!leg) return null;
+  return (
+    <button
+      type="button"
+      className="mx-4 mb-2 flex w-[calc(100%-2rem)] items-center gap-2.5 rounded-[14px] bg-notice px-3 py-2.5 text-left transition hover:bg-[#ffecb0]"
+      onClick={() => props.onLodging(part.leg)}
+    >
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[7px] bg-ink text-fresh">
+        <HomeIcon className="h-4 w-4" />
+      </span>
+      <span className="text-[13px] leading-snug">
+        <span className="font-extrabold">Where are you staying in {cityName(leg.source)}?</span> Add
+        it and each day starts and ends there.
+      </span>
+    </button>
   );
 }
 

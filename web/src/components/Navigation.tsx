@@ -19,7 +19,8 @@ import {
 import { DayBadge } from './ui';
 
 /** What's open beside (desktop) or over (phone) the day. */
-export type Panel = 'outline' | 'trips' | 'new' | 'adjust' | 'mustSees' | 'board' | null;
+export type Panel =
+  'outline' | 'trips' | 'new' | 'adjust' | 'mustSees' | 'board' | 'lodging' | null;
 
 /** The three places in the app: the trip, today while it's on, and the travel board. */
 export type Tab = 'trip' | 'today' | 'board';

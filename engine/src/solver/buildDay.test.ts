@@ -41,6 +41,7 @@ describe('routeValue', () => {
     const scheduled = (start0: number, start1: number) => ({
       walkMinutes: 0,
       visitMinutes: 0,
+      homeMinutes: 0,
       stops: [
         {
           ...at(route, 0),

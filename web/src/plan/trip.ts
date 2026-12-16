@@ -66,6 +66,18 @@ export interface Leg {
   /** The engine's PLANNER_VERSION when the plan was made; null for plans from before M6.5. */
   readonly plannerVersion: number | null;
   readonly places: Readonly<Record<number, PlaceInfo>>;
+  /** Where the traveler sleeps in this city; days start and end there. null: not set yet. */
+  readonly lodging: Lodging | null;
+}
+
+/**
+ * A hotel, apartment or hostel, as the traveler placed it. Not a pack place: packs have no
+ * lodgings, so it is a point and a name the traveler typed. Personal: left out of share links.
+ */
+export interface Lodging {
+  readonly name: string;
+  readonly lat: number;
+  readonly lng: number;
 }
 
 /** Getting from one city to the next. Times are minutes from midnight, local time. */
@@ -120,6 +132,7 @@ export function newLeg(source: PackSource, days: number): Leg {
     plan: null,
     plannerVersion: null,
     places: {},
+    lodging: null,
   };
 }
 
@@ -220,6 +233,7 @@ export function planRequest(trip: Trip, legIndex: number): PlanRequest {
     mustInclude: leg.mustSees,
     exclude: leg.exclude,
     dayPaces: leg.dayPaces,
+    ...(leg.lodging && { lodging: { lat: leg.lodging.lat, lng: leg.lodging.lng } }),
   };
 }
 
@@ -241,6 +255,11 @@ export function fasterDay(trip: Trip, part: LegDay): Trip {
     const pace = leg.dayPaces[part.dayIndex] ?? trip.preferences.pace;
     return { ...leg, dayPaces: { ...leg.dayPaces, [part.dayIndex]: FASTER[pace] } };
   });
+}
+
+/** Set where the traveler stays in a city, or clear it. */
+export function withLodging(trip: Trip, legIndex: number, lodging: Lodging | null): Trip {
+  return withLeg(trip, legIndex, (leg) => ({ ...leg, lodging }));
 }
 
 /** Remove a place from a leg for good: it is excluded, unpinned and no longer a must-see. */
@@ -350,6 +369,7 @@ export function toggleCity(trip: Trip, source: PackSource): Trip {
 
 /** Swap a leg's city; its plan, pins and removals belong to the old pack, so they go. */
 export function withLegSource(trip: Trip, legIndex: number, source: PackSource): Trip {
+  // The lodging was in the old city, so it goes too.
   const legs = trip.legs.map((leg, i) => (i === legIndex ? newLeg(source, leg.days) : leg));
   return withLegs(trip, legs);
 }
@@ -445,6 +465,7 @@ export function upgradeTrip(saved: Trip): Trip {
             plan: raw.plan ?? null,
             plannerVersion: raw.plannerVersion ?? null,
             places: raw.places ?? {},
+            lodging: null,
           },
         ]
       : []);
@@ -459,6 +480,7 @@ export function upgradeTrip(saved: Trip): Trip {
       mustSees: leg.mustSees ?? [],
       dayPaces: leg.dayPaces ?? {},
       plannerVersion: leg.plannerVersion ?? null,
+      lodging: leg.lodging ?? null,
     })),
     transfers: raw.transfers ?? [],
     notes: raw.notes ?? {},

@@ -19,6 +19,8 @@ export interface PlanMetrics {
   readonly paidEntryShare: number;
   readonly walkMinutesPerDay: number;
   readonly maxWalkMinutesDay: number;
+  /** Getting from the lodging to the day's first stop and back from its last; 0 without one. */
+  readonly homeMinutesPerDay: number;
   /** Days with no stops at all. */
   readonly emptyDays: number;
   /** Share of stops planned on assumed opening hours ("check hours"). */
@@ -58,6 +60,9 @@ export function planMetrics(pack: CityPack, plan: Plan): PlanMetrics {
     ),
     walkMinutesPerDay: mean(walks),
     maxWalkMinutesDay: Math.max(0, ...walks),
+    homeMinutesPerDay: mean(
+      plan.days.map((d) => (d.fromHome?.minutes ?? 0) + (d.toHome?.minutes ?? 0)),
+    ),
     emptyDays: plan.days.filter((d) => d.stops.length === 0).length,
     hoursAssumedShare: ratio(stops.filter((s) => s.hoursAssumed).length, stops.length),
     warnings: plan.warnings.length,

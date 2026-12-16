@@ -8,6 +8,7 @@ import {
   type Plan,
 } from '@wonderlust/engine';
 import { loadPack, PackMissingError } from './packs';
+import { searchPack, type SearchHit } from './search';
 import type {
   MustSeeInfo,
   PackInfo,
@@ -90,7 +91,9 @@ function solved(current: CityPack, run: () => Plan): Solved {
   return { plan, places: placesOf(current, plan), milliseconds: performance.now() - started };
 }
 
-async function handle(message: WorkerRequest): Promise<PackInfo | Places | Solved> {
+async function handle(
+  message: WorkerRequest,
+): Promise<PackInfo | Places | Solved | readonly SearchHit[]> {
   const pack = await packFor(message.source);
   if (message.type === 'load') {
     return {
@@ -104,8 +107,10 @@ async function handle(message: WorkerRequest): Promise<PackInfo | Places | Solve
       stations: pack.stations,
       country: pack.country,
       mustSees: mustSeesOf(pack),
+      walking: pack.walking,
     };
   }
+  if (message.type === 'search') return searchPack(pack, message.query);
   const current = pack;
   if (message.type === 'places') return placesOf(current, message.plan);
   if (message.type === 'solve') return solved(current, () => solvePlan(current, message.request));

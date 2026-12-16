@@ -28,6 +28,11 @@ export interface EvalCase {
   readonly arrives?: Ride;
   /** The ride out, at the end of the city's last day. */
   readonly departs?: Ride;
+  /**
+   * Where the traveler stays: a point the traveler placed, not a pack place (packs have no
+   * lodgings). Days leave from it and come back to it.
+   */
+  readonly lodging?: { readonly lat: number; readonly lng: number };
 }
 
 /** A ride with typed times, minutes from midnight, at one of this pack's stations. */
@@ -469,9 +474,60 @@ const ROUTE_CASES: readonly EvalCase[] = [
   },
 ];
 
+/**
+ * Days built around where the traveler stays. The points are ordinary residential streets, the
+ * kind of spot an apartment or small hotel is on; the plan must leave from and return there.
+ */
+const LODGING_CASES: readonly EvalCase[] = [
+  {
+    id: 'lodging-prague-vinohrady',
+    about: 'Prague, 3 days, staying in Vinohrady (2 km east of the old town)',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: THU,
+    pace: 'normal',
+    interests: { history: 2, food: 2, cafes: 1 },
+    // Around Náměstí Míru.
+    lodging: { lat: 50.0752, lng: 14.4386 },
+  },
+  {
+    id: 'lodging-salzburg-nonntal-relaxed',
+    about: 'Salzburg, 2 days relaxed, staying in Nonntal below the fortress',
+    pack: 'salzburg.v1',
+    days: 2,
+    firstWeekday: SAT,
+    pace: 'relaxed',
+    interests: { viewpoints: 2, parks: 2, history: 1 },
+    lodging: { lat: 47.7938, lng: 13.0508 },
+  },
+  {
+    id: 'lodging-vienna-arrival-westbahnhof',
+    about: 'Vienna, 3 days; in at 12:10, staying near Westbahnhof (bags dropped first)',
+    pack: 'vienna.v1',
+    days: 3,
+    firstWeekday: WED,
+    pace: 'normal',
+    interests: { art: 2, cafes: 2 },
+    arrives: { depart: at(8, 12), arrive: at(12, 10), station: null },
+    lodging: { lat: 48.1965, lng: 16.3395 },
+  },
+  {
+    id: 'lodging-munich-departure-schwabing',
+    about: 'Munich, 2 days; staying in Schwabing, 11:00 train out on day 2',
+    pack: 'munich.v1',
+    days: 2,
+    firstWeekday: FRI,
+    pace: 'normal',
+    interests: { food: 2, museums: 1 },
+    departs: { depart: at(11, 0), arrive: at(12, 30), station: null },
+    lodging: { lat: 48.1606, lng: 11.5856 },
+  },
+];
+
 export const CASES: readonly EvalCase[] = [
   ...PRAGUE_CASES,
   ...ROUTE_CASES,
+  ...LODGING_CASES,
   // Schönbrunn Palace, Stephansdom
   ...cityCases('vienna', 'vienna.v1', ['way/8756754', 'way/212496461']),
   // Festung Hohensalzburg, Schloss Hellbrunn

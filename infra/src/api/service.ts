@@ -251,7 +251,10 @@ export function createService(deps: Deps) {
   return { listTrips, putTrip, deleteTrip, shareTrip, listShares, revokeShare, deleteAccount };
 }
 
-/** A share's public copy of a trip. Notes and visits are location history, so off by default. */
+/**
+ * A share's public copy of a trip. Notes and visits are location history, so off by default;
+ * lodgings are always left out.
+ */
 export function makeSnapshot(
   trip: Record<string, unknown>,
   options: ShareOptions,
@@ -267,6 +270,10 @@ export function makeSnapshot(
       ...trip,
       notes: options.includeNotes ? (trip.notes ?? {}) : {},
       visited: options.includeVisits ? (trip.visited ?? {}) : {},
+      // Where the traveler sleeps is never shared: it's a home address for the trip.
+      ...(Array.isArray(trip.legs) && {
+        legs: trip.legs.map((leg: unknown) => (isRecord(leg) ? { ...leg, lodging: null } : leg)),
+      }),
       // A multi-city trip's transfer notes hold booking numbers (ADR-017).
       ...(Array.isArray(trip.transfers) &&
         !options.includeNotes && {

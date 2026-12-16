@@ -128,6 +128,21 @@ describe('travelDayWindows', () => {
     });
   });
 
+  it('starts the arrival at the lodging once the bags are dropped there', () => {
+    const t = train({ depart: h(12), arrive: h(14) });
+    const times = rideTimes(t, SALZBURG, MUNICH);
+    const lodging = { lat: MUNICH.lat + 0.01, lng: MUNICH.lng };
+    const { evening } = travelDayWindows(times, travelHalves(t, times), pace, SALZBURG, MUNICH, {
+      at: lodging,
+      minutes: 20,
+    });
+    // No startAt: the day leaves from the lodging, as every day there does.
+    expect(evening).toEqual({
+      dayStart: h(14) + 20 + TRANSFER_BUFFER_MINUTES,
+      maxStops: Math.ceil(pace.maxStops / 2),
+    });
+  });
+
   it('gives a half that is off no stops and no meals', () => {
     const t = train({ depart: h(8), arrive: h(15) });
     const times = rideTimes(t, PRAGUE, VIENNA);

@@ -102,6 +102,17 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
           `times don't add up (arrive ${stop.arrive}, start ${stop.start}, end ${stop.end})`,
         );
       }
+      // A day that leaves from the lodging gets to its first stop after the way there.
+      const home = day.fromHome;
+      const fromHomeOk =
+        i > 0 ||
+        restart !== undefined ||
+        window?.startAt !== undefined ||
+        !request.lodging ||
+        (home !== undefined &&
+          home.leave >= pace.dayStart - TOLERANCE &&
+          stop.arrive >= home.leave + home.minutes - TOLERANCE);
+      if (!fromHomeOk) at('timing', 'no time to get there from the lodging');
       if (walk > pace.maxLegMinutes + TOLERANCE) {
         at('longWalk', `${Math.round(walk)} min walk > ${pace.maxLegMinutes}`);
       }

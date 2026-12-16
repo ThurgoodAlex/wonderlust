@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildBoard } from './board/board';
 import { useReplay } from './board/useReplay';
 import { buildCardModel } from './card/model';
@@ -10,6 +10,8 @@ import { RefreshIcon } from './components/icons';
 import { dayColor } from './components/dayColors';
 import { MapView, type OverviewCity } from './components/MapView';
 import { MustSeesPanel } from './components/MustSeesPanel';
+import { LodgingPanel, PickBar } from './components/LodgingPanel';
+import { lodgingDraft, UNNAMED_LODGING, type LodgingDraft } from './plan/lodging';
 import { NowNext } from './components/NowNext';
 import { NewTrip, type Preview } from './components/NewTrip';
 import { ShareLinks } from './components/ShareLinks';
@@ -37,6 +39,7 @@ import {
   toggleMustSee,
   toggleVisited,
   tripDayIndex,
+  withLodging,
   tripDays,
   tripTitle,
   type Trip,
@@ -71,6 +74,11 @@ export function App() {
   const [locationError, setLocationError] = useState<string | null>(null);
   /** The Today tab: today's day with Now and Next on top, while the trip is on. */
   const [todayTab, setTodayTab] = useState(false);
+  /** Where the traveler stays in one city, while it's being set. */
+  const [draft, setDraft] = useState<LodgingDraft | null>(null);
+  /** Placing the lodging on the map: where the map started, and where its middle is now. */
+  const [picking, setPicking] = useState<{ lat: number; lng: number } | null>(null);
+  const pickPoint = useRef<{ lat: number; lng: number } | null>(null);
 
   const today = isoDate(new Date());
   const todayIndex = trip ? tripDayIndex(trip, today) : null;
@@ -116,7 +124,9 @@ export function App() {
   const currentItem = items.find((i) => i.key === current) ?? null;
   const firstPart = view?.day.parts[0] ?? null;
   // The city on screen: the current card's, or the day's first.
-  const activeLeg = currentItem ? itemLeg(currentItem) : (firstPart?.leg ?? 0);
+  const dayLeg = currentItem ? itemLeg(currentItem) : (firstPart?.leg ?? 0);
+  // While placing a lodging, the map shows that city.
+  const activeLeg = picking && draft ? draft.leg : dayLeg;
   const leg = trip?.legs[activeLeg] ?? null;
   const part = view?.day.parts.find((p) => p.leg === activeLeg) ?? firstPart;
   const pack = leg ? (packs[leg.source] ?? null) : null;
@@ -201,6 +211,7 @@ export function App() {
     setPanel(next);
     setPlaying(false);
     setPreview(null);
+    setPicking(null);
     if (next !== 'board') replay.stop();
   };
   const boardMode = shown === 'board';
@@ -230,6 +241,22 @@ export function App() {
   const todayState = useMemo(
     () => (todayShown && trip ? nowAndNext(items, minutes, trip.visited) : null),
     [todayShown, trip, items, minutes],
+  );
+  const openLodging = (legIndex: number) => {
+    if (!trip) return;
+    setDraft(lodgingDraft(trip, legIndex));
+    open('lodging');
+  };
+  const onPickMove = useCallback((point: { lat: number; lng: number }) => {
+    pickPoint.current = point;
+  }, []);
+  const lodging = leg?.lodging ?? null;
+  const mapLodging = useMemo(
+    () =>
+      lodging && !picking
+        ? { name: lodging.name || UNNAMED_LODGING, lat: lodging.lat, lng: lodging.lng }
+        : null,
+    [lodging, picking],
   );
   const openMustSees = (legIndex: number) => {
     cityFirstDay(legIndex);
@@ -263,6 +290,8 @@ export function App() {
             city={previewing ? preview.source : overviewOn ? null : (leg?.source ?? null)}
             overview={overviewOn && !previewing ? overviewCities : null}
             onCity={cityFirstDay}
+            lodging={previewing ? null : mapLodging}
+            picking={picking ? { at: picking, onMove: onPickMove } : null}
             plan={previewing ? preview.solved.plan : (leg?.plan ?? null)}
             places={previewing ? preview.solved.places : (leg?.places ?? {})}
             center={(previewing ? packs[preview.source] : pack)?.center ?? null}
@@ -284,7 +313,20 @@ export function App() {
         )}
       </div>
 
-      <div className="pointer-events-none absolute inset-0">
+      {picking && draft && trip && (
+        <div className="pointer-events-none absolute inset-0 z-30">
+          <PickBar
+            city={cityName(trip.legs[draft.leg]?.source ?? 'demo')}
+            onCancel={() => open('lodging')}
+            onDone={() => {
+              const point = pickPoint.current ?? picking;
+              setDraft({ ...draft, point });
+              open('lodging');
+            }}
+          />
+        </div>
+      )}
+      <div className={`pointer-events-none absolute inset-0 ${picking ? 'hidden' : ''}`}>
         {
           <AppBar
             trip={firstRun ? null : trip}
@@ -444,6 +486,7 @@ export function App() {
               )
             }
             onTransfer={planner.updateTransfer}
+            onLodging={openLodging}
           />
         )}
         {trip && !firstRun && (shown === null || shown === 'outline' || shown === 'board') && (
@@ -467,6 +510,10 @@ export function App() {
                 open(null);
               }}
               onMustSees={openMustSees}
+              onLodging={(i) => {
+                cityFirstDay(i);
+                openLodging(i);
+              }}
               onOverview={() => {
                 setOverview(true);
                 if (!desktop) open(null);
@@ -570,6 +617,32 @@ export function App() {
               </section>
               <TastePicker trip={trip} onChange={planner.updateInputs} />
             </div>
+          </FloatingPanel>
+        )}
+        {shown === 'lodging' && trip && draft && (
+          <FloatingPanel
+            rail={Boolean(trip && !firstRun)}
+            title="Where you're staying"
+            onClose={() => open(null)}
+          >
+            <LodgingPanel
+              trip={trip}
+              draft={draft}
+              info={packs[trip.legs[draft.leg]?.source ?? 'demo'] ?? null}
+              busy={busy}
+              search={planner.searchPlaces}
+              onDraft={setDraft}
+              onPick={(at) => {
+                pickPoint.current = at;
+                setPanel(null);
+                setPicking(at);
+              }}
+              onSave={(lodging) => {
+                planner.updateInputs((t) => withLodging(t, draft.leg, lodging));
+                setDraft(null);
+                open(null);
+              }}
+            />
           </FloatingPanel>
         )}
         {shown === 'board' && (

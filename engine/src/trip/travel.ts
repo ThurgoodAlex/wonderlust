@@ -94,6 +94,12 @@ export function travelDayWindows(
   pace: PaceRules,
   fromStation: LatLng,
   toStation: LatLng,
+  /**
+   * Where the traveler stays in the new city, and the way there from the station. The arrival
+   * half then starts there, once the bags are dropped. (The morning needs nothing: it leaves
+   * from the old city's lodging, which the solver request carries.)
+   */
+  arrivalLodging?: { readonly at: LatLng; readonly minutes: number },
 ): { readonly morning: DayWindow; readonly evening: DayWindow } {
   return {
     morning: halves.morning
@@ -102,8 +108,8 @@ export function travelDayWindows(
     evening:
       halves.evening && !times.overnight
         ? {
-            dayStart: times.arrive + TRANSFER_BUFFER_MINUTES,
-            startAt: toStation,
+            dayStart: times.arrive + TRANSFER_BUFFER_MINUTES + (arrivalLodging?.minutes ?? 0),
+            ...(!arrivalLodging && { startAt: toStation }),
             maxStops: Math.ceil(pace.maxStops / 2),
           }
         : NO_STOPS,

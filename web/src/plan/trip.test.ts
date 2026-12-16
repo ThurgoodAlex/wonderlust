@@ -30,6 +30,8 @@ import {
   weekdayOf,
   withLeg,
   withLegDays,
+  withLegSource,
+  withLodging,
   withTransfer,
   type Trip,
 } from './trip';
@@ -275,6 +277,7 @@ describe('multi-city trips', () => {
         plan: planWith([1], [4]),
         plannerVersion: null,
         places: {},
+        lodging: null,
       },
     ]);
     expect(upgraded).not.toHaveProperty('source');
@@ -285,5 +288,33 @@ describe('multi-city trips', () => {
     expect(isFromNewerApp(trip)).toBe(false);
     expect(isFromNewerApp(savedV1())).toBe(false);
     expect(isFromNewerApp({ ...trip, schemaVersion: 3 })).toBe(true);
+  });
+});
+
+describe('lodging', () => {
+  const base = newTrip('prague', 't', new Date(2027, 8, 1));
+
+  it('starts unset and is passed to the planner once set', () => {
+    expect(base.legs[0]?.lodging).toBeNull();
+    expect(planRequest(base, 0)).not.toHaveProperty('lodging');
+    const set = withLodging(base, 0, { name: 'Flat', lat: 50.08, lng: 14.42 });
+    expect(set.legs[0]?.lodging).toEqual({ name: 'Flat', lat: 50.08, lng: 14.42 });
+    expect(planRequest(set, 0).lodging).toEqual({ lat: 50.08, lng: 14.42 });
+    expect(withLodging(set, 0, null).legs[0]?.lodging).toBeNull();
+  });
+
+  it('gives trips saved before lodgings none', () => {
+    const old = {
+      ...base,
+      legs: base.legs.map((leg) =>
+        Object.fromEntries(Object.entries(leg).filter(([k]) => k !== 'lodging')),
+      ),
+    };
+    expect(upgradeTrip(old as unknown as Trip).legs[0]?.lodging).toBeNull();
+  });
+
+  it('drops the lodging when a city is swapped for another', () => {
+    const set = withLodging(base, 0, { name: 'Flat', lat: 50.08, lng: 14.42 });
+    expect(withLegSource(set, 0, 'vienna').legs[0]?.lodging).toBeNull();
   });
 });

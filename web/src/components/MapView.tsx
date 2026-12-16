@@ -46,6 +46,16 @@ interface Props {
   /** The whole route at country zoom, instead of a day: its cities and the rides between. */
   readonly overview?: readonly OverviewCity[] | null;
   readonly onCity?: (legIndex: number) => void;
+  /** Where the traveler stays in this city: a house sign, part of the day's fit. */
+  readonly lodging?: { readonly name: string; readonly lat: number; readonly lng: number } | null;
+  /**
+   * Placing the lodging: the map jumps to `at` and reports its centre as it moves, under a pin
+   * the app holds still in the middle of the screen.
+   */
+  readonly picking?: {
+    readonly at: { readonly lat: number; readonly lng: number };
+    readonly onMove: (center: { lat: number; lng: number }) => void;
+  } | null;
 }
 
 /** A city on the trip overview. */
@@ -72,7 +82,7 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 export function MapView(props: Props) {
   const { city, plan, places, center, activeDay, dayOffset, station, current, walking, insets } =
     props;
-  const { onSelect, overview = null, layout } = props;
+  const { onSelect, overview = null, layout, lodging = null, picking = null } = props;
   const onCityRef = useRef(props.onCity);
   useEffect(() => {
     onCityRef.current = props.onCity;
@@ -166,6 +176,46 @@ export function MapView(props: Props) {
       .addTo(instance);
   }, [station]);
 
+  // Where the traveler stays: a house sign with its name.
+  const homeMarker = useRef<Marker | null>(null);
+  useEffect(() => {
+    const instance = map.current;
+    homeMarker.current?.remove();
+    homeMarker.current = null;
+    if (!instance || !lodging) return;
+    const element = document.createElement('div');
+    element.className = 'wl-train wl-home';
+    element.title = lodging.name;
+    element.innerHTML = `<span class="wl-home__sign" aria-hidden="true"></span><span class="wl-train__name"></span>`;
+    const name = element.querySelector('.wl-train__name');
+    if (name) name.textContent = lodging.name;
+    homeMarker.current = new Marker({ element })
+      .setLngLat([lodging.lng, lodging.lat])
+      .addTo(instance);
+  }, [lodging]);
+
+  // Placing the lodging: start where asked, close in, and say where the middle is as it moves.
+  const onPickMove = useRef(picking?.onMove);
+  useEffect(() => {
+    onPickMove.current = picking?.onMove;
+  }, [picking?.onMove]);
+  const pickingOn = picking !== null;
+  const pickLat = picking?.at.lat;
+  const pickLng = picking?.at.lng;
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || pickLat === undefined || pickLng === undefined) return;
+    instance.jumpTo({ center: [pickLng, pickLat], zoom: Math.max(instance.getZoom(), 16) });
+    const report = () => {
+      const c = instance.getCenter();
+      onPickMove.current?.({ lat: c.lat, lng: c.lng });
+    };
+    instance.on('move', report);
+    return () => {
+      instance.off('move', report);
+    };
+  }, [pickLat, pickLng]);
+
   /** Set when a day fit has just started, so the current stop doesn't cut it short. */
   const fitting = useRef(false);
 
@@ -184,8 +234,10 @@ export function MapView(props: Props) {
       instance.setFilter('routes', ['!=', ['get', 'day'], activeDay]);
     }
 
+    if (pickingOn) return;
     const bounds = new LngLatBounds();
     if (stationMarker.current) bounds.extend(stationMarker.current.getLngLat());
+    if (homeMarker.current) bounds.extend(homeMarker.current.getLngLat());
     for (const marker of markers.current) {
       const element = marker.getElement();
       const button = element.firstElementChild as HTMLElement | null;
@@ -218,7 +270,7 @@ export function MapView(props: Props) {
     return drawLine(instance, dayColor(activeDay + dayOffset));
     // Insets only matter for the next fit; small changes alone shouldn't refit, a new layout does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDay, plan, places, station, dayOffset, overview, layout]);
+  }, [activeDay, plan, places, station, lodging, dayOffset, overview, layout, pickingOn]);
 
   // The trip overview: day stations and lines step aside for the cities and dashed rides.
   const cityMarkers = useRef<Marker[]>([]);

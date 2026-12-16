@@ -235,8 +235,9 @@ export function routeValue(
         (sum, s, i) => (i === 0 ? sum : sum + Math.max(0, s.start - s.arrive - IDLE_FREE_MINUTES)),
         0,
       );
+  // The way to and from the lodging costs like walking, so days lean toward it.
   let value =
-    -WALK_COST_PER_MINUTE * schedule.walkMinutes -
+    -WALK_COST_PER_MINUTE * (schedule.walkMinutes + schedule.homeMinutes) -
     LATE_COST_PER_MINUTE * Math.max(0, end - LATE_AFTER) -
     IDLE_COST_PER_MINUTE * idle;
   route.forEach((stop, i) => {

@@ -6,7 +6,9 @@ import type {
   PlanRequest,
   RestOfDayAdjust,
   Station,
+  WalkingParams,
 } from '@wonderlust/engine';
+import type { SearchHit } from './search';
 
 /** Where a city pack comes from. Real packs are static files built by `packs/`. */
 export type PackSource = 'prague' | 'vienna' | 'salzburg' | 'munich' | 'new-york' | 'demo';
@@ -26,6 +28,8 @@ export interface PackInfo {
   readonly country: string | null;
   /** The city's curated must-see sights, for picking the ones to plan days around. */
   readonly mustSees: readonly MustSeeInfo[];
+  /** Walking speed and detour, for the way between a station and the lodging. */
+  readonly walking: Pick<WalkingParams, 'metersPerMinute' | 'detourFactor'>;
 }
 
 export interface MustSeeInfo {
@@ -66,6 +70,8 @@ export type SolverCall =
   /** Fresh place details for a saved plan, e.g. after the pack gained descriptions. */
   | { readonly type: 'places'; readonly source: PackSource; readonly plan: Plan }
   | { readonly type: 'solve'; readonly source: PackSource; readonly request: PlanRequest }
+  /** Places and stations by name, to find where the lodging is. */
+  | { readonly type: 'search'; readonly source: PackSource; readonly query: string }
   | {
       readonly type: 'replanDay';
       readonly source: PackSource;
@@ -92,10 +98,16 @@ export type SolverReply<T extends SolverCall> = T['type'] extends 'load'
   ? PackInfo
   : T['type'] extends 'places'
     ? Places
-    : Solved;
+    : T['type'] extends 'search'
+      ? readonly SearchHit[]
+      : Solved;
 
 export type WorkerRequest = SolverCall & { readonly id: number };
 
 export type WorkerResponse =
-  | { readonly id: number; readonly ok: true; readonly value: PackInfo | Places | Solved }
+  | {
+      readonly id: number;
+      readonly ok: true;
+      readonly value: PackInfo | Places | Solved | readonly SearchHit[];
+    }
   | { readonly id: number; readonly ok: false; readonly error: string; readonly missing: boolean };

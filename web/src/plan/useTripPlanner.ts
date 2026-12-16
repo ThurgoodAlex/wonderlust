@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SolverClient, SolverError } from '../solver/client';
 import type { PackInfo, PackSource, Solved } from '../solver/protocol';
+import type { SearchHit } from '../solver/search';
 import { deleteTrip, listTrips, saveTrip } from '../storage/trips';
 import { legRequest, type PackInfos } from './route';
 import {
@@ -393,6 +394,11 @@ export function useTripPlanner() {
       const info = await ensurePack(source);
       if (!info || !solver.current) return null;
       return solver.current.call({ type: 'solve', source, request: request(info) });
+    },
+    /** Places and stations in a city by name, to find where the lodging is. */
+    searchPlaces: async (source: PackSource, query: string): Promise<readonly SearchHit[]> => {
+      if (!solver.current || !(await ensurePack(source))) return [];
+      return solver.current.call({ type: 'search', source, query });
     },
     /** Re-plan the whole trip with the current planner; pins, removals, notes and visits stay. */
     refreshPlan: () => {

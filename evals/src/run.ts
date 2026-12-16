@@ -1,5 +1,6 @@
 import {
   checkPlan,
+  legBetween,
   PACES,
   rideTimes,
   solvePlan,
@@ -51,6 +52,7 @@ export function toRequest(pack: CityPack, c: EvalCase): PlanRequest {
     mustInclude: (c.mustSees ?? []).map(find),
     exclude: (c.exclude ?? []).map(find),
     ...travelWindows(pack, c),
+    ...(c.lodging && { lodging: c.lodging }),
   };
 }
 
@@ -66,7 +68,18 @@ function travelWindows(pack: CityPack, c: EvalCase): Pick<PlanRequest, 'windows'
     const transfer = { mode: 'train' as const, ...ride, morning: null, evening: null };
     const times = rideTimes(transfer, station, station);
     const halves = travelHalves(transfer, times);
-    return travelDayWindows(times, halves, PACES[c.pace], station, station)[which];
+    const pace = PACES[c.pace];
+    // Arriving with a lodging: the bags go there first, and the afternoon starts from it.
+    const lodging =
+      which === 'evening' && c.lodging
+        ? {
+            at: c.lodging,
+            minutes: legBetween(pack.walking, station, c.lodging, pace.maxLegMinutes).minutes,
+          }
+        : undefined;
+    return travelDayWindows(times, halves, pace, station, station, ...(lodging ? [lodging] : []))[
+      which
+    ];
   };
   if (c.arrives) windows[0] = half(c.arrives, 'evening');
   if (c.departs) windows[c.days - 1] = half(c.departs, 'morning');

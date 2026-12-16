@@ -43,6 +43,7 @@ export function TransferCard({ setRef, ...props }: Props) {
   if (!transfer || !fromLeg || !toLeg) return null;
   const from = cityName(fromLeg.source);
   const to = cityName(toLeg.source);
+  const lodgingName = toLeg.lodging ? toLeg.lodging.name || null : null;
   const times = travel?.times;
 
   return (
@@ -81,7 +82,7 @@ export function TransferCard({ setRef, ...props }: Props) {
               ? `Morning in ${from}, at the station by ${formatTime(times.depart - TRANSFER_BUFFER_MINUTES)}.`
               : `No stops in ${from} before the ${MODE_LABEL[transfer.mode].toLowerCase()}.`}{' '}
             {travel.halves.evening
-              ? `${to} from ${formatTime(times.arrive + TRANSFER_BUFFER_MINUTES)}, after you drop your bags.`
+              ? `${to} from ${formatTime(Math.round(travel.evening.dayStart ?? times.arrive + TRANSFER_BUFFER_MINUTES))}, after you drop your bags${lodgingName ? ` at ${lodgingName}` : ''}.`
               : `No stops in ${to}: it's a day for the journey.`}
           </p>
           {times.estimated && !on && (

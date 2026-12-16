@@ -1,6 +1,7 @@
 import type { CityPack, Weekday } from '../pack/types';
 import type { LatLng } from '../geo/haversine';
 import { walkMinutesFromPoint, type WalkMinutes } from '../pack/walking';
+import { homeLeg } from './lodging';
 import {
   FOOD_CATEGORIES,
   MEALS,
@@ -34,6 +35,12 @@ export interface DayContext {
   readonly destination?: LatLng;
   /** When the traveler last ate, for the gap before the next food stop (the rest of a day). */
   readonly lastFoodEnd?: number;
+  /**
+   * Where the traveler sleeps. With no `origin` the day leaves from here, and with no
+   * `destination` it comes back here. Those trips may be a ride, so the longest-walk rule and the
+   * sightseeing budget don't apply to them; they only move the clock.
+   */
+  readonly home?: LatLng;
 }
 
 export interface ScheduledStop extends RouteStop {
@@ -53,6 +60,8 @@ export interface Schedule {
   readonly stops: readonly ScheduledStop[];
   readonly walkMinutes: number;
   readonly visitMinutes: number;
+  /** Getting from the lodging to the first stop and back from the last; 0 without one. */
+  readonly homeMinutes: number;
 }
 
 export function visitMinutes(ctx: DayContext, stop: RouteStop): number {
@@ -70,6 +79,7 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
   let clock = ctx.pace.dayStart;
   let walked = 0;
   let visited = 0;
+  let homeMinutes = 0;
   let sightseeing = 0;
   const origin = ctx.origin;
   let previous: number | undefined = origin && 'place' in origin ? origin.place : undefined;
@@ -78,14 +88,20 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
   for (const stop of route) {
     const place = ctx.pack.places[stop.place];
     if (!place) throw new RangeError(`no place at index ${stop.place}`);
-    const walk =
-      previous !== undefined
+    const fromHome =
+      previous === undefined && !origin && ctx.home
+        ? homeLeg(ctx.pack, ctx.home, stop.place, ctx.pace.maxLegMinutes)
+        : null;
+    const walk = fromHome
+      ? 0
+      : previous !== undefined
         ? ctx.walkMinutes(previous, stop.place)
         : origin && 'lat' in origin
           ? walkMinutesFromPoint(ctx.pack, origin, stop.place)
           : 0;
     if (walk > ctx.pace.maxLegMinutes) return null;
-    const arrive = clock + walk;
+    const arrive = clock + walk + (fromHome?.minutes ?? 0);
+    homeMinutes += fromHome?.minutes ?? 0;
     const duration = visitMinutes(ctx, stop);
     const meal = stop.role === 'visit' ? undefined : MEALS[stop.role];
     const { windows, assumed } = openWindows(place, ctx.weekday);
@@ -125,8 +141,10 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
   if (ctx.destination && previous !== undefined && stops.length > 0) {
     const walk = walkMinutesFromPoint(ctx.pack, ctx.destination, previous);
     if (walk > ctx.pace.maxLegMinutes || clock + walk > ctx.pace.dayEnd) return null;
+  } else if (ctx.home && previous !== undefined && stops.length > 0) {
+    homeMinutes += homeLeg(ctx.pack, ctx.home, previous, ctx.pace.maxLegMinutes).minutes;
   }
-  return { stops, walkMinutes: walked, visitMinutes: visited };
+  return { stops, walkMinutes: walked, visitMinutes: visited, homeMinutes };
 }
 
 /**

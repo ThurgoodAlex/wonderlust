@@ -1212,6 +1212,154 @@ Munich, 3 days; in from Salzburg at 15:30, at München Ost
 - 6:03pm Deutsche Eiche (dinner): restaurant, score 6.0, `node/886117299`
 - 7:32pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
 
+## lodging-prague-vinohrady
+
+Prague, 3 days, staying in Vinohrady (2 km east of the old town)
+
+**Day 1 (Thu)**, 77 min walking
+
+- 9:44am leave the lodging (16 min ride)
+- 10am Kavárna Slavia (breakfast): cafe, score 4.0, `node/305282765`
+- 10:39am Franz Kafka: memorial, score 6.5, `node/3166450188`
+- 11:08am Národní muzeum: museum, score 6.0, `relation/85291`
+- 12:43pm Demínka (lunch): restaurant, score 5.0, `node/359898911`
+- 2:02pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 2:30pm palác Kinských: castle, score 5.5, `relation/127987`
+- 3:35pm Staronová synagoga: church, score 7.3, `way/27376006`
+- 4:06pm Jan Hus: memorial, score 3.5, `node/8798184462`
+- 4:23pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
+- 4:59pm středověký hradební můstek: historic, score 5.0, `node/4039234202`
+- 6pm U Pinkasů (dinner): restaurant, score 5.0, `node/366277840`
+- 7:39pm back at the lodging (24 min walk)
+
+**Day 2 (Fri)**, 72 min walking
+
+- 9:42am leave the lodging (18 min ride)
+- 10am Čas (breakfast): cafe, score 2.0, `node/3154280216`
+- 10:34am Kounický palác: castle, score 5.5, `relation/60019`
+- 11:38am Karlův most: attraction, score 4.5, `way/1234073376`
+- 12:15pm Karel IV.: memorial, score 4.5, `node/1239562332`
+- 12:43pm Občanská plovárna (lunch): restaurant, score 5.3, `way/28159356`
+- 1:58pm Bazilika svatého Jiří: church, score 7.0, `way/1568419057`
+- 2:25pm Pražský hrad: castle, score 6.3, `way/1568419131`
+- 3:29pm Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 4.3, `way/1568419039`
+- 4:03pm Panna Marie Matka ustavičné pomoci: church, score 4.3, `way/34639878`
+- 4:39pm Petřínská rozhledna: viewpoint, score 5.8, `way/7645353`
+- 6pm Restaurant Nebozízek (dinner): restaurant, score 3.8, `node/13970697368`
+- 7:34pm back at the lodging (19 min ride)
+
+**Day 3 (Sat)**, 105 min walking
+
+- 9:30am leave the lodging (7 min walk)
+- 9:37am Dobrá trafika (breakfast): cafe, score 2.0, `node/668979792`
+- 10:28am Husův sbor Vinohrady: church, score 5.3, `way/481436660`
+- 11:01am Nejsvětější Srdce Páně: church, score 4.0, `way/28553161`
+- 11:32am Žižkovský vysílač: attraction, score 4.5, `way/457404360`
+- 12:07pm Farmářské tržiště Jiřák (lunch): market, score 3.5, `node/2101901711`
+- 1:13pm Svatopluk Čech: memorial, score 3.0, `node/2882996444`
+- 2pm Muzeum Antonína Dvořáka: museum, score 4.0, `node/3217484773`
+- 3:43pm svatý Cyril a Metoděj: church, score 5.0, `way/27753995`
+- 4:31pm Vyšehrad: castle, score 7.5, `relation/8001448`
+- 5:38pm Táborská brána: historic, score 5.0, `way/49811189`
+- 6:17pm Kandelábr (dinner): restaurant, score 3.0, `node/296802288`
+- 7:47pm back at the lodging (15 min ride)
+
+## lodging-salzburg-nonntal-relaxed
+
+Salzburg, 2 days relaxed, staying in Nonntal below the fortress
+
+**Day 1 (Sat)**, 32 min walking
+
+- 10am leave the lodging (13 min walk)
+- 10:13am Café Tomaselli (breakfast): cafe, score 3.0, `node/1678153193`
+- 11:37am Festung Hohensalzburg: castle, score 7.8, `way/58379993`
+- 12:43pm Sankt Peter Stiftskulinarium (lunch): restaurant, score 3.0, `node/2246803501`
+- 1:46pm Franziskaner Kirche: church, score 6.0, `way/64204812`
+- 6pm Sternbräu (dinner): restaurant, score 3.0, `node/3556986055`
+- 7:23pm Mirabellgarten: park, score 7.3, `way/23045464`
+- 8:22pm back at the lodging (14 min ride)
+
+**Day 2 (Sun)**, 44 min walking
+
+- 10am leave the lodging (8 min walk)
+- 10:08am Das Kaffeehaus (breakfast): cafe, score 1.0, `node/2261987891`
+- 10:42am Stiftskirche Nonnberg: church, score 2.5, `way/64942877`
+- 11:24am Gedenkstein für Generalmusikdirektor Professor Dr. Karl Böhm: memorial, score 2.0, `node/13667899902`
+- 11:47am Volksgarten (Franz-Josef-Park): park, score 4.3, `way/30514235`
+- 12:42pm St. Erhardkirche: church, score 1.5, `way/138348370`
+- 1:10pm Uncle Van (lunch): restaurant, score 1.0, `node/4440128491`
+- 6pm Casaantonio (dinner): restaurant, score 1.0, `node/13505105501`
+- 7:16pm back at the lodging (1 min walk)
+
+## lodging-vienna-arrival-westbahnhof
+
+Vienna, 3 days; in at 12:10, staying near Westbahnhof (bags dropped first)
+
+**Day 1 (Wed)**, 40 min walking
+
+- 1:14pm leave the lodging (1 min walk)
+- 1:15pm Café Westend (lunch): cafe, score 5.0, `node/325140051`
+- 2:27pm Pfarrkirche St. Laurenz am Schottenfeld: church, score 3.3, `way/133271012`
+- 2:55pm dito: gallery, score 3.3, `node/12111647001`
+- 4:01pm Rodler Gschwenter Gallery: gallery, score 2.3, `node/1467319607`
+- 5:06pm Café Ritter: cafe, score 5.0, `node/442579134`
+- 7:46pm Peter Pane (dinner): restaurant, score 1.0, `node/355123976`
+- 9:03pm back at the lodging (3 min walk)
+
+**Day 2 (Thu)**, 76 min walking
+
+- 9:30am leave the lodging (17 min ride)
+- 9:47am Café Landtmann (breakfast): cafe, score 5.5, `node/339910920`
+- 10:25am Votivkirche: attraction, score 5.5, `way/9858714`
+- 11:09am Parlament: attraction, score 4.3, `relation/54286`
+- 11:45am Naturhistorisches Museum: museum, score 6.5, `relation/11187`
+- 1:17pm Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 1:45pm Café Central (lunch): cafe, score 6.0, `node/319734659`
+- 2:52pm Hofburg: castle, score 6.0, `relation/3898175`
+- 3:57pm Albertina: museum, score 5.5, `node/60438337`
+- 6pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 6:31pm Stephansdom: attraction, score 3.5, `way/212496461`
+- 7:08pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
+- 8:43pm back at the lodging (20 min ride)
+
+**Day 3 (Fri)**, 58 min walking
+
+- 9:33am leave the lodging (27 min walk)
+- 10am Café Savoy (breakfast): cafe, score 5.0, `node/637822653`
+- 10:33am Naschmarkt: market, score 3.8, `way/29320733`
+- 11:28am Oxymoron Galerie: gallery, score 3.3, `node/12909526970`
+- 12:32pm Rüdigerhof (lunch): cafe, score 5.0, `node/409188527`
+- 1:36pm Commune: gallery, score 2.5, `node/13361062401`
+- 2:45pm Stiftskirche: church, score 3.3, `way/143604316`
+- 3:32pm Coffee Fellows: cafe, score 3.0, `node/442573493`
+- 4:22pm Museum für Verhütung und Schwangerschaftsabbruch: museum, score 4.0, `node/1868804009`
+- 6:12pm Let's Be Frank (dinner): restaurant, score 1.0, `node/442056989`
+- 7:34pm back at the lodging (7 min walk)
+
+## lodging-munich-departure-schwabing
+
+Munich, 2 days; staying in Schwabing, 11:00 train out on day 2
+
+**Day 1 (Fri)**, 90 min walking
+
+- 9:30am leave the lodging (17 min ride)
+- 9:47am Theatinerkirche St. Kajetan: attraction, score 5.5, `way/25514390`
+- 10:22am Conditorei und Café Kreutzkamm (breakfast): cafe, score 3.0, `node/4217521094`
+- 11:17am Residenz: castle, score 5.8, `relation/7456359`
+- 12:21pm Allerheiligen Hofkirche: church, score 3.3, `way/388187792`
+- 12:52pm Hofbräuhaus (lunch): restaurant, score 7.0, `node/11829267544`
+- 1:57pm St. Peter: attraction, score 4.3, `way/228534603`
+- 2:29pm Viktualienmarkt: market, score 6.5, `way/240014249`
+- 3:28pm Deutsches Museum: museum, score 7.0, `relation/3866522`
+- 6pm Deutsche Eiche (dinner): restaurant, score 6.0, `node/886117299`
+- 7:29pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
+- 8:14pm Siegestor: monument, score 3.8, `way/22727580`
+- 8:45pm back at the lodging (17 min walk)
+
+**Day 2 (Sat)**, 0 min walking
+
+- (no stops)
+
 ## vienna-first-timer-weekend
 
 No interests set, a Sat–Sun weekend

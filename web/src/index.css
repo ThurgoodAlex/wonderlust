@@ -347,6 +347,50 @@
   box-shadow: 0 2px 0 var(--color-rail);
 }
 
+/* Where the traveler stays: a house on the same dark sign as a station. */
+.wl-home__sign {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--color-ink);
+  box-shadow:
+    0 0 0 3px white,
+    0 4px 0 rgb(0 0 0 / 0.25);
+}
+
+.wl-home__sign::before {
+  content: '';
+  position: absolute;
+  inset: 6px 6px 7px;
+  background: var(--color-fresh);
+  clip-path: polygon(
+    50% 0,
+    100% 45%,
+    86% 45%,
+    86% 100%,
+    60% 100%,
+    60% 68%,
+    40% 68%,
+    40% 100%,
+    14% 100%,
+    14% 45%,
+    0 45%
+  );
+}
+
+/* Placing the lodging: a pin held still in the middle of the map while it moves under it. */
+.wl-pick-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 46px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.25));
+}
+
 /* Trip overview (M7.6): the route's cities over the country, day stops set aside. */
 .wl-overview .wl-station,
 .wl-overview .wl-train {

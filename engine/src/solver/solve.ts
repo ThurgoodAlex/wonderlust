@@ -18,6 +18,13 @@ import {
 import { delayMorning, type DayContext, type Role } from './schedule';
 import { at } from '../util/at';
 import { explainStop } from '../explain/why';
+import {
+  homeLeg,
+  LODGING_FOOD_RADIUS_METERS,
+  LODGING_PULL_RADIUS_METERS,
+  LODGING_PULL_WEIGHT,
+  type HomeLeg,
+} from './lodging';
 
 /** Most promising places per area that a day considers; keeps solving well under a second. */
 export const CANDIDATES_PER_DAY = 80;
@@ -61,6 +68,11 @@ export interface PlanRequest {
   readonly dayPaces?: Readonly<Partial<Record<number, Pace>>>;
   /** A narrower day for some days, by 0-based day: the halves of a travel day (ADR-017). */
   readonly windows?: Readonly<Partial<Record<number, DayWindow>>>;
+  /**
+   * Where the traveler sleeps in this city (a hotel, an apartment). Days leave from it and come
+   * back to it, and lean toward places near it.
+   */
+  readonly lodging?: LatLng;
 }
 
 /**
@@ -96,10 +108,14 @@ export function dayPace(request: PlanRequest, dayIndex: number): PaceRules {
   };
 }
 
-/** The window's station, for a day tied to one: where its stops have to stay close to. */
+/**
+ * The point a part-day's stops have to stay close to: its station, or the lodging on an arrival
+ * afternoon that starts there. Full days have none.
+ */
 export function dayAnchor(request: PlanRequest, dayIndex: number): LatLng | undefined {
   const window = request.windows?.[dayIndex];
-  return window?.startAt ?? window?.endAt;
+  if (!window) return undefined;
+  return window.startAt ?? window.endAt ?? request.lodging;
 }
 
 /** Everything a day's schedule needs: its pace, window, and where it starts and ends. */
@@ -118,6 +134,7 @@ export function dayContext(
     walkMinutes,
     ...(window?.startAt && { origin: window.startAt }),
     ...(window?.endAt && { destination: window.endAt }),
+    ...(request.lodging && { home: request.lodging }),
   };
 }
 
@@ -169,6 +186,10 @@ export interface DayPlan {
   };
   /** Stop the traveler asked for as food ("hungry", "coffee"), so it may come soon after a meal. */
   readonly askedForFood?: number;
+  /** Setting off from the lodging (`PlanRequest.lodging`): when, and the way to the first stop. */
+  readonly fromHome?: HomeLeg & { readonly leave: number };
+  /** Back to the lodging from the last stop; none when the day ends at a train. */
+  readonly toHome?: HomeLeg & { readonly arrive: number };
 }
 
 export type PlanWarning =
@@ -273,7 +294,7 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
       : clusterPlaces(
           pack,
           rest,
-          rest.map((i) => scores[i]?.total ?? 0),
+          rest.map((i) => areaWeight(pack, request, i, scores)),
           areaDays.length,
           areaDays.length * CORE_PLACES_PER_DAY,
           AREA_RADIUS_METERS,
@@ -283,7 +304,7 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
     buildFor(areas[area] ?? [], at(areaDays, k), true),
   );
   areaDays.forEach((day, k) => {
-    const nearPins = foodNearPins(pack, rest, pinsByDay[day] ?? [], scores);
+    const nearPins = foodNear(pack, rest, nearPoints(pack, request, pinsByDay[day] ?? []), scores);
     const places = [...new Set([...(areas[at(areaOfDay, k)] ?? []), ...nearPins])];
     // Food near a pin may be in another day's area too; whichever day is built first keeps it.
     const result = buildFor(
@@ -417,18 +438,42 @@ export function shortlist(
   ];
 }
 
-/** The best food places for each meal within a short walk of any of a day's pins. */
-function foodNearPins(
+/** A place's weight when the city is split into day areas: more near the lodging. */
+function areaWeight(
+  pack: CityPack,
+  request: PlanRequest,
+  place: number,
+  scores: readonly PlaceScore[],
+): number {
+  const score = scores[place]?.total ?? 0;
+  const near =
+    request.lodging &&
+    haversineMeters(request.lodging, at(pack.places, place)) <= LODGING_PULL_RADIUS_METERS;
+  return near ? score * LODGING_PULL_WEIGHT : score;
+}
+
+/** Where a day looks for food beyond its area: by its pins, and by the lodging. */
+function nearPoints(
+  pack: CityPack,
+  request: PlanRequest,
+  pins: readonly number[],
+): { point: LatLng; radius: number }[] {
+  return [
+    ...pins.map((pin) => ({ point: at(pack.places, pin), radius: PIN_FOOD_RADIUS_METERS })),
+    ...(request.lodging ? [{ point: request.lodging, radius: LODGING_FOOD_RADIUS_METERS }] : []),
+  ];
+}
+
+/** The best food places for each meal within a short walk of any of `points`. */
+function foodNear(
   pack: CityPack,
   places: readonly number[],
-  pins: readonly number[],
+  points: readonly { point: LatLng; radius: number }[],
   scores: readonly PlaceScore[],
 ): number[] {
-  if (pins.length === 0) return [];
+  if (points.length === 0) return [];
   const near = places.filter((i) =>
-    pins.some(
-      (pin) => haversineMeters(at(pack.places, pin), at(pack.places, i)) <= PIN_FOOD_RADIUS_METERS,
-    ),
+    points.some(({ point, radius }) => haversineMeters(point, at(pack.places, i)) <= radius),
   );
   return MEAL_ORDER.flatMap((meal) =>
     topByScore(
@@ -492,5 +537,27 @@ export function toDayPlan(
     walkMinutes: day.schedule.walkMinutes,
     visitMinutes: day.schedule.visitMinutes,
     score: stops.reduce((sum, s) => sum + s.score, 0),
+    ...homeTrips(ctx, stops),
+  };
+}
+
+/**
+ * The way from the lodging to a day's first stop and back from its last, for a context with a
+ * `home`: out unless the day sets off from somewhere else, back unless it ends at a train.
+ */
+export function homeTrips(
+  ctx: Pick<DayContext, 'pack' | 'pace' | 'home' | 'origin' | 'destination'>,
+  stops: readonly Pick<PlannedStop, 'place' | 'arrive' | 'end'>[],
+): Pick<DayPlan, 'fromHome' | 'toHome'> {
+  const first = stops[0];
+  const last = stops.at(-1);
+  const home = ctx.home;
+  if (!home || !first || !last) return {};
+  const leg = (place: number) => homeLeg(ctx.pack, home, place, ctx.pace.maxLegMinutes);
+  const out = ctx.origin ? null : leg(first.place);
+  const back = ctx.destination ? null : leg(last.place);
+  return {
+    ...(out && { fromHome: { ...out, leave: first.arrive - out.minutes } }),
+    ...(back && { toHome: { ...back, arrive: last.end + back.minutes } }),
   };
 }

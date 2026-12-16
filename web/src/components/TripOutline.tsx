@@ -15,6 +15,7 @@ import { dayColor } from './dayColors';
 import {
   BackIcon,
   ChevronRightIcon,
+  HomeIcon,
   RouteIcon,
   ShareIcon,
   SlidersIcon,
@@ -34,6 +35,8 @@ interface Props {
   readonly onDay: (day: number) => void;
   /** Pick the must-sees of one city. */
   readonly onMustSees: (leg: number) => void;
+  /** Set where the traveler stays in one city. */
+  readonly onLodging: (leg: number) => void;
   readonly onOverview: () => void;
   readonly onAdjust: () => void;
   readonly onShare: () => void;
@@ -136,6 +139,25 @@ export function TripOutline(props: Props) {
                 {picked === 0 ? 'Pick must-sees' : `${picked} must-see${picked === 1 ? '' : 's'}`}
               </button>
             </div>
+            {leg.source !== 'demo' && (
+              <button
+                type="button"
+                className="mx-5 mb-1 flex items-center gap-2 rounded-full py-1 pr-3 text-left text-[13px] font-bold text-ink-soft transition hover:text-ink"
+                onClick={() => props.onLodging(city.leg)}
+              >
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px] bg-ink text-fresh">
+                  <HomeIcon className="h-3.5 w-3.5" />
+                </span>
+                {leg.lodging ? (
+                  <span className="truncate">
+                    Staying at {leg.lodging.name || 'your place'}{' '}
+                    <span className="font-semibold text-muted underline">Change</span>
+                  </span>
+                ) : (
+                  <span className="underline">Add where you’re staying</span>
+                )}
+              </button>
+            )}
             <ol>
               {city.days.map((d) => {
                 const on = d.index === props.day;

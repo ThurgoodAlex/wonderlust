@@ -223,6 +223,17 @@ describe('shares', () => {
     expect(shown.trip['transfers']).toEqual(transfers);
   });
 
+  it('never shares where the traveler is staying', () => {
+    const legs = [{ source: 'prague', lodging: { name: 'Flat', lat: 50.08, lng: 14.42 } }];
+    const snapshot = makeSnapshot(
+      { ...trip('t1'), legs },
+      { includeNotes: true, includeVisits: true },
+      'id',
+      clock,
+    );
+    expect(snapshot.trip['legs']).toEqual([{ source: 'prague', lodging: null }]);
+  });
+
   it('keeps notes and visits when the owner chooses to', () => {
     const snapshot = makeSnapshot(
       trip('t1'),
