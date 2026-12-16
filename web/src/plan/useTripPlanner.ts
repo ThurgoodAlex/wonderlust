@@ -3,6 +3,7 @@ import {
   PLANNER_VERSION,
   type LatLng,
   type Plan,
+  type PlanRequest,
   type RestOfDayAdjust,
 } from '@wonderlust/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -148,6 +149,8 @@ export function useTripPlanner() {
       setTrip(next);
       setStatus({ kind: 'solving' });
       try {
+        // New trip's sample days may have loaded another city since this plan was made.
+        await ensurePack(next.source);
         const solved = await client.call({
           type: 'replanDay',
           request: planRequest(next),
@@ -159,7 +162,7 @@ export function useTripPlanner() {
         fail(call, error);
       }
     },
-    [apply, fail],
+    [apply, ensurePack, fail],
   );
 
   const replanRest = useCallback(
@@ -172,6 +175,7 @@ export function useTripPlanner() {
       const base = adjust === 'more' ? fasterDay(before, dayIndex) : before;
       setStatus({ kind: 'solving' });
       try {
+        await ensurePack(base.source);
         const solved = await client.call({
           type: 'replanRestOfDay',
           request: planRequest(base),
@@ -191,7 +195,7 @@ export function useTripPlanner() {
         fail(call, error);
       }
     },
-    [apply, fail],
+    [apply, ensurePack, fail],
   );
 
   // First load: open the trip that's on today, else the most recent one. With no trips yet,
@@ -298,6 +302,15 @@ export function useTripPlanner() {
       setTrip(fresh);
       setChanged(new Set());
       void solveFull(fresh);
+    },
+    /**
+     * Plan a sample day for New trip, leaving the open trip alone. Null when the city's pack
+     * isn't published yet.
+     */
+    solveSample: async (source: PackSource, request: PlanRequest): Promise<Solved | null> => {
+      const info = await ensurePack(source);
+      if (!info || !solver.current) return null;
+      return solver.current.call({ type: 'solve', request });
     },
     /** Re-plan the whole trip with the current planner; pins, removals, notes and visits stay. */
     refreshPlan: () => {

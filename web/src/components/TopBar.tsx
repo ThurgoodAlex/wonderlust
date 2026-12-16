@@ -3,7 +3,7 @@ import { dateRange, tasteSummary } from '../plan/labels';
 import { dateOfDay, tripTitle, type Trip } from '../plan/trip';
 import { cityName } from '../plan/labels';
 import type { OfflineState } from '../offline/offline';
-import { GlobeIcon, ShareIcon, SlidersIcon, TripsIcon } from './icons';
+import { GlobeIcon, PlusIcon, ShareIcon, SlidersIcon, TripsIcon } from './icons';
 import { DayBadge } from './ui';
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
@@ -82,6 +82,19 @@ export function TopBar(props: Props) {
       </div>
 
       <nav aria-label="Open" className="flex shrink-0 gap-1.5">
+        {/* Starting a trip is the main thing to do here, so it gets words, not just an icon. */}
+        <button
+          type="button"
+          aria-pressed={panel === 'new'}
+          title="New trip"
+          className={`flex h-10 min-w-10 justify-center items-center gap-1.5 rounded-[12px] px-3 text-sm font-extrabold shadow-[0_3px_0_var(--color-rail)] transition active:translate-y-[2px] active:shadow-none ${
+            panel === 'new' ? 'bg-steel text-ink' : 'bg-ink text-white hover:bg-ink-soft'
+          }`}
+          onClick={() => toggle('new')}
+        >
+          <PlusIcon className="h-4 w-4" />
+          <span className="sr-only sm:not-sr-only">New trip</span>
+        </button>
         {trip && (
           <>
             <IconButton label="Adjust" on={panel === 'adjust'} onClick={() => toggle('adjust')}>
@@ -97,11 +110,7 @@ export function TopBar(props: Props) {
             </IconButton>
           </>
         )}
-        <IconButton
-          label="Trips"
-          on={panel === 'trips' || panel === 'new'}
-          onClick={() => toggle('trips')}
-        >
+        <IconButton label="Trips" on={panel === 'trips'} onClick={() => toggle('trips')}>
           <TripsIcon className="h-5 w-5" />
         </IconButton>
         <IconButton label="Travel board" on={panel === 'board'} onClick={() => toggle('board')}>

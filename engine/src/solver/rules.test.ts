@@ -53,4 +53,23 @@ describe('openWindows', () => {
   it('keeps hours that run past midnight', () => {
     expect(openWindows(place('bar', daily(h(18), h(26))), 4).windows).toEqual([[h(18), h(26)]]);
   });
+
+  it('plans bars and nightclubs for the evening even when they open at lunch', () => {
+    expect(openWindows(place('bar', daily(h(11), h(24))), 2).windows).toEqual([[h(17), h(24)]]);
+    expect(openWindows(place('nightclub', daily(h(12), h(29))), 5).windows).toEqual([
+      [h(17), h(29)],
+    ]);
+  });
+
+  it('plans theatres for the evening, not their box office hours', () => {
+    expect(openWindows(place('theatre', daily(h(10), h(22))), 3).windows).toEqual([[h(17), h(22)]]);
+  });
+
+  it('assumes an evening for a theatre with unknown hours', () => {
+    expect(openWindows(place('theatre'), 3)).toEqual({ windows: [[h(18), h(22)]], assumed: true });
+  });
+
+  it('drops a bar window that ends before the evening', () => {
+    expect(openWindows(place('bar', daily(h(8), h(15))), 1).windows).toEqual([]);
+  });
 });

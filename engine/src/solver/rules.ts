@@ -110,6 +110,9 @@ export const INDOOR: ReadonlySet<Category> = new Set([
 /** Longest walk between stops for the rest of a day when the traveler is tired or it's raining. */
 export const TIRED_MAX_WALK_MINUTES = 15;
 
+/** A night has one show or club in it: a second would overlap the first in real life. */
+export const ONE_PER_DAY: ReadonlySet<Category> = new Set(['theatre', 'nightclub']);
+
 /** Restaurants are only planned as meals, so a day never has three of them in a row. */
 export const MEAL_ONLY: ReadonlySet<Category> = new Set(['restaurant']);
 
@@ -132,7 +135,7 @@ const ASSUMED_HOURS: Readonly<Record<Category, readonly [number, number] | 'alwa
   gallery: [10 * 60, 17 * 60],
   zoo: [10 * 60, 17 * 60],
   church: [10 * 60, 17 * 60],
-  theatre: [10 * 60, 17 * 60],
+  theatre: [18 * 60, 22 * 60],
   market: [9 * 60, 17 * 60],
   cafe: [9 * 60, 18 * 60],
   restaurant: [12 * 60, 21 * 60 + 30],
@@ -150,7 +153,25 @@ export interface OpenWindows {
   readonly assumed: boolean;
 }
 
+/**
+ * Nightlife is for the evening. Many OSM bars are pubs that open at 11, and theatres list box
+ * office hours, which would otherwise let a night-out stop land between a museum and lunch.
+ */
+const EVENING_ONLY: ReadonlySet<Category> = new Set(['bar', 'nightclub', 'theatre']);
+const EVENING_START = 17 * 60;
+
 export function openWindows(place: Place, weekday: Weekday): OpenWindows {
+  const { windows, assumed } = listedOrAssumed(place, weekday);
+  if (!EVENING_ONLY.has(place.category)) return { windows, assumed };
+  return {
+    windows: windows
+      .map(([opens, closes]) => [Math.max(opens, EVENING_START), closes] as const)
+      .filter(([opens, closes]) => opens < closes),
+    assumed,
+  };
+}
+
+function listedOrAssumed(place: Place, weekday: Weekday): OpenWindows {
   if (place.hours !== null) {
     return {
       windows: place.hours

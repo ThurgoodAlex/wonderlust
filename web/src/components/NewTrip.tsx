@@ -1,80 +1,390 @@
-import { useState } from 'react';
+import { formatTime, INTERESTS, type PlannedStop, type PlanRequest } from '@wonderlust/engine';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { INTEREST_LABELS } from '../plan/labels';
+import {
+  inferPreferences,
+  SAMPLE_PROFILES,
+  sampleRequest,
+  type SampleProfile,
+} from '../plan/samples';
 import { newTrip, type Trip } from '../plan/trip';
-import { ArrowIcon, BackIcon } from './icons';
-import { CityPicker, DatesPicker, TastePicker } from './PreferencesPanel';
+import type { PackSource, Solved } from '../solver/protocol';
+import { dayColor } from './dayColors';
+import { ArrowIcon, BackIcon, CheckIcon, CloseIcon } from './icons';
+import { CityPicker, DatesPicker } from './PreferencesPanel';
 import { BUTTON, LABEL } from './styles';
 
-const STEPS = [
-  { title: 'Where are you going?', Body: CityPicker },
-  { title: 'When?', Body: DatesPicker },
-  { title: 'What are you into?', Body: TastePicker },
-] as const;
+/** A sample day: one traveller profile, planned by the real solver in the chosen city. */
+interface Sample {
+  readonly profile: SampleProfile;
+  readonly solved: Solved;
+}
+
+type Verdict = 'love' | 'pass';
+
+/** How far a card must be dragged to count as a verdict, in pixels. */
+const SWIPE_PX = 90;
 
 interface Props {
   /** Shown when there is somewhere to go back to. */
   readonly onCancel: (() => void) | null;
   readonly onDone: (trip: Trip) => void;
+  readonly solveSample: (source: PackSource, request: PlanRequest) => Promise<Solved | null>;
+  /** The sample day in front, for the map behind the panel. */
+  readonly onPreview: (solved: Solved | null) => void;
 }
 
-/** Start a trip in three short steps: where, when, and what you're into. */
-export function NewTrip({ onCancel, onDone }: Props) {
+/**
+ * Start a trip by example: pick the city and dates, then say yes or no to a few sample days
+ * planned in that city. What you love tells the planner what you're into (no form to fill).
+ */
+export function NewTrip({ onCancel, onDone, solveSample, onPreview }: Props) {
   const [draft, setDraft] = useState(() => newTrip('prague', crypto.randomUUID(), new Date()));
-  const [step, setStep] = useState(0);
-  const { title, Body } = STEPS[step] ?? STEPS[0];
-  const last = step === STEPS.length - 1;
+  const [step, setStep] = useState<'where' | 'taste'>('where');
 
-  return (
-    <section aria-label="New trip" className="flex min-h-full flex-col px-5 py-6">
-      <div className="mb-6 flex items-center gap-2" aria-hidden="true">
-        {STEPS.map((s, i) => (
-          <span key={s.title} className="flex flex-1 items-center gap-2">
-            <span
-              className={`grid h-6 w-6 place-items-center rounded-full border-4 border-ink text-[10px] font-black transition-colors duration-300 ${
-                i <= step ? 'bg-ink text-white' : 'bg-sheet text-ink'
-              }`}
-            >
-              {i + 1}
-            </span>
-            {i < STEPS.length - 1 && (
-              <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-rail">
-                <span
-                  className="absolute inset-y-0 left-0 bg-ink transition-[width] duration-500 ease-out"
-                  style={{ width: i < step ? '100%' : '0%' }}
-                />
-              </span>
-            )}
-          </span>
-        ))}
-      </div>
-      <p className={`${LABEL} text-muted`}>
-        New trip · step {step + 1} of {STEPS.length}
-      </p>
-      <h2 className="mt-1 mb-5 text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
-        {title}
-      </h2>
-      <div key={step} className="wl-sheet-in flex-1">
-        <Body trip={draft} onChange={(change) => setDraft((t) => change(t))} />
-      </div>
-      <div className="mt-8 flex items-center gap-2">
-        {step > 0 ? (
-          <button type="button" className={BUTTON.quiet} onClick={() => setStep(step - 1)}>
-            <BackIcon /> Back
-          </button>
-        ) : (
-          onCancel && (
+  if (step === 'where') {
+    return (
+      <section aria-label="New trip" className="flex min-h-full flex-col px-5 py-6">
+        <p className={`${LABEL} text-muted`}>New trip</p>
+        <h2 className="mt-1 mb-5 pr-12 text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
+          Where and when?
+        </h2>
+        <div className="wl-sheet-in flex-1 space-y-6">
+          <CityPicker trip={draft} onChange={(change) => setDraft((t) => change(t))} />
+          <DatesPicker trip={draft} onChange={(change) => setDraft((t) => change(t))} />
+        </div>
+        <div className="mt-8 flex items-center gap-2">
+          {onCancel && (
             <button type="button" className={BUTTON.quiet} onClick={onCancel}>
               Cancel
             </button>
-          )
+          )}
+          <button
+            type="button"
+            className={`${BUTTON.primary} ml-auto px-5 py-2.5 text-base`}
+            onClick={() => setStep('taste')}
+          >
+            Next <ArrowIcon />
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <TastePicker
+      draft={draft}
+      solveSample={solveSample}
+      onPreview={onPreview}
+      onBack={() => {
+        onPreview(null);
+        setStep('where');
+      }}
+      onDone={(liked) => {
+        onPreview(null);
+        onDone({ ...draft, preferences: inferPreferences(liked) });
+      }}
+    />
+  );
+}
+
+function TastePicker({
+  draft,
+  solveSample,
+  onPreview,
+  onBack,
+  onDone,
+}: {
+  draft: Trip;
+  solveSample: Props['solveSample'];
+  onPreview: Props['onPreview'];
+  onBack: () => void;
+  onDone: (liked: readonly SampleProfile[]) => void;
+}) {
+  const samples = useSamples(draft.source, draft.startDate, solveSample);
+  const [verdicts, setVerdicts] = useState<Readonly<Record<string, Verdict>>>({});
+  const [index, setIndex] = useState(0);
+  const sample = samples?.[index];
+  const finished = samples !== null && index >= samples.length;
+  const liked = (samples ?? [])
+    .filter((s) => verdicts[s.profile.id] === 'love')
+    .map((s) => s.profile);
+
+  useEffect(() => {
+    onPreview(sample?.solved ?? null);
+  }, [sample, onPreview]);
+
+  const decide = (verdict: Verdict) => {
+    if (!sample) return;
+    setVerdicts((v) => ({ ...v, [sample.profile.id]: verdict }));
+    setIndex((i) => i + 1);
+  };
+  const plural = draft.days === 1 ? 'day' : `${draft.days} days`;
+
+  return (
+    <section aria-label="New trip" className="flex min-h-full flex-col px-5 pt-6">
+      <p className={`${LABEL} text-muted`}>New trip · what&apos;s your kind of day?</p>
+      <h2 className="mt-1 mb-1 pr-12 text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
+        {finished ? 'Got it.' : 'Would you spend a day like this?'}
+      </h2>
+      <p className="mb-4 text-sm text-muted">
+        {finished
+          ? `Here's what we'll plan your ${plural} around. Change anything later in Adjust.`
+          : 'Real places, planned just now. Swipe right or tap Love it, left for Not for me.'}
+      </p>
+
+      {samples && samples.length > 0 && (
+        <div className="mb-3 flex gap-1.5" aria-hidden="true">
+          {samples.map((s, i) => (
+            <span
+              key={s.profile.id}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                verdicts[s.profile.id] === 'love'
+                  ? 'bg-fresh'
+                  : verdicts[s.profile.id] === 'pass'
+                    ? 'bg-ink-soft'
+                    : i === index
+                      ? 'bg-ink/40'
+                      : 'bg-rail'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="flex-1">
+        {samples === null ? (
+          <Planning />
+        ) : finished || !sample ? (
+          <Summary liked={liked} />
+        ) : (
+          <div className="relative">
+            {index + 1 < samples.length && <PeekCard />}
+            <SampleCard key={sample.profile.id} sample={sample} onVerdict={decide} />
+          </div>
         )}
+      </div>
+
+      {/* Stays in view however short the window, so you never scroll to answer. */}
+      <div className="sticky bottom-0 z-10 -mx-5 mt-4 flex items-center gap-2 bg-panel px-5 py-3">
         <button
           type="button"
-          className={`${BUTTON.primary} ml-auto px-5 py-2.5 text-base`}
-          onClick={() => (last ? onDone(draft) : setStep(step + 1))}
+          className={BUTTON.quiet}
+          onClick={() => (index > 0 ? setIndex(index - 1) : onBack())}
         >
-          {last ? 'Plan my trip' : 'Next'} <ArrowIcon />
+          <BackIcon /> Back
         </button>
+        {finished ? (
+          <button
+            type="button"
+            className={`${BUTTON.primary} ml-auto px-5 py-2.5 text-base`}
+            onClick={() => onDone(liked)}
+          >
+            Plan my {plural} <ArrowIcon />
+          </button>
+        ) : (
+          sample && (
+            <div className="ml-auto flex gap-2">
+              <button
+                type="button"
+                className={`${BUTTON.outline} py-2`}
+                onClick={() => decide('pass')}
+              >
+                <CloseIcon className="h-3.5 w-3.5" /> Not for me
+              </button>
+              <button
+                type="button"
+                className={`${BUTTON.primary} px-4 py-2.5`}
+                onClick={() => decide('love')}
+              >
+                <CheckIcon className="h-3.5 w-3.5" /> Love it
+              </button>
+            </div>
+          )
+        )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Plan one sample day per profile, one after another so each can leave out the places the
+ * earlier ones used: four different days, not four takes on the old town square.
+ */
+function useSamples(
+  source: PackSource,
+  startDate: string,
+  solveSample: Props['solveSample'],
+): readonly Sample[] | null {
+  const [samples, setSamples] = useState<readonly Sample[] | null>(null);
+  const solve = useRef(solveSample);
+  useEffect(() => {
+    solve.current = solveSample;
+  }, [solveSample]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const made: Sample[] = [];
+      const used: number[] = [];
+      for (const profile of SAMPLE_PROFILES) {
+        const solved = await solve.current(source, sampleRequest(profile, startDate, used));
+        if (cancelled) return;
+        const stops = solved?.plan.days[0]?.stops ?? [];
+        // A city with nothing for this profile just doesn't get that sample.
+        if (!solved || stops.filter((s) => s.role === 'visit').length < 2) continue;
+        made.push({ profile, solved });
+        used.push(...stops.map((s) => s.place));
+      }
+      if (!cancelled) setSamples(made);
+    })().catch(() => !cancelled && setSamples([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [source, startDate]);
+
+  return samples;
+}
+
+/** A sample day as a card you can swipe: right to love it, left to pass. */
+function SampleCard({
+  sample,
+  onVerdict,
+}: {
+  sample: Sample;
+  onVerdict: (verdict: Verdict) => void;
+}) {
+  const [drag, setDrag] = useState<{ start: number; dx: number } | null>(null);
+  const [leaving, setLeaving] = useState<Verdict | null>(null);
+  const dx = leaving ? (leaving === 'love' ? 1 : -1) * 600 : (drag?.dx ?? 0);
+  const stops = sample.solved.plan.days[0]?.stops ?? [];
+  const hint = dx > 30 ? 'love' : dx < -30 ? 'pass' : null;
+
+  const release = () => {
+    if (!drag) return;
+    if (Math.abs(drag.dx) > SWIPE_PX) {
+      const verdict: Verdict = drag.dx > 0 ? 'love' : 'pass';
+      setLeaving(verdict);
+      setTimeout(() => onVerdict(verdict), 180);
+    }
+    setDrag(null);
+  };
+
+  return (
+    <article
+      aria-label={sample.profile.title}
+      className={`wl-card-in relative touch-pan-y rounded-[18px] bg-sheet p-4 shadow-[0_4px_0_var(--color-rail),0_14px_30px_-16px_rgb(0_0_0/0.45)] select-none ${
+        drag ? '' : 'transition-transform duration-200 ease-out motion-reduce:transition-none'
+      }`}
+      style={{ transform: `translateX(${dx}px) rotate(${dx / 25}deg)` }}
+      onPointerDown={(e: PointerEvent) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setDrag({ start: e.clientX, dx: 0 });
+      }}
+      onPointerMove={(e: PointerEvent) =>
+        drag && setDrag({ start: drag.start, dx: e.clientX - drag.start })
+      }
+      onPointerUp={release}
+      onPointerCancel={() => setDrag(null)}
+    >
+      {hint && (
+        <span
+          aria-hidden="true"
+          className={`absolute top-4 z-10 rounded-[6px] border-[3px] px-2 py-0.5 text-sm font-black tracking-wide uppercase ${
+            hint === 'love'
+              ? 'left-4 -rotate-12 border-fresh text-fresh'
+              : 'right-4 rotate-12 border-ink-soft text-ink-soft'
+          }`}
+        >
+          {hint === 'love' ? 'Love it' : 'Nah'}
+        </span>
+      )}
+      <h3 className="text-[22px] leading-tight font-extrabold tracking-tight [font-stretch:94%]">
+        {sample.profile.title}
+      </h3>
+      <p className="mt-0.5 text-sm text-muted">{sample.profile.blurb}</p>
+      <ol className="mt-3">
+        {stops.map((stop, i) => (
+          <Station key={stop.place} stop={stop} last={i === stops.length - 1} />
+        ))}
+      </ol>
+    </article>
+  );
+}
+
+/** One stop on a sample day, drawn as a station on a line. */
+function Station({ stop, last }: { stop: PlannedStop; last: boolean }) {
+  const meal = stop.role !== 'visit';
+  return (
+    <li className="relative flex gap-3 pb-2">
+      {!last && (
+        <span
+          aria-hidden="true"
+          className="absolute top-4 bottom-0 left-[9px] w-[4px] rounded-full"
+          style={{ background: dayColor(0) }}
+        />
+      )}
+      <span
+        aria-hidden="true"
+        className="relative mt-0.5 h-[22px] w-[22px] shrink-0 rounded-full border-[4px] border-ink"
+        style={{ background: meal ? dayColor(0) : 'var(--color-sheet)' }}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] leading-tight font-bold">{stop.name}</span>
+        <span className={`${LABEL} text-muted`}>
+          {formatTime(stop.start)} · {meal ? stop.role : stop.category}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+/** The next card, tucked behind the one in front. */
+function PeekCard() {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-x-3 -bottom-2 top-2 rounded-[18px] bg-sheet/70 shadow-[0_4px_0_var(--color-rail)]"
+    />
+  );
+}
+
+/** Waiting for the sample days: a station rides along a line. */
+function Planning() {
+  return (
+    <div role="status" className="grid place-items-center gap-3 py-16 text-sm font-bold">
+      <span className="relative h-1.5 w-20 rounded-full bg-rail">
+        <span className="wl-ride absolute -top-[3px] left-0 h-3 w-3 rounded-full border-[3px] border-ink bg-sheet" />
+      </span>
+      Planning a few sample days…
+    </div>
+  );
+}
+
+/** What the picks say, before planning the trip. */
+function Summary({ liked }: { liked: readonly SampleProfile[] }) {
+  const prefs = inferPreferences(liked);
+  const top = liked.length ? INTERESTS.filter((i) => (prefs.interests[i] ?? 0) >= 2) : [];
+  const extras = [prefs.noChains && 'No chains', prefs.offBeatenPath && 'Off the beaten path'];
+  return (
+    <div className="wl-sheet-in rounded-[18px] bg-sheet p-4 shadow-[0_4px_0_var(--color-rail)]">
+      <p className={`${LABEL} mb-2 text-muted`}>
+        {liked.length ? `You loved ${liked.map((p) => p.title).join(', ')}` : 'Nothing grabbed you'}
+      </p>
+      {!liked.length && <p className="text-sm">No problem: we&apos;ll plan a bit of everything.</p>}
+      <div className="flex flex-wrap gap-1.5">
+        {[...top.map((i) => INTEREST_LABELS[i]), ...extras.filter((x) => x !== false)].map(
+          (label, i) => (
+            <span
+              key={label}
+              className="wl-card-in rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white"
+              style={{ '--wl-delay': `${i * 60}ms` } as CSSProperties}
+            >
+              {label}
+            </span>
+          ),
+        )}
+      </div>
+    </div>
   );
 }

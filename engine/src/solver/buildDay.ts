@@ -1,6 +1,6 @@
 import type { Category } from '../pack/types';
 import type { PlaceScore } from '../scoring/score';
-import { MEAL_ONLY, MEALS, type Meal } from './rules';
+import { MEAL_ONLY, MEALS, ONE_PER_DAY, type Meal } from './rules';
 import { scheduleDay, type DayContext, type Role, type RouteStop, type Schedule } from './schedule';
 
 /** Score lost for each earlier sightseeing stop of the same category that day (PRD §4.2). */
@@ -152,7 +152,12 @@ function rolesFor(
     }
   }
   const visits = route.filter((s) => s.role === 'visit').length;
-  if (!MEAL_ONLY.has(category) && visits < input.ctx.pace.maxStops) roles.push('visit');
+  const repeatsShow =
+    ONE_PER_DAY.has(category) &&
+    route.some((s) => s.role === 'visit' && categoryOf(input, s.place) === category);
+  if (!MEAL_ONLY.has(category) && !repeatsShow && visits < input.ctx.pace.maxStops) {
+    roles.push('visit');
+  }
   return onlyRole === undefined ? roles : roles.filter((r) => r === onlyRole);
 }
 

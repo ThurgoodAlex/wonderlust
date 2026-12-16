@@ -45,6 +45,19 @@ describe('buildDay', () => {
     );
   });
 
+  it('plans at most one show a night, even for a theatre lover', () => {
+    const places: FixturePlace[] = Array.from({ length: 4 }, (_, i) => ({
+      name: `Theatre ${i}`,
+      category: 'theatre',
+      x: i * 100,
+      y: 0,
+      hours: daily(h(17), h(23)),
+    }));
+    const { ctx, scores, all } = setup(places, { interests: { nightlife: 3 } });
+    const day = buildDay({ ctx, scores, candidates: all, pins: [] });
+    expect(day.route.filter((s) => s.role === 'visit')).toHaveLength(1);
+  });
+
   it('respects max stops per pace', () => {
     const places: FixturePlace[] = Array.from({ length: 12 }, (_, i) => ({
       name: `Spot ${i}`,

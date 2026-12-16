@@ -30,7 +30,7 @@ import {
   type Trip,
 } from './plan/trip';
 import { useTripPlanner, type Status } from './plan/useTripPlanner';
-import type { PackInfo } from './solver/protocol';
+import type { PackInfo, Solved } from './solver/protocol';
 import { forkTrip, loadShared, ShareGoneError, shareIdFrom, type SharedTrip } from './sync/share';
 import { useAccount, type Account } from './sync/useAccount';
 
@@ -49,6 +49,8 @@ export function App() {
   const offline = useOfflineCity(trip?.source ?? null);
   const wide = useWide();
   const [trayHeight, setTrayHeight] = useState(320);
+  /** New trip's sample day in front, shown on the map while picking. */
+  const [preview, setPreview] = useState<Solved | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
 
   const today = isoDate(new Date());
@@ -103,9 +105,11 @@ export function App() {
   const open = (next: Panel) => {
     setPanel(next);
     setPlaying(false);
+    setPreview(null);
     if (next !== 'board') replay.stop();
   };
   const boardMode = shown === 'board';
+  const previewing = shown === 'new' && preview !== null;
   const busy = status.kind === 'solving' || status.kind === 'loading';
   const panelOpen = shown !== null;
   const insets = {
@@ -122,12 +126,12 @@ export function App() {
           <BoardMap trips={board.trips} replay={replay.state} />
         ) : (
           <MapView
-            city={trip?.source ?? null}
-            plan={trip?.plan ?? null}
-            places={trip?.places ?? {}}
+            city={previewing ? (pack?.source ?? null) : (trip?.source ?? null)}
+            plan={previewing ? preview.plan : (trip?.plan ?? null)}
+            places={previewing ? preview.places : (trip?.places ?? {})}
             center={pack?.center ?? null}
-            activeDay={day?.dayIndex ?? 0}
-            current={current}
+            activeDay={previewing ? 0 : (day?.dayIndex ?? 0)}
+            current={previewing ? null : current}
             walking={playing}
             insets={insets}
             onSelect={(selection) => {
@@ -194,7 +198,7 @@ export function App() {
           </Notices>
         )}
 
-        {!boardMode && trip && !(panelOpen && !wide) && (
+        {!boardMode && !previewing && trip && !(panelOpen && !wide) && (
           <StopCards
             left={insets.left}
             onHeight={setTrayHeight}
@@ -282,6 +286,8 @@ export function App() {
         {shown === 'new' && (
           <FloatingPanel title="New trip" onClose={firstRun ? null : () => open(null)}>
             <NewTrip
+              solveSample={planner.solveSample}
+              onPreview={setPreview}
               onCancel={firstRun ? null : () => open('trips')}
               onDone={(fresh) => {
                 planner.createTrip(fresh);
