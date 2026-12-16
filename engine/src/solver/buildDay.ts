@@ -14,6 +14,13 @@ export const WALK_COST_PER_MINUTE = 0.02;
 export const LATE_COST_PER_MINUTE = 0.003;
 export const LATE_AFTER = 19 * 60;
 /**
+ * Value lost per minute of waiting beyond `IDLE_FREE_MINUTES` on a busy day (meals outside the
+ * budget). It makes local search trade an after-dinner stop for one that fills the afternoon,
+ * rather than leave the traveler waiting hours for dinner.
+ */
+export const IDLE_COST_PER_MINUTE = 0.02;
+export const IDLE_FREE_MINUTES = 60;
+/**
  * Greedy picks by value ÷ added minutes^TIME_EXPONENT. Below 1 so a long visit to something
  * the user loves (a 90-minute museum) can beat a string of quick, middling stops.
  */
@@ -221,9 +228,17 @@ export function routeValue(
 ): number {
   const penalties = repeatPenalties(input.ctx, route);
   const end = schedule.stops.at(-1)?.end ?? 0;
+  const idle = input.ctx.pace.mealsInBudget
+    ? 0
+    : schedule.stops.reduce(
+        // The first stop's wait is a later start, not time stuck between stops.
+        (sum, s, i) => (i === 0 ? sum : sum + Math.max(0, s.start - s.arrive - IDLE_FREE_MINUTES)),
+        0,
+      );
   let value =
     -WALK_COST_PER_MINUTE * schedule.walkMinutes -
-    LATE_COST_PER_MINUTE * Math.max(0, end - LATE_AFTER);
+    LATE_COST_PER_MINUTE * Math.max(0, end - LATE_AFTER) -
+    IDLE_COST_PER_MINUTE * idle;
   route.forEach((stop, i) => {
     value += (input.scores[stop.place]?.total ?? 0) + (penalties[i] ?? 0);
   });

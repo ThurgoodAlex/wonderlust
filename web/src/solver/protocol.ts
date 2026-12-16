@@ -30,6 +30,8 @@ export interface MustSeeInfo {
   /** Index into the pack's places. */
   readonly place: number;
   readonly name: string;
+  readonly lat: number;
+  readonly lng: number;
   readonly neighborhood: string;
   readonly description: PlaceDescription;
 }

@@ -14,7 +14,7 @@ import {
   type SampleProfile,
 } from '../plan/samples';
 import { newTrip, tripDays, type Trip } from '../plan/trip';
-import type { PackSource, PlaceInfo, Solved } from '../solver/protocol';
+import type { PackInfo, PackSource, PlaceInfo, Solved } from '../solver/protocol';
 import { dayColor } from './dayColors';
 import { ArrowIcon, BackIcon, CheckIcon, CloseIcon } from './icons';
 import { CityPicker, DatesPicker } from './PreferencesPanel';
@@ -35,7 +35,10 @@ interface Props {
   /** Shown when there is somewhere to go back to. */
   readonly onCancel: (() => void) | null;
   readonly onDone: (trip: Trip) => void;
-  readonly solveSample: (source: PackSource, request: PlanRequest) => Promise<Solved | null>;
+  readonly solveSample: (
+    source: PackSource,
+    request: (pack: PackInfo) => PlanRequest,
+  ) => Promise<Solved | null>;
   /** The sample day in front, for the map behind the panel. */
   readonly onPreview: (preview: Preview | null) => void;
 }
@@ -243,7 +246,9 @@ function useSamples(
       const made: Sample[] = [];
       const used: number[] = [];
       for (const profile of SAMPLE_PROFILES) {
-        const solved = await solve.current(source, sampleRequest(profile, startDate, used));
+        const solved = await solve.current(source, (pack) =>
+          sampleRequest(profile, startDate, used, pack.mustSees),
+        );
         if (cancelled) return;
         const stops = solved?.plan.days[0]?.stops ?? [];
         // A city with nothing for this profile just doesn't get that sample.

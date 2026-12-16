@@ -352,7 +352,8 @@ function assignAreas(
 
 /**
  * OSM often maps one sight as several elements (a bridge in segments, a building and its
- * entrance). Keep the best-scoring of each name and category within `NAMESAKE_RADIUS_METERS`.
+ * entrance). Keep the best-scoring of each name and category within `NAMESAKE_RADIUS_METERS`,
+ * and of each English Wikipedia article and category anywhere.
  */
 function dropNearbyNamesakes(
   pack: CityPack,
@@ -363,6 +364,10 @@ function dropNearbyNamesakes(
   const byKey = new Map<string, number[]>();
   for (const i of topByScore(places, scores, places.length)) {
     const place = at(pack.places, i);
+    // One Wikipedia article is one real place, however OSM maps or names its pieces.
+    const article = place.about?.source === 'wikipedia' ? place.about.title : null;
+    const articleKey = article ? `${place.category}|wikipedia:${article}` : null;
+    if (articleKey && byKey.has(articleKey)) continue;
     const key = `${place.category}|${place.name.toLowerCase()}`;
     const same = byKey.get(key) ?? [];
     if (same.some((j) => haversineMeters(place, at(pack.places, j)) <= NAMESAKE_RADIUS_METERS)) {
@@ -370,6 +375,7 @@ function dropNearbyNamesakes(
     }
     same.push(i);
     byKey.set(key, same);
+    if (articleKey) byKey.set(articleKey, [i]);
     kept.push(i);
   }
   return kept.sort((a, b) => a - b);

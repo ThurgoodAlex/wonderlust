@@ -116,6 +116,21 @@ describe('solvePlan', () => {
     expect(plan.days[0]?.stops.find((s) => s.role === 'lunch')?.name).toBe('Canteen');
   });
 
+  it('plans one stop for places that share a Wikipedia article, however far apart', () => {
+    const city = fixturePack([
+      { name: 'Long Bridge', category: 'attraction', x: 0, y: 0, mustSee: true, wikipedia: 'LB' },
+      // OSM's centre of a sprawling relation can land kilometres away.
+      { name: 'Long Bridge', category: 'attraction', x: 0, y: -9000, wikipedia: 'LB' },
+      { name: 'Hus', category: 'memorial', x: 400, y: 0, wikipedia: 'Hus Memorial' },
+      { name: 'Hus Monument', category: 'memorial', x: 402, y: 0, wikipedia: 'Hus Memorial' },
+      { name: 'Park', category: 'park', x: 100, y: 100 },
+    ]);
+    const plan = solvePlan(city, request({ days: 2, prefs: { pace: 'packed' } }));
+    const places = plan.days.flatMap((d) => d.stops).map((s) => s.place);
+    expect(places).not.toContain(1);
+    expect(places.filter((p) => p === 2 || p === 3).length).toBeLessThanOrEqual(1);
+  });
+
   it('plans one stop for a place the pack maps several times nearby', () => {
     const city = fixturePack([
       ...[0, 150, 300].map((x) => ({

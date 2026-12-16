@@ -383,10 +383,14 @@ export function useTripPlanner() {
      * Plan a sample day for New trip, leaving the open trip alone. Null when the city's pack
      * isn't published yet.
      */
-    solveSample: async (source: PackSource, request: PlanRequest): Promise<Solved | null> => {
+    /** Plan a sample day in `source`; the request can use the pack's must-sees. */
+    solveSample: async (
+      source: PackSource,
+      request: (pack: PackInfo) => PlanRequest,
+    ): Promise<Solved | null> => {
       const info = await ensurePack(source);
       if (!info || !solver.current) return null;
-      return solver.current.call({ type: 'solve', source, request });
+      return solver.current.call({ type: 'solve', source, request: request(info) });
     },
     /** Re-plan the whole trip with the current planner; pins, removals, notes and visits stay. */
     refreshPlan: () => {

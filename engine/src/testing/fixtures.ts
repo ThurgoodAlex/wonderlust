@@ -33,6 +33,8 @@ export interface FixturePlace {
   mustSee?: boolean;
   fee?: boolean | null;
   signals?: Partial<PlaceSignals>;
+  /** English Wikipedia article the place's description comes from. */
+  wikipedia?: string;
   walk?: readonly WalkLeg[];
   neighborhood?: number;
 }
@@ -58,7 +60,7 @@ export function fixturePlace(p: FixturePlace, index: number): Place {
     signals: { ...NO_SIGNALS, openingHours: hours !== null, ...p.signals },
     cuisine: [],
     kind: null,
-    about: null,
+    about: p.wikipedia ? { text: 'Fixture.', source: 'wikipedia', title: p.wikipedia } : null,
     walk: p.walk ?? [],
   };
 }

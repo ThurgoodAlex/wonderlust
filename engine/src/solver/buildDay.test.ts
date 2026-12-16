@@ -4,7 +4,7 @@ import { DEFAULT_PREFERENCES, type Pace, type Preferences } from '../scoring/pre
 import { scorePlace } from '../scoring/score';
 import { daily, fixturePack, h, type FixturePlace } from '../testing/fixtures';
 import { at } from '../util/at';
-import { buildDay, routeValue } from './buildDay';
+import { buildDay, IDLE_COST_PER_MINUTE, IDLE_FREE_MINUTES, routeValue } from './buildDay';
 import { PACES } from './rules';
 import { scheduleDay, type DayContext } from './schedule';
 
@@ -27,6 +27,48 @@ const allDay = daily(0, h(24));
 const SIGHTS = ['park', 'viewpoint', 'monument', 'historic', 'castle', 'attraction'] as const;
 const names = (ctx: DayContext, route: readonly { place: number }[]) =>
   route.map((s) => ctx.pack.places[s.place]?.name);
+
+describe('routeValue', () => {
+  it('charges long waits between stops on a busy day, not a late first start', () => {
+    const { ctx, scores } = setup([
+      { name: 'Museum', category: 'museum', x: 0, y: 0, hours: allDay },
+      { name: 'Show', category: 'theatre', x: 0, y: 0, hours: allDay },
+    ]);
+    const route = [
+      { place: 0, role: 'visit' as const, pinned: false },
+      { place: 1, role: 'visit' as const, pinned: false },
+    ];
+    const scheduled = (start0: number, start1: number) => ({
+      walkMinutes: 0,
+      visitMinutes: 0,
+      stops: [
+        {
+          ...at(route, 0),
+          arrive: h(9),
+          start: start0,
+          end: start0 + 60,
+          walkMinutes: 0,
+          closes: h(24),
+          hoursAssumed: false,
+        },
+        {
+          ...at(route, 1),
+          arrive: start0 + 60,
+          start: start1,
+          end: start1 + 60,
+          walkMinutes: 0,
+          closes: h(24),
+          hoursAssumed: false,
+        },
+      ],
+    });
+    const tight = routeValue({ ctx, scores }, route, scheduled(h(10), h(11)));
+    const waiting = routeValue({ ctx, scores }, route, scheduled(h(10), h(14)));
+    const lateStart = routeValue({ ctx, scores }, route, scheduled(h(13), h(14)));
+    expect(tight - waiting).toBeCloseTo(IDLE_COST_PER_MINUTE * (180 - IDLE_FREE_MINUTES));
+    expect(lateStart).toBeCloseTo(tight);
+  });
+});
 
 describe('buildDay', () => {
   it('fills a day with nearby places within the pace budget', () => {

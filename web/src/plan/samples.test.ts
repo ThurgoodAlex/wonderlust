@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { inferPreferences, SAMPLE_PROFILES, sampleRequest, type SampleProfile } from './samples';
+import {
+  inferPreferences,
+  SAMPLE_PROFILES,
+  sampleRequest,
+  centralMustSees,
+  type SampleProfile,
+} from './samples';
 
 function profile(id: string): SampleProfile {
   const found = SAMPLE_PROFILES.find((p) => p.id === id);
@@ -14,6 +20,35 @@ describe('sampleRequest', () => {
     expect(request).toMatchObject({ days: 1, firstWeekday: 1, exclude: [4, 9] });
     expect(request.preferences.pace).toBe('normal');
     expect(request.preferences.interests).toEqual({ parks: 3, viewpoints: 3 });
+  });
+});
+
+describe('the big sights sample', () => {
+  // Old town cluster around (50.087, 14.42); one far out.
+  const mustSees = [
+    { place: 1, lat: 50.087, lng: 14.42 },
+    { place: 2, lat: 50.0865, lng: 14.4115 },
+    { place: 3, lat: 50.0875, lng: 14.421 },
+    { place: 4, lat: 50.089, lng: 14.425 },
+    { place: 5, lat: 50.083, lng: 14.415 },
+    { place: 6, lat: 50.064, lng: 14.418 },
+  ];
+
+  it('is built around the most central must-sees, up to four', () => {
+    const picks = centralMustSees(mustSees);
+    expect(picks).toHaveLength(4);
+    expect(picks).not.toContain(6);
+    expect(sampleRequest(profile('sights'), '2027-09-14', [], mustSees).mustInclude).toEqual(picks);
+  });
+
+  it('leaves out excluded must-sees, and other profiles ignore them', () => {
+    expect(
+      sampleRequest(profile('sights'), '2027-09-14', [1, 3], mustSees).mustInclude,
+    ).not.toContain(1);
+    expect(
+      sampleRequest(profile('outdoors'), '2027-09-14', [], mustSees).mustInclude,
+    ).toBeUndefined();
+    expect(centralMustSees([])).toEqual([]);
   });
 });
 

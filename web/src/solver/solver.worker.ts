@@ -63,6 +63,8 @@ function mustSeesOf(current: CityPack): MustSeeInfo[] {
     .map(({ place, i }) => ({
       place: i,
       name: place.name,
+      lat: place.lat,
+      lng: place.lng,
       neighborhood: current.neighborhoods[place.neighborhood]?.name ?? '',
       description: describePlace(place),
     }));
