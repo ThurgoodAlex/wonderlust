@@ -127,6 +127,24 @@ describe('parsePack', () => {
     expect(() => parsePack(raw)).toThrow(/places\[1\]\.about\.source/);
   });
 
+  it('reads a Wikimedia Commons photo with its credit, defaulting to none', () => {
+    const raw = rawPack();
+    const photo = {
+      url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Bridge.jpg/640px-Bridge.jpg',
+      file: 'Bridge.jpg',
+      credit: 'A. Photographer',
+      license: 'CC BY-SA 4.0',
+    };
+    placeAt(raw, 1)['photo'] = photo;
+    const pack = parsePack(raw);
+    expect(pack.places[0]?.photo).toBeNull();
+    expect(pack.places[1]?.photo).toEqual(photo);
+    placeAt(raw, 1)['photo'] = { ...photo, url: 'https://example.com/Bridge.jpg' };
+    expect(() => parsePack(raw)).toThrow(/places\[1\]\.photo\.url/);
+    placeAt(raw, 1)['photo'] = { ...photo, credit: '' };
+    expect(() => parsePack(raw)).toThrow(/places\[1\]\.photo\.credit/);
+  });
+
   it('keeps null hours as unknown and [] as always closed', () => {
     const raw = rawPack();
     placeAt(raw, 0)['hours'] = [];

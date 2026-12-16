@@ -146,6 +146,7 @@ export function buildDemoPack(): CityPack {
       // Made-up places get no made-up descriptions.
       kind: null,
       about: null,
+      photo: null,
       walk: [],
     });
   }

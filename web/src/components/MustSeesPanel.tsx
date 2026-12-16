@@ -3,6 +3,7 @@ import { cityName } from '../plan/labels';
 import { legStart, type Trip } from '../plan/trip';
 import type { MustSeeInfo } from '../solver/protocol';
 import { CheckIcon, StarIcon } from './icons';
+import { Photo, PhotoCredit } from './Photo';
 import { LABEL } from './styles';
 import { DayBadge } from './ui';
 
@@ -114,17 +115,31 @@ export function MustSeesPanel(props: Props) {
                     </span>
                   )}
                 </span>
+                {m.photo && (
+                  <Photo
+                    photo={m.photo}
+                    alt=""
+                    credit={false}
+                    className="h-16 w-16 shrink-0 rounded-[12px]"
+                  />
+                )}
               </button>
-              {m.description.wikipediaTitle && (
-                <a
-                  className="mt-1 ml-[3.25rem] inline-block text-xs font-semibold text-muted underline"
-                  href={wikipediaUrl(m.description.wikipediaTitle)}
-                  target="_blank"
-                  rel="noreferrer"
-                  title="Text from Wikipedia, CC BY-SA 4.0"
-                >
-                  Wikipedia
-                </a>
+              {(m.description.wikipediaTitle || m.photo) && (
+                <p className="mt-1 ml-[3.25rem] text-xs font-semibold text-muted">
+                  {m.description.wikipediaTitle && (
+                    <a
+                      className="underline"
+                      href={wikipediaUrl(m.description.wikipediaTitle)}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Text from Wikipedia, CC BY-SA 4.0"
+                    >
+                      Wikipedia
+                    </a>
+                  )}
+                  {m.description.wikipediaTitle && m.photo && ' · '}
+                  {m.photo && <PhotoCredit photo={m.photo} />}
+                </p>
               )}
             </li>
           );

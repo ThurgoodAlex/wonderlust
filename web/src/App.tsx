@@ -19,6 +19,7 @@ import { BUTTON, LABEL } from './components/styles';
 import { TopBar, type Panel } from './components/TopBar';
 import { TripCardDialog } from './components/TripCardDialog';
 import { TripsView } from './components/TripsView';
+import { useOfflinePhotos } from './offline/useOfflinePhotos';
 import { useOfflineTrip } from './offline/useOfflineTrip';
 import { dayView, itemLeg, transferKey } from './plan/dayView';
 import { cityName, nightsLabel, routeName } from './plan/labels';
@@ -128,6 +129,11 @@ export function App() {
   const overviewOn = overview && overviewCities !== null;
   const sources = useMemo(() => trip?.legs.map((l) => l.source) ?? [], [trip?.legs]);
   const offline = useOfflineTrip(sources);
+  useOfflinePhotos(
+    (trip?.legs ?? []).flatMap((l) =>
+      Object.values(l.places).flatMap((p) => (p.photo ? [p.photo.url] : [])),
+    ),
+  );
   // A travel day's station in the city on screen, for the map.
   const travel =
     trip && view?.day.transfer != null ? travelDay(trip, view.day.transfer, packs) : null;

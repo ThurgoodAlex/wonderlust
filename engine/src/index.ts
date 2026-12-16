@@ -11,6 +11,7 @@ export type {
   OpeningInterval,
   Place,
   PlaceAbout,
+  PlacePhoto,
   PlaceSignals,
   Station,
   WalkLeg,

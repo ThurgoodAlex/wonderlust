@@ -60,6 +60,18 @@ export interface PlaceAbout {
   readonly title: string | null;
 }
 
+/** A Commons thumbnail and what its license asks us to show with it. */
+export interface PlacePhoto {
+  /** Thumbnail on upload.wikimedia.org or thumb.wikimedia.org. */
+  readonly url: string;
+  /** Commons file name, e.g. `Charles Bridge.jpg`: its page holds the full license. */
+  readonly file: string;
+  /** The author, as Commons gives it. */
+  readonly credit: string;
+  /** Short license name, e.g. `CC BY-SA 4.0`. */
+  readonly license: string;
+}
+
 export interface Place {
   /** Always a real OSM element, e.g. `node/123`. */
   readonly osmId: string;
@@ -85,6 +97,8 @@ export interface Place {
   readonly kind: string | null;
   /** A short real description (Wikipedia summary, OSM or Wikidata description), if any. */
   readonly about: PlaceAbout | null;
+  /** A freely licensed Wikimedia Commons photo, if any. */
+  readonly photo: PlacePhoto | null;
   /** Routed walking distances to nearby places, nearest first. */
   readonly walk: readonly WalkLeg[];
 }

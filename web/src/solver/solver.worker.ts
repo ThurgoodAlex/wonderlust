@@ -51,6 +51,7 @@ function placesOf(current: CityPack, plan: Plan): Record<number, PlaceInfo> {
       openingHours: place.openingHours,
       description: describePlace(place),
       mustSee: place.mustSee,
+      photo: place.photo,
     };
   }
   return places;
@@ -67,6 +68,7 @@ function mustSeesOf(current: CityPack): MustSeeInfo[] {
       lng: place.lng,
       neighborhood: current.neighborhoods[place.neighborhood]?.name ?? '',
       description: describePlace(place),
+      photo: place.photo,
     }));
 }
 

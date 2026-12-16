@@ -189,9 +189,32 @@ def test_add_descriptions_patches_the_pack() -> None:
                         "id": "Q2",
                         "descriptions": {"en": {"value": "castle complex"}},
                         "sitelinks": {"enwiki": {"title": "Prague Castle"}},
+                        "claims": {
+                            "P18": [
+                                {
+                                    "rank": "deprecated",
+                                    "mainsnak": {"datavalue": {"value": "Old.jpg"}},
+                                },
+                                {
+                                    "rank": "normal",
+                                    "mainsnak": {"datavalue": {"value": "Hrad.jpg"}},
+                                },
+                            ]
+                        },
                     }
                 }
             }
+        if "commons" in url:
+            assert params["titles"] == "File:Hrad.jpg"
+            info = {
+                "thumburl": "https://upload.wikimedia.org/640px-Hrad.jpg",
+                "mime": "image/jpeg",
+                "extmetadata": {
+                    "Artist": {"value": "Ann"},
+                    "LicenseShortName": {"value": "CC BY 4.0"},
+                },
+            }
+            return {"query": {"pages": [{"title": "File:Hrad.jpg", "imageinfo": [info]}]}}
         return {"query": {"pages": [{"title": "Prague Castle", "extract": "A castle."}]}}
 
     stats = add_descriptions(pack, "prague", tags, get_json)
@@ -202,10 +225,17 @@ def test_add_descriptions_patches_the_pack() -> None:
             "name": "Prague Castle",
             "kind": "Castle",
             "about": {"text": "A castle.", "source": "wikipedia", "title": "Prague Castle"},
+            "photo": {
+                "url": "https://upload.wikimedia.org/640px-Hrad.jpg",
+                "file": "Hrad.jpg",
+                "credit": "Ann",
+                "license": "CC BY 4.0",
+            },
         },
         {"osmId": "node/3", "name": "Gone from the extract"},
     ]
     assert stats["wikipedia"] == 1
+    assert stats["photo"] == 1
     assert stats["no tags"] == 1
 
 

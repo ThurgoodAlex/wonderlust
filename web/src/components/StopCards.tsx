@@ -14,6 +14,7 @@ import { dayColor } from './dayColors';
 import { CheckIcon, CloseIcon, NoteIcon, PinIcon, PlayIcon } from './icons';
 import { LABEL } from './styles';
 import { TransferCard } from './TransferCard';
+import { Photo } from './Photo';
 import { freeTimeBefore } from '../plan/labels';
 
 interface Props {
@@ -282,6 +283,13 @@ function StopCard({
       style={{ '--wl-delay': `${delay}ms` } as CSSProperties}
       onClick={() => !on && onCurrent(key)}
     >
+      {info?.photo && (
+        <Photo
+          photo={info.photo}
+          alt={stop.name}
+          className="-mx-4 -mt-4 mb-3 h-28 rounded-t-[20px]"
+        />
+      )}
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"

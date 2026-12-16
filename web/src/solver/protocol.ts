@@ -1,6 +1,7 @@
 import type {
   Plan,
   PlaceDescription,
+  PlacePhoto,
   PlanRequest,
   RestOfDayAdjust,
   Station,
@@ -34,6 +35,7 @@ export interface MustSeeInfo {
   readonly lng: number;
   readonly neighborhood: string;
   readonly description: PlaceDescription;
+  readonly photo: PlacePhoto | null;
 }
 
 /** What the UI needs about a planned place that the plan itself doesn't carry. */
@@ -46,6 +48,8 @@ export interface PlaceInfo {
   readonly description?: PlaceDescription;
   /** On the city's must-see list. Missing on older saved trips. */
   readonly mustSee?: boolean;
+  /** A Commons photo with its credit. Missing on older saved trips, null when there is none. */
+  readonly photo?: PlacePhoto | null;
 }
 
 export interface Solved {

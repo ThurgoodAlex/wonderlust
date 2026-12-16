@@ -1,4 +1,4 @@
-"""``add-descriptions <city> <pack> --tags <opl>``: say what each place in a pack is.
+"""``add-descriptions <city> <pack> --tags <opl>``: say what each place in a pack is, with a photo.
 
 Each place gets a short ``kind`` from its OSM tags ("Beer garden", "Catholic church"), and,
 where OSM links it to one, an ``about`` text: the English Wikipedia summary, else an English
@@ -27,6 +27,7 @@ from typing import Any
 from .opl import read_tags
 from .overpass import USER_AGENT
 from .pack import MAX_COMPRESSED_BYTES, compressed_size, serialize
+from .photos import fetch_page_images, fetch_photos, file_title, osm_commons_file
 
 WIKIDATA_API = "https://www.wikidata.org/w/api.php"
 WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
@@ -45,6 +46,8 @@ GetJson = Callable[[str, dict[str, str]], Any]
 class WikidataItem:
     description: str | None
     enwiki: str | None
+    # The item's image (P18) as a Commons ``File:`` title.
+    image: str | None = None
 
 
 # --- kind ---------------------------------------------------------------------------------------
@@ -233,7 +236,7 @@ def fetch_wikidata(qids: Iterable[str], get_json: GetJson) -> dict[str, Wikidata
             {
                 "action": "wbgetentities",
                 "ids": "|".join(batch),
-                "props": "descriptions|sitelinks",
+                "props": "descriptions|sitelinks|claims",
                 "languages": "en",
                 "sitefilter": "enwiki",
             },
@@ -244,8 +247,19 @@ def fetch_wikidata(qids: Iterable[str], get_json: GetJson) -> dict[str, Wikidata
             description = entity.get("descriptions", {}).get("en", {}).get("value")
             enwiki = entity.get("sitelinks", {}).get("enwiki", {}).get("title")
             asked = entity.get("redirects", {}).get("from", key)
-            items[asked] = WikidataItem(description, enwiki)
+            items[asked] = WikidataItem(description, enwiki, _image(entity))
     return items
+
+
+def _image(entity: Mapping[str, Any]) -> str | None:
+    """The preferred, else first, non-deprecated P18 image."""
+    claims = [c for c in entity.get("claims", {}).get("P18", []) if c.get("rank") != "deprecated"]
+    claims.sort(key=lambda c: c.get("rank") != "preferred")
+    for claim in claims:
+        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value")
+        if isinstance(value, str) and value:
+            return file_title(value)
+    return None
 
 
 def fetch_extracts(titles: Iterable[str], get_json: GetJson) -> dict[str, str]:
@@ -311,18 +325,33 @@ def add_descriptions(
     tags_by_id: Mapping[str, Mapping[str, str]],
     get_json: GetJson,
 ) -> Counter[str]:
-    """Set ``kind`` and ``about`` on the pack's places in place. Returns counts by source."""
+    """Set ``kind``, ``about`` and ``photo`` on the pack's places. Returns counts by source."""
     tagged = [tags_by_id.get(place["osmId"]) for place in pack["places"]]
     qids = [t["wikidata"] for t in tagged if t and re.fullmatch(r"Q\d+", t.get("wikidata", ""))]
     items = fetch_wikidata(qids, get_json)
     titles = {title for t in tagged if t and (title := _enwiki_title(t, items))}
     extracts = fetch_extracts(titles, get_json)
+    files = [_photo_file(t, items) for t in tagged]
+    page_images = fetch_page_images(
+        {
+            title
+            for t, f in zip(tagged, files, strict=True)
+            if t and not f and (title := _enwiki_title(t, items))
+        },
+        get_json,
+    )
+    files = [
+        f or (page_images.get(_enwiki_title(t, items) or "") if t else None)
+        for t, f in zip(tagged, files, strict=True)
+    ]
+    photos = fetch_photos({f for f in files if f}, get_json)
 
     stats: Counter[str] = Counter()
     english = city_slug in ENGLISH_CITIES
-    for place, tags in zip(pack["places"], tagged, strict=True):
+    for place, tags, file in zip(pack["places"], tagged, files, strict=True):
         place.pop("kind", None)
         place.pop("about", None)
+        place.pop("photo", None)
         if tags is None:
             # OSM changed between the pack build and the extract; the app falls back to category.
             stats["no tags"] += 1
@@ -333,7 +362,17 @@ def add_descriptions(
         if about:
             place["about"] = about
         stats[about["source"] if about else "none"] += 1
+        if file and (photo := photos.get(file)):
+            place["photo"] = photo
+            stats["photo"] += 1
     return stats
+
+
+def _photo_file(tags: Mapping[str, str] | None, items: Mapping[str, WikidataItem]) -> str | None:
+    if tags is None:
+        return None
+    item = items.get(tags.get("wikidata", ""))
+    return (item.image if item else None) or osm_commons_file(tags)
 
 
 def print_ids(pack: Mapping[str, Any]) -> None:

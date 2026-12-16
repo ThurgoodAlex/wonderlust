@@ -61,6 +61,7 @@ export function fixturePlace(p: FixturePlace, index: number): Place {
     cuisine: [],
     kind: null,
     about: p.wikipedia ? { text: 'Fixture.', source: 'wikipedia', title: p.wikipedia } : null,
+    photo: null,
     walk: p.walk ?? [],
   };
 }

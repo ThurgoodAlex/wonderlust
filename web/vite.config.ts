@@ -64,6 +64,21 @@ export default defineConfig({
               cacheableResponse: { statuses: [200] },
             },
           },
+          {
+            // Place photos from Wikimedia Commons: kept once seen, so planned stops show them
+            // offline. Capped so photos never crowd out the city files.
+            urlPattern: /^https:\/\/(upload|thumb)\.wikimedia\.org\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'wonderlust-photos',
+              cacheableResponse: { statuses: [200] },
+              expiration: {
+                maxEntries: 300,
+                maxAgeSeconds: 60 * 60 * 24 * 180,
+                purgeOnQuotaError: true,
+              },
+            },
+          },
         ],
       },
     }),

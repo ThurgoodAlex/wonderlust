@@ -7,6 +7,7 @@ import {
   type OpeningInterval,
   type Place,
   type PlaceAbout,
+  type PlacePhoto,
   type PlaceSignals,
   type Station,
   type WalkLeg,
@@ -126,6 +127,7 @@ function parsePlace(
         : array(cuisine, `${path}.cuisine`).map((c, i) => string(c, `${path}.cuisine[${i}]`)),
     kind: p['kind'] == null ? null : nonEmptyString(p['kind'], `${path}.kind`),
     about: p['about'] == null ? null : parseAbout(p['about'], `${path}.about`),
+    photo: p['photo'] == null ? null : parsePhoto(p['photo'], `${path}.photo`),
     walk: parseWalk(p['walk'], `${path}.walk`, placeCount),
   };
 }
@@ -142,6 +144,23 @@ function parseAbout(input: unknown, path: string): PlaceAbout {
     text: nonEmptyString(a['text'], `${path}.text`),
     source: source as AboutSource,
     title: a['title'] == null ? null : nonEmptyString(a['title'], `${path}.title`),
+  };
+}
+
+/** Photos load from Wikimedia's own image hosts only, which the app caches for offline. */
+const PHOTO_URL = /^https:\/\/(upload|thumb)\.wikimedia\.org\//;
+
+function parsePhoto(input: unknown, path: string): PlacePhoto {
+  const p = object(input, path);
+  const url = nonEmptyString(p['url'], `${path}.url`);
+  if (!PHOTO_URL.test(url)) {
+    throw new PackFormatError(`${path}.url: not a Wikimedia image URL`);
+  }
+  return {
+    url,
+    file: nonEmptyString(p['file'], `${path}.file`),
+    credit: nonEmptyString(p['credit'], `${path}.credit`),
+    license: nonEmptyString(p['license'], `${path}.license`),
   };
 }
 
