@@ -275,6 +275,11 @@ function StopCard({
       </h3>
       <div className="mt-1 flex flex-wrap gap-1">
         {next === stop.place && <Tag tone="next">Next up</Tag>}
+        {info?.mustSee && (
+          <Tag tone="star">
+            {trip.mustSees.includes(stop.place) ? '★ Your must-see' : '★ Must-see'}
+          </Tag>
+        )}
         {stop.pinned && <Tag>Kept</Tag>}
         {changed.has(stop.place) && <Tag tone="fresh">New</Tag>}
         {visited && <Tag tone="done">Been here</Tag>}
@@ -364,6 +369,7 @@ const TAG_TONES = {
   next: 'bg-ink text-white',
   fresh: 'bg-fresh text-ink',
   done: 'bg-[#d9f2e3] text-[#00653d]',
+  star: 'bg-[#ffe27a] text-ink',
 } as const;
 
 function Tag({ tone = 'plain', children }: { tone?: keyof typeof TAG_TONES; children: string }) {

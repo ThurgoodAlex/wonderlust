@@ -717,6 +717,52 @@ Landmarks pinned across three days
 - 5:27pm středověký hradební můstek: historic, score 5.0, `node/4039234202`
 - 6pm U Pinkasů (dinner): restaurant, score 3.0, `node/366277840`
 
+## must-see-picks
+
+Five picked must-sees spread over three days
+
+**Day 1 (Mon)**, 71 min walking
+
+- 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
+- 10:44am Malostranská mostecká věž: viewpoint, score 4.3, `way/839278891`
+- 11:09am Valdštejnská zahrada: park, score 5.8, `relation/19469326`
+- 12:03pm Karlův most: attraction, score 4.5, `way/4053134`
+- 12:35pm Staroměstská mostecká věž: viewpoint, score 5.3, `way/839278890`
+- 12:56pm Karel IV.: memorial, score 2.5, `node/1239562332`
+- 1:19pm Staroměstská radnice: attraction, score 4.3, `way/255771323`
+- 1:57pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
+- 3:01pm svatý Martin ve zdi: church, score 3.3, `way/30530331`
+- 3:42pm Národní muzeum: museum, score 6.0, `relation/85291`
+- 6pm Demínka (dinner): restaurant, score 3.0, `node/359898911`
+
+**Day 2 (Tue)**, 67 min walking
+
+- 9:30am Starbucks (breakfast): cafe, score 1.0, `node/303443355`
+- 10:05am Národní pedagogické muzeum a knihovna J. A. Komenského: museum, score 4.0, `node/3261373101`
+- 11:44am Panna Maria Vítězná: church, score 3.3, `way/30027491`
+- 12:18pm Restaurant Nebozízek (lunch): restaurant, score 1.8, `node/13970697368`
+- 1:26pm Petřínská rozhledna: viewpoint, score 5.8, `way/7645353`
+- 1:54pm Strahovský klášter: attraction, score 4.8, `relation/6268801`
+- 2:25pm Strahovská obrazárna: museum, score 0.8, `node/3920219971`
+- 4:11pm Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 4.3, `way/1568419039`
+- 4:44pm Pražský hrad: castle, score 5.3, `way/1568419131`
+- 5:50pm svatý Mikuláš: attraction, score 3.0, `way/7645355`
+- 6:22pm U Malého Glena (dinner): restaurant, score 1.0, `node/355011258`
+
+**Day 3 (Wed)**, 87 min walking
+
+- 9:30am Cukrárna Alchymista (breakfast): cafe, score 1.0, `node/564625834`
+- noon Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 1:07pm Starý židovský hřbitov: attraction, score 4.8, `way/27376003`
+- 1:38pm Staronová synagoga: church, score 5.3, `way/27376006`
+- 2:07pm svatý Duch: church, score 2.5, `way/27376126`
+- 2:36pm Jan Hus: memorial, score 2.5, `node/8798184462`
+- 2:53pm palác Kinských: castle, score 3.5, `relation/127987`
+- 3:54pm Matka Boží před Týnem: attraction, score 4.5, `way/379512802`
+- 4:30pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 5:12pm Armádní muzeum Žižkov: museum, score 4.0, `way/10107260`
+- 7:07pm La Degustation Bohême Bourgeoise (dinner): restaurant, score 2.0, `node/3394024949`
+
 ## many-pins-one-day
 
 Six far-apart pins on one packed day

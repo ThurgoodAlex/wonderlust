@@ -21,6 +21,8 @@ export interface EvalCase {
   readonly offBeatenPath?: boolean;
   readonly budget?: Budget;
   readonly pins?: readonly CasePin[];
+  /** Must-sees the traveler picked, by OSM id; the planner chooses their days. */
+  readonly mustSees?: readonly string[];
   readonly exclude?: readonly string[];
 }
 
@@ -229,6 +231,16 @@ const PRAGUE_CASES: readonly EvalCase[] = [
       { osmId: OLD_TOWN_HALL, dayIndex: 1 },
       { osmId: NATIONAL_MUSEUM, dayIndex: 2 },
     ],
+  },
+  {
+    id: 'must-see-picks',
+    about: 'Five picked must-sees spread over three days',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: MON,
+    pace: 'normal',
+    interests: {},
+    mustSees: [PRAGUE_CASTLE, CHARLES_BRIDGE, OLD_TOWN_HALL, NATIONAL_MUSEUM, STRAHOV_GALLERY],
   },
   {
     id: 'many-pins-one-day',

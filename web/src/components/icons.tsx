@@ -20,6 +20,12 @@ function Icon({ children, className = 'h-4 w-4' }: { children: ReactNode; classN
 
 type IconProps = { className?: string };
 
+export const StarIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" />
+  </Icon>
+);
+
 export const CheckIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 12.5l5 5L20 6.5" />

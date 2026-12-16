@@ -9,6 +9,7 @@ import {
 } from '@wonderlust/engine';
 import { loadPack, PackMissingError } from './packs';
 import type {
+  MustSeeInfo,
   PackInfo,
   PlaceInfo,
   Places,
@@ -30,9 +31,22 @@ function placesOf(current: CityPack, plan: Plan): Record<number, PlaceInfo> {
       neighborhood: current.neighborhoods[place.neighborhood]?.name ?? '',
       openingHours: place.openingHours,
       description: describePlace(place),
+      mustSee: place.mustSee,
     };
   }
   return places;
+}
+
+function mustSeesOf(current: CityPack): MustSeeInfo[] {
+  return current.places
+    .map((place, i) => ({ place, i }))
+    .filter(({ place }) => place.mustSee)
+    .map(({ place, i }) => ({
+      place: i,
+      name: place.name,
+      neighborhood: current.neighborhoods[place.neighborhood]?.name ?? '',
+      description: describePlace(place),
+    }));
 }
 
 function center(current: CityPack): readonly [number, number] {
@@ -63,6 +77,7 @@ async function handle(message: WorkerRequest): Promise<PackInfo | Places | Solve
       osmTimestamp: pack.osmTimestamp,
       center: center(pack),
       demo: message.source === 'demo',
+      mustSees: mustSeesOf(pack),
     };
   }
   const current = pack;

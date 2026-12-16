@@ -8,6 +8,7 @@ import { BoardPanel } from './components/BoardPanel';
 import { FloatingPanel } from './components/FloatingPanel';
 import { RefreshIcon } from './components/icons';
 import { MapView } from './components/MapView';
+import { MustSeesPanel } from './components/MustSeesPanel';
 import { NewTrip } from './components/NewTrip';
 import { ShareLinks } from './components/ShareLinks';
 import { SharedTripView } from './components/SharedTripView';
@@ -24,6 +25,7 @@ import {
   isoDate,
   nextStop,
   setNote,
+  toggleMustSee,
   toggleVisited,
   tripDayIndex,
   tripTitle,
@@ -187,6 +189,12 @@ export function App() {
                 stay.
               </Notice>
             )}
+            {trip?.plan?.warnings.some((w) => w.kind === 'pickUnplaced') && (
+              <Notice>
+                One of your must-sees couldn&apos;t fit (closed on the trip&apos;s days, or too much
+                in one day). Try another pace or more days.
+              </Notice>
+            )}
             {trip?.plan?.warnings.some((w) => w.kind === 'pinUnplaced') && (
               <Notice>
                 A kept stop couldn&apos;t fit its day (closed that day, or the day is full). Let one
@@ -291,10 +299,23 @@ export function App() {
               onCancel={firstRun ? null : () => open('trips')}
               onDone={(fresh) => {
                 planner.createTrip(fresh);
-                open(null);
+                // Next: pick the must-sees the days should be built around.
+                open('mustSees');
               }}
             />
             {firstRun && <AccountSection account={account} />}
+          </FloatingPanel>
+        )}
+        {shown === 'mustSees' && trip && (
+          <FloatingPanel title="Must-sees" onClose={() => open(null)}>
+            <MustSeesPanel
+              trip={trip}
+              city={cityName(trip)}
+              mustSees={pack?.source === trip.source ? pack.mustSees : []}
+              busy={busy}
+              onToggle={(place) => planner.updateInputs((t) => toggleMustSee(t, place))}
+              onDone={() => open(null)}
+            />
           </FloatingPanel>
         )}
         {shown === 'adjust' && trip && (

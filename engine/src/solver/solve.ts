@@ -3,6 +3,7 @@ import { haversineMeters } from '../geo/haversine';
 import { createWalkMinutes } from '../pack/walking';
 import type { Pace, Preferences } from '../scoring/preferences';
 import { scorePlace, type PlaceScore, type ScoreFactor } from '../scoring/score';
+import { anchorPins } from './anchors';
 import { buildDay, repeatPenalties, type BuiltDay } from './buildDay';
 import { clusterPlaces } from './cluster';
 import {
@@ -44,6 +45,8 @@ export interface PlanRequest {
   readonly firstWeekday: Weekday;
   readonly preferences: Preferences;
   readonly pins?: readonly Pin[];
+  /** Places the traveler wants somewhere in the trip (picked must-sees); the planner picks the day. */
+  readonly mustInclude?: readonly number[];
   /** Places the user removed; never planned. */
   readonly exclude?: readonly number[];
   /** A different pace for some days, by 0-based day: "more time" on the trip. */
@@ -107,7 +110,9 @@ export interface DayPlan {
 
 export type PlanWarning =
   | { readonly kind: 'pinUnplaced'; readonly place: number; readonly dayIndex: number }
-  | { readonly kind: 'pinInvalid'; readonly place: number; readonly dayIndex: number };
+  | { readonly kind: 'pinInvalid'; readonly place: number; readonly dayIndex: number }
+  /** A picked must-see didn't fit the day it was given (closed, or too much that day). */
+  | { readonly kind: 'pickUnplaced'; readonly place: number; readonly dayIndex: number };
 
 export interface Plan {
   readonly packId: string;
@@ -146,6 +151,15 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
     } else if (!pinsByDay.some((d) => d.includes(pin.place))) {
       day.push(pin.place);
     }
+  }
+  const userPinned = new Set(pinsByDay.flat());
+  // Picked must-sees anchor the days; the areas and other stops then form around them.
+  const picks = (request.mustInclude ?? []).filter((p) => !userPinned.has(p) && !excluded.has(p));
+  const perDay = Math.ceil(PACES[request.preferences.pace].maxStops / 2);
+  const anchored = new Set<number>();
+  for (const pin of anchorPins(pack, picks, weekdays, perDay)) {
+    pinsByDay[pin.dayIndex]?.push(pin.place);
+    anchored.add(pin.place);
   }
   const pinned = new Set(pinsByDay.flat());
 
@@ -187,9 +201,10 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
 
   const days = built.map((day, d) => {
     for (const place of day.unplacedPins) {
-      warnings.push({ kind: 'pinUnplaced', place, dayIndex: d });
+      const kind = anchored.has(place) ? 'pickUnplaced' : 'pinUnplaced';
+      warnings.push({ kind, place, dayIndex: d });
     }
-    return toDayPlan(at(contexts, d), d, day, scores, pinned);
+    return toDayPlan(at(contexts, d), d, day, scores, userPinned);
   });
   return { packId: pack.id, days, warnings };
 }

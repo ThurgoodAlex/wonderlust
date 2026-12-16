@@ -124,13 +124,21 @@ export function useTripPlanner() {
         let current = base;
         let info = await ensurePack(current.source);
         if (!info) {
-          current = { ...current, source: 'demo', pins: [], exclude: [], plan: null, places: {} };
+          current = {
+            ...current,
+            source: 'demo',
+            pins: [],
+            exclude: [],
+            mustSees: [],
+            plan: null,
+            places: {},
+          };
           info = await ensurePack('demo');
         }
         if (!info || !solver.current) return;
         // Place indexes only mean something within one pack version.
         if (current.packId !== null && current.packId !== info.id) {
-          current = { ...current, pins: [], exclude: [], plan: null, places: {} };
+          current = { ...current, pins: [], exclude: [], mustSees: [], plan: null, places: {} };
         }
         const solved = await solver.current.call({ type: 'solve', request: planRequest(current) });
         apply(call, current, solved, base.packId === info.id ? base.plan : null, true);

@@ -3,12 +3,12 @@ import { dateRange, tasteSummary } from '../plan/labels';
 import { dateOfDay, tripTitle, type Trip } from '../plan/trip';
 import { cityName } from '../plan/labels';
 import type { OfflineState } from '../offline/offline';
-import { GlobeIcon, PlusIcon, ShareIcon, SlidersIcon, TripsIcon } from './icons';
+import { GlobeIcon, PlusIcon, ShareIcon, SlidersIcon, StarIcon, TripsIcon } from './icons';
 import { DayBadge } from './ui';
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 
-export type Panel = 'trips' | 'new' | 'adjust' | 'board' | null;
+export type Panel = 'trips' | 'new' | 'adjust' | 'mustSees' | 'board' | null;
 
 interface Props {
   readonly trip: Trip | null;
@@ -97,6 +97,13 @@ export function TopBar(props: Props) {
         </button>
         {trip && (
           <>
+            <IconButton
+              label="Must-sees"
+              on={panel === 'mustSees'}
+              onClick={() => toggle('mustSees')}
+            >
+              <StarIcon className="h-5 w-5" />
+            </IconButton>
             <IconButton label="Adjust" on={panel === 'adjust'} onClick={() => toggle('adjust')}>
               <SlidersIcon className="h-5 w-5" />
             </IconButton>

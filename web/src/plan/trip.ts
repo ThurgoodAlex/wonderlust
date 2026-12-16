@@ -27,6 +27,8 @@ export interface Trip {
   readonly pins: readonly Pin[];
   /** Places the user removed. */
   readonly exclude: readonly number[];
+  /** Must-sees the traveler picked; the planner builds days around them. */
+  readonly mustSees: readonly number[];
   /** The user's notes, by OSM id so they survive re-planning. */
   readonly notes: Readonly<Record<string, string>>;
   /** Stops the user marked as visited (PRD US-023), by OSM id, kept even if the plan changes. */
@@ -67,6 +69,7 @@ export function newTrip(source: PackSource, id: string, now: Date): Trip {
     preferences: DEFAULT_PREFERENCES,
     pins: [],
     exclude: [],
+    mustSees: [],
     notes: {},
     visited: {},
     dayPaces: {},
@@ -105,6 +108,7 @@ export function planRequest(trip: Trip): PlanRequest {
     firstWeekday: weekdayOf(trip.startDate),
     preferences: trip.preferences,
     pins: trip.pins,
+    mustInclude: trip.mustSees,
     exclude: trip.exclude,
     dayPaces: trip.dayPaces,
   };
@@ -128,6 +132,17 @@ export function removePlace(trip: Trip, place: number): Trip {
     ...trip,
     exclude: trip.exclude.includes(place) ? trip.exclude : [...trip.exclude, place],
     pins: trip.pins.filter((p) => p.place !== place),
+    mustSees: trip.mustSees.filter((p) => p !== place),
+  };
+}
+
+/** Pick a must-see to plan the trip around, or let it go. A removed place comes back. */
+export function toggleMustSee(trip: Trip, place: number): Trip {
+  const picked = trip.mustSees.includes(place);
+  return {
+    ...trip,
+    mustSees: picked ? trip.mustSees.filter((p) => p !== place) : [...trip.mustSees, place],
+    exclude: picked ? trip.exclude : trip.exclude.filter((p) => p !== place),
   };
 }
 
@@ -196,6 +211,7 @@ export function upgradeTrip(saved: Trip): Trip {
   return {
     ...saved,
     visited: saved.visited ?? {},
+    mustSees: saved.mustSees ?? [],
     dayPaces: saved.dayPaces ?? {},
     plannerVersion: saved.plannerVersion ?? null,
     forkedFrom: saved.forkedFrom ?? null,

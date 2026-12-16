@@ -12,6 +12,16 @@ export interface PackInfo {
   readonly osmTimestamp: string;
   readonly center: readonly [lng: number, lat: number];
   readonly demo: boolean;
+  /** The city's curated must-see sights, for picking the ones to plan days around. */
+  readonly mustSees: readonly MustSeeInfo[];
+}
+
+export interface MustSeeInfo {
+  /** Index into the pack's places. */
+  readonly place: number;
+  readonly name: string;
+  readonly neighborhood: string;
+  readonly description: PlaceDescription;
 }
 
 /** What the UI needs about a planned place that the plan itself doesn't carry. */
@@ -22,6 +32,8 @@ export interface PlaceInfo {
   readonly openingHours: string | null;
   /** What the place is. Missing on trips saved before packs had descriptions. */
   readonly description?: PlaceDescription;
+  /** On the city's must-see list. Missing on older saved trips. */
+  readonly mustSee?: boolean;
 }
 
 export interface Solved {

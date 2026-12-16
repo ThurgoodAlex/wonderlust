@@ -43,6 +43,7 @@ export function toRequest(pack: CityPack, c: EvalCase): PlanRequest {
       budget: c.budget ?? 'mid',
     },
     pins: (c.pins ?? []).map((p) => ({ place: find(p.osmId), dayIndex: p.dayIndex })),
+    mustInclude: (c.mustSees ?? []).map(find),
     exclude: (c.exclude ?? []).map(find),
   };
 }

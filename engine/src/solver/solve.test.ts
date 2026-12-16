@@ -202,6 +202,27 @@ describe('solvePlan', () => {
     }
   });
 
+  it('plans every picked must-see, close picks on one day, without marking them pinned', () => {
+    // Low scorers on purpose: only the pick brings them in.
+    const picks = [5, 17, 230, 451];
+    const req = request({ days: 3, mustInclude: picks, prefs: { pace: 'normal' } });
+    const plan = solvePlan(pack, req);
+    expect(checkPlan(pack, req, plan)).toEqual([]);
+    for (const place of picks) {
+      const stop = plan.days.flatMap((d) => d.stops).find((s) => s.place === place);
+      const warned = plan.warnings.some((w) => w.place === place);
+      expect(stop !== undefined || warned).toBe(true);
+      if (stop) expect(stop.pinned).toBe(false);
+    }
+  });
+
+  it('keeps the user pin when a must-see pick is also pinned', () => {
+    const req = request({ days: 3, pins: [{ place: 5, dayIndex: 2 }], mustInclude: [5] });
+    const plan = solvePlan(pack, req);
+    const stop = plan.days[2]?.stops.find((s) => s.place === 5);
+    expect(stop === undefined ? plan.warnings.length > 0 : stop.pinned).toBe(true);
+  });
+
   it('warns about a pin that cannot fit its day', () => {
     const tiny = fixturePack([
       { name: 'Tuesday Museum', category: 'museum', x: 0, y: 0, hours: [[1, h(10), h(18)]] },

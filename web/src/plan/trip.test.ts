@@ -10,6 +10,7 @@ import {
   newTrip,
   planRequest,
   removePlace,
+  toggleMustSee,
   setNote,
   togglePin,
   tripDayIndex,
@@ -66,9 +67,18 @@ describe('trip', () => {
       firstWeekday: 1,
       preferences: trip.preferences,
       pins: [{ place: 3, dayIndex: 1 }],
+      mustInclude: [],
       exclude: [7],
       dayPaces: {},
     });
+  });
+
+  it('picks must-sees for the solver, bringing back a removed one', () => {
+    const picked = toggleMustSee(removePlace(trip, 5), 5);
+    expect(picked).toMatchObject({ mustSees: [5], exclude: [] });
+    expect(planRequest(picked).mustInclude).toEqual([5]);
+    expect(toggleMustSee(picked, 5).mustSees).toEqual([]);
+    expect(removePlace(picked, 5)).toMatchObject({ mustSees: [], exclude: [5] });
   });
 
   it('toggles pins and unpins removed places', () => {
