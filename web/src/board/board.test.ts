@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan, PlannedStop } from '@wonderlust/engine';
-import { newTrip, toggleVisited, upgradeTrip, type Trip } from '../plan/trip';
+import { DEFAULT_TRANSFER, newTrip, toggleVisited, upgradeTrip, type Trip } from '../plan/trip';
 import type { PackSource } from '../solver/protocol';
 import { buildBoard, tripRoute } from './board';
 
@@ -114,6 +114,16 @@ describe('tripRoute', () => {
       ['Day 2 · Wed, Sep 15', ['Place 3']],
     ]);
     expect(route[0]?.stops[0]?.time).toBe('10am');
+  });
+
+  it('names the city each day is in, and both on a travel day, for the replay camera', () => {
+    const prague = trip('a', '2027-09-14');
+    const route: Trip = {
+      ...prague,
+      legs: [...prague.legs, { ...(prague.legs[0] as Trip['legs'][number]), source: 'vienna' }],
+      transfers: [DEFAULT_TRANSFER],
+    };
+    expect(tripRoute(route).map((d) => d.scene)).toEqual(['Prague', 'Prague → Vienna', 'Vienna']);
   });
 
   it('uses the plan when nothing is visited yet', () => {

@@ -346,3 +346,59 @@
   white-space: nowrap;
   box-shadow: 0 2px 0 var(--color-rail);
 }
+
+/* Trip overview (M7.6): the route's cities over the country, day stops set aside. */
+.wl-overview .wl-station,
+.wl-overview .wl-train {
+  visibility: hidden;
+}
+
+.wl-city {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.wl-city__dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 5px solid var(--color-ink);
+  background: var(--wl-city);
+  box-shadow: 0 0 0 3px white;
+  transition: transform 200ms var(--ease-spring);
+}
+
+.wl-city:hover .wl-city__dot {
+  transform: scale(1.2);
+}
+
+.wl-city__label {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow:
+    0 3px 0 rgb(0 0 0 / 0.2),
+    0 0 0 2px var(--color-ink);
+}
+
+.wl-city--below .wl-city__label {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
+.wl-city__detail {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-muted);
+}

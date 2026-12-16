@@ -6,12 +6,12 @@ import {
   Marker,
   type ExpressionSpecification,
   type GeoJSONSource,
-  type PaddingOptions,
 } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 import type { PlaceInfo } from '../solver/protocol';
 import type { PackSource } from '../solver/protocol';
 import { createBaseMap, showCity } from './baseMap';
+import { fitPadding, type Insets } from './fitPadding';
 import { dayColor } from './dayColors';
 
 export interface Selection {
@@ -38,7 +38,23 @@ interface Props {
   /** Room taken by what floats over the map, so routes fit in what's left. */
   readonly insets: Insets;
   readonly onSelect: (selection: Selection) => void;
+  /** The whole route at country zoom, instead of a day: its cities and the rides between. */
+  readonly overview?: readonly OverviewCity[] | null;
+  readonly onCity?: (legIndex: number) => void;
 }
+
+/** A city on the trip overview. */
+export interface OverviewCity {
+  readonly name: string;
+  /** e.g. `3 nights`. */
+  readonly detail: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly color: string;
+}
+
+/** Room for a city's name around its dot on the overview: half its width, and its height. */
+const CITY_LABEL_PX = { x: 60, y: 40 };
 
 /** How long the active day's line takes to draw itself. */
 const DRAW_MS = 900;
@@ -51,11 +67,15 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 export function MapView(props: Props) {
   const { city, plan, places, center, activeDay, dayOffset, station, current, walking, insets } =
     props;
-  const { onSelect } = props;
+  const { onSelect, overview = null } = props;
+  const onCityRef = useRef(props.onCity);
+  useEffect(() => {
+    onCityRef.current = props.onCity;
+  }, [props.onCity]);
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const markers = useRef<Marker[]>([]);
-  const data = useRef<LayerData>({ routes: EMPTY, active: EMPTY, activeDay });
+  const data = useRef<LayerData>({ routes: EMPTY, active: EMPTY, activeDay, overview: EMPTY });
   const onSelectRef = useRef(onSelect);
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -145,7 +165,7 @@ export function MapView(props: Props) {
   // The active day: bold line that draws itself, its stations pop in along it, map fits to it.
   useEffect(() => {
     const instance = map.current;
-    if (!instance) return;
+    if (!instance || overview) return;
     const route = data.current.routes.features.find((f) => f.properties?.['day'] === activeDay);
     data.current = {
       ...data.current,
@@ -177,13 +197,98 @@ export function MapView(props: Props) {
       element.style.zIndex = on ? '1' : '';
     }
     if (!bounds.isEmpty()) {
-      instance.fitBounds(bounds, { padding: pad(insets), maxZoom: 15.5, duration: 800 });
-      fitting.current = true;
+      const { width, height } = instance.getContainer().getBoundingClientRect();
+      const padding = fitPadding(insets, width, height);
+      // Null when even the clamped padding leaves no room: then at least go to the day.
+      const camera = instance.cameraForBounds(bounds, { padding, maxZoom: 15.5 });
+      if (camera) {
+        instance.easeTo({ ...camera, duration: 800 });
+        fitting.current = true;
+      } else {
+        instance.jumpTo({ center: bounds.getCenter() });
+      }
     }
     return drawLine(instance, dayColor(activeDay + dayOffset));
     // Insets only matter for the next fit; changing them alone shouldn't refit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDay, plan, places, station, dayOffset]);
+  }, [activeDay, plan, places, station, dayOffset, overview]);
+
+  // The trip overview: day stations and lines step aside for the cities and dashed rides.
+  const cityMarkers = useRef<Marker[]>([]);
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) return;
+    for (const marker of cityMarkers.current) marker.remove();
+    cityMarkers.current = [];
+    const on = overview !== null && overview.length > 0;
+    for (const layer of ['routes', 'active']) {
+      if (instance.getLayer(layer)) {
+        instance.setLayoutProperty(layer, 'visibility', on ? 'none' : 'visible');
+      }
+    }
+    const markerBox = container.current;
+    markerBox?.classList.toggle('wl-overview', on);
+    data.current = {
+      ...data.current,
+      overview: on
+        ? {
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: overview.map((c) => [c.lng, c.lat]) },
+              },
+            ],
+          }
+        : EMPTY,
+    };
+    instance.getSource<GeoJSONSource>('overview')?.setData(data.current.overview);
+    if (!on) return;
+    const bounds = new LngLatBounds();
+    overview.forEach((c, i) => {
+      const element = document.createElement('div');
+      const button = document.createElement('button');
+      button.type = 'button';
+      // Names alternate above and below their dots, so cities close together don't collide.
+      button.className = i % 2 === 0 ? 'wl-city' : 'wl-city wl-city--below';
+      button.title = `Go to ${c.name}`;
+      button.setAttribute('aria-label', `Go to ${c.name}, ${c.detail}`);
+      button.innerHTML =
+        '<span class="wl-city__dot" aria-hidden="true"></span><span class="wl-city__label"><span class="wl-city__name"></span> <span class="wl-city__detail"></span></span>';
+      button.style.setProperty('--wl-city', c.color);
+      const name = button.querySelector('.wl-city__name');
+      const detail = button.querySelector('.wl-city__detail');
+      if (name) name.textContent = c.name;
+      if (detail) detail.textContent = c.detail;
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        onCityRef.current?.(i);
+      });
+      element.append(button);
+      // The dot sits on the city; its name hangs above or below it.
+      const marker = new Marker({ element });
+      cityMarkers.current.push(marker.setLngLat([c.lng, c.lat]).addTo(instance));
+      bounds.extend([c.lng, c.lat]);
+    });
+    const { width, height } = instance.getContainer().getBoundingClientRect();
+    // No stop cards under the overview; room around the dots for the city names.
+    const padding = fitPadding(
+      {
+        top: insets.top + CITY_LABEL_PX.y,
+        bottom: CITY_LABEL_PX.y,
+        left: insets.left + CITY_LABEL_PX.x,
+        right: insets.right + CITY_LABEL_PX.x,
+      },
+      width,
+      height,
+    );
+    const camera = instance.cameraForBounds(bounds, { padding, maxZoom: 9 });
+    if (camera) instance.easeTo({ ...camera, duration: 900 });
+    else instance.jumpTo({ center: bounds.getCenter(), zoom: 6 });
+    // Insets only matter for the next fit; changing them alone shouldn't refit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overview]);
 
   // The current stop: bigger, inked, bouncing, and brought into view above the cards.
   const lastCurrent = useRef<Marker | null>(null);
@@ -205,7 +310,13 @@ export function MapView(props: Props) {
     lastCurrent.current = target;
     if (!target) return;
     if (fitting.current) fitting.current = false;
-    else instance.easeTo({ center: target.getLngLat(), padding: pad(insets), duration: 700 });
+    else {
+      // An offset, not padding: map padding would stay set and add to the next fit's.
+      const { width, height } = instance.getContainer().getBoundingClientRect();
+      const p = fitPadding(insets, width, height);
+      const offset: [number, number] = [(p.left - p.right) / 2, (p.top - p.bottom) / 2];
+      instance.easeTo({ center: target.getLngLat(), offset, duration: 700 });
+    }
     if (walking && from && from !== target) return walk(instance, walker, from, target);
     walker.current?.remove();
     walker.current = null;
@@ -219,23 +330,6 @@ export function MapView(props: Props) {
   }, [walking]);
 
   return <div ref={container} className="h-full w-full" aria-label="Map of the plan" />;
-}
-
-/** Padding for fits: what floats over the map plus a margin. */
-export interface Insets {
-  readonly top: number;
-  readonly bottom: number;
-  readonly left: number;
-  readonly right: number;
-}
-
-function pad(insets: Insets): PaddingOptions {
-  return {
-    top: insets.top + 40,
-    bottom: insets.bottom + 40,
-    left: insets.left + 40,
-    right: insets.right + 40,
-  };
 }
 
 /** How long the walker takes between two stops. */
@@ -311,10 +405,22 @@ interface LayerData {
   readonly routes: FeatureCollection;
   readonly active: FeatureCollection;
   readonly activeDay: number;
+  readonly overview: FeatureCollection;
 }
 
 function addRouteLayers(instance: MapLibreMap, data: LayerData) {
   if (instance.getSource('routes')) return;
+  // After a style change, the day's lines stay hidden while the overview is up.
+  const visibility = data.overview.features.length > 0 ? 'none' : 'visible';
+  // The rides between cities on the trip overview: dashed, like the route line in the top bar.
+  instance.addSource('overview', { type: 'geojson', data: data.overview });
+  instance.addLayer({
+    id: 'overview',
+    type: 'line',
+    source: 'overview',
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#1c1d1f', 'line-width': 4, 'line-dasharray': [0.1, 2] },
+  });
   instance.addSource('routes', { type: 'geojson', data: data.routes });
   // Line metrics let the active line be drawn progressively with a gradient.
   instance.addSource('active', { type: 'geojson', data: data.active, lineMetrics: true });
@@ -323,14 +429,14 @@ function addRouteLayers(instance: MapLibreMap, data: LayerData) {
     type: 'line',
     source: 'routes',
     filter: ['!=', ['get', 'day'], data.activeDay],
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    layout: { 'line-join': 'round', 'line-cap': 'round', visibility },
     paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-opacity': 0.25 },
   });
   instance.addLayer({
     id: 'active',
     type: 'line',
     source: 'active',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    layout: { 'line-join': 'round', 'line-cap': 'round', visibility },
     paint: { 'line-width': 7, 'line-gradient': lineProgress(dayColor(data.activeDay), 1) },
   });
 }

@@ -7,7 +7,8 @@ import { AccountSection } from './components/AccountSection';
 import { BoardPanel } from './components/BoardPanel';
 import { FloatingPanel } from './components/FloatingPanel';
 import { RefreshIcon } from './components/icons';
-import { MapView } from './components/MapView';
+import { dayColor } from './components/dayColors';
+import { MapView, type OverviewCity } from './components/MapView';
 import { MustSeesPanel } from './components/MustSeesPanel';
 import { NewTrip, type Preview } from './components/NewTrip';
 import { ShareLinks } from './components/ShareLinks';
@@ -18,9 +19,9 @@ import { BUTTON, LABEL } from './components/styles';
 import { TopBar, type Panel } from './components/TopBar';
 import { TripCardDialog } from './components/TripCardDialog';
 import { TripsView } from './components/TripsView';
-import { useOfflineCity } from './offline/useOfflineCity';
+import { useOfflineTrip } from './offline/useOfflineTrip';
 import { dayView, itemLeg, transferKey } from './plan/dayView';
-import { routeName } from './plan/labels';
+import { cityName, nightsLabel, routeName } from './plan/labels';
 import { travelDay } from './plan/route';
 import {
   calendarIndex,
@@ -57,6 +58,8 @@ export function App() {
   const [trayHeight, setTrayHeight] = useState(320);
   // Where the top bar ends; it grows with a multi-city trip's route and days rows.
   const [topBarBottom, setTopBarBottom] = useState(124);
+  /** The whole route on the map, instead of a day (multi-city trips). */
+  const [overview, setOverview] = useState(false);
   /** New trip's sample day in front, shown on the map while picking. */
   const [preview, setPreview] = useState<Preview | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -102,7 +105,29 @@ export function App() {
   const leg = trip?.legs[activeLeg] ?? null;
   const part = view?.day.parts.find((p) => p.leg === activeLeg) ?? firstPart;
   const pack = leg ? (packs[leg.source] ?? null) : null;
-  const offline = useOfflineCity(leg?.source ?? null);
+  const overviewCities = useMemo(
+    () =>
+      trip && trip.legs.length > 1
+        ? trip.legs.flatMap((l, i): OverviewCity[] => {
+            const info = packs[l.source];
+            if (!info) return [];
+            const [lng, lat] = info.center;
+            return [
+              {
+                name: cityName(l.source),
+                detail: nightsLabel(l.days),
+                lat,
+                lng,
+                color: dayColor(legStart(trip, i)),
+              },
+            ];
+          })
+        : null,
+    [trip, packs],
+  );
+  const overviewOn = overview && overviewCities !== null;
+  const sources = useMemo(() => trip?.legs.map((l) => l.source) ?? [], [trip?.legs]);
+  const offline = useOfflineTrip(sources);
   // A travel day's station in the city on screen, for the map.
   const travel =
     trip && view?.day.transfer != null ? travelDay(trip, view.day.transfer, packs) : null;
@@ -130,6 +155,7 @@ export function App() {
   }, [playing, items, current]);
 
   const goToDay = (d: number) => {
+    setOverview(false);
     setActiveDay(d);
     setChosen(null);
     setPlaying(false);
@@ -174,7 +200,10 @@ export function App() {
           <BoardMap trips={board.trips} replay={replay.state} />
         ) : (
           <MapView
-            city={previewing ? preview.source : (leg?.source ?? null)}
+            // The overview spans countries, past any one city's own tiles.
+            city={previewing ? preview.source : overviewOn ? null : (leg?.source ?? null)}
+            overview={overviewOn && !previewing ? overviewCities : null}
+            onCity={cityFirstDay}
             plan={previewing ? preview.solved.plan : (leg?.plan ?? null)}
             places={previewing ? preview.solved.places : (leg?.places ?? {})}
             center={(previewing ? packs[preview.source] : pack)?.center ?? null}
@@ -213,6 +242,8 @@ export function App() {
             setChosen(transferKey(i));
           }}
           onPanel={(p) => (firstRun ? undefined : open(p))}
+          overview={overviewOn}
+          onOverview={() => setOverview((on) => !on)}
           onBottom={setTopBarBottom}
           onShare={() => setCardOpen(true)}
         />
@@ -259,7 +290,7 @@ export function App() {
           </Notices>
         )}
 
-        {!boardMode && !previewing && trip && !(panelOpen && !wide) && (
+        {!boardMode && !previewing && !overviewOn && trip && !(panelOpen && !wide) && (
           <StopCards
             left={insets.left}
             onHeight={setTrayHeight}

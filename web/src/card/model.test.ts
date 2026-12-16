@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan, PlannedStop } from '@wonderlust/engine';
-import { newTrip, withLeg, type Trip } from '../plan/trip';
+import { addLeg, newTrip, withLeg, withLegDays, withTransfer, type Trip } from '../plan/trip';
 import { buildCardModel, dateRange } from './model';
 
 const context = { city: 'Prague', attribution: '© OpenStreetMap contributors', demo: false };
@@ -124,6 +124,30 @@ describe('buildCardModel', () => {
       ['Tuesday, Sep 14', 'Staré Město', 212],
       ['Wednesday, Sep 15', 'Letná', 90],
     ]);
+  });
+});
+
+describe('buildCardModel for a route of cities', () => {
+  // Prague for 2 days, then Vienna for 2: 3 calendar days, the middle one a travel day.
+  const two = withLegDays(addLeg(withLegDays(tripWith(plan), 0, 2), 'vienna'), 1, 2);
+  const route: Trip = {
+    ...two,
+    legs: two.legs.map((leg) => ({ ...leg, plan, places: tripWith(plan).legs[0]?.places ?? {} })),
+  };
+
+  it('names the route and puts the ride on its travel day', () => {
+    const model = buildCardModel(withTransfer(route, 0, { depart: 660, arrive: 915 }), context);
+    expect(model?.route).toBe('Prague → Vienna');
+    expect(model?.days.map((d) => d.ride)).toEqual([null, 'Train to Vienna, 11am–3:15pm', null]);
+  });
+
+  it('says only where the ride goes when its times are not typed yet', () => {
+    const model = buildCardModel(withTransfer(route, 0, { mode: 'bus' }), context);
+    expect(model?.days[1]?.ride).toBe('Bus to Vienna');
+  });
+
+  it('has no route line for one city', () => {
+    expect(buildCardModel(tripWith(plan), context)?.route).toBe('');
   });
 });
 

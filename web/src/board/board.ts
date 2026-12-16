@@ -1,6 +1,6 @@
 import { formatTime, haversineMeters } from '@wonderlust/engine';
 import { dayColor } from '../components/dayColors';
-import { routeName } from '../plan/labels';
+import { cityName, routeName } from '../plan/labels';
 import {
   calendarDays,
   dateOfDay,
@@ -43,6 +43,11 @@ export interface RouteStop {
 export interface RouteDay {
   /** e.g. `Day 2 · Tue, Sep 15`. */
   readonly label: string;
+  /**
+   * Where the replay camera looks: the day's city (`Vienna`), or both on a travel day
+   * (`Vienna → Salzburg`), so a replay moves city by city and pulls back for each ride.
+   */
+  readonly scene: string;
   readonly color: string;
   readonly stops: readonly RouteStop[];
 }
@@ -146,6 +151,7 @@ export function tripRoute(trip: Trip): RouteDay[] {
       const dayIndex = daysBetween(trip.startDate, date);
       return {
         label: `Day ${dayIndex + 1} · ${SHORT_DATE.format(dateOfDay(date, 0))}`,
+        scene: sceneOf(trip, dayIndex),
         color: dayColor(dayIndex),
         stops: stops.map((v) => ({
           name: v.name,
@@ -158,6 +164,7 @@ export function tripRoute(trip: Trip): RouteDay[] {
   }
   return calendarDays(trip).map((day) => ({
     label: `Day ${day.index + 1} · ${SHORT_DATE.format(dateOfDay(trip.startDate, day.index))}`,
+    scene: sceneOf(trip, day.index),
     color: dayColor(day.index),
     // A travel day's stops in both cities, in time order: the morning comes first.
     stops: day.parts.flatMap(({ leg, dayIndex }) => {
@@ -170,6 +177,12 @@ export function tripRoute(trip: Trip): RouteDay[] {
       });
     }),
   }));
+}
+
+/** The cities of a calendar day, joined: one, or two on a travel day. */
+function sceneOf(trip: Trip, dayIndex: number): string {
+  const day = calendarDays(trip)[dayIndex];
+  return (day?.parts ?? []).map((p) => cityName(trip.legs[p.leg]?.source ?? 'demo')).join(' → ');
 }
 
 function walkedMeters(trip: Trip): number {

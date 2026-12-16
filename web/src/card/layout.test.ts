@@ -39,6 +39,7 @@ function day(dayIndex: number, stops: number): CardDay {
     date: 'Tuesday, Sep 14',
     color: '#00a161',
     area: 'Staré Město',
+    ride: null,
     walkMinutes: 54,
     busyMinutes: 400,
     stops: Array.from({ length: stops }, (_, i) => cardStop(i + 1)),
@@ -49,6 +50,7 @@ function model(days: CardDay[], extra: Partial<CardModel> = {}): CardModel {
   return {
     title: 'Prague, 3 days',
     city: 'Prague',
+    route: '',
     dates: 'Sep 14 – 16, 2027',
     days,
     totalStops: days.reduce((n, d) => n + d.stops.length, 0),
@@ -138,6 +140,19 @@ describe('layoutCard', () => {
     expect(text).toContain('Stop 1 · Stop 2 · Stop 3');
     expect(text).not.toContain('Lokál');
     expectInside(card.ops);
+  });
+
+  it('names the route on the cover and the ride on a travel day', () => {
+    const travel = { ...day(1, 2), ride: 'Train to Vienna, 11am–3:15pm' };
+    const trip = model([day(0, 3), travel], {
+      title: 'Prague to Vienna, 3 days',
+      route: 'Prague → Vienna',
+    });
+    const cover = allText(layoutCard(trip, { kind: 'cover' }, measure).ops);
+    expect(cover).toContain('Prague → Vienna');
+    expect(cover).toContain('Train to Vienna, 11am–3:15pm · Stop 1');
+    const page = allText(layoutCard(trip, { kind: 'day', dayIndex: 1 }, measure).ops);
+    expect(page).toContain('Train to Vienna, 11am–3:15pm');
   });
 
   it('fits a seven-day cover and a very long title', () => {

@@ -5,6 +5,7 @@ import { buildReplay, replayAt } from './replay';
 function day(color: string, ...lats: number[]): RouteDay {
   return {
     label: color,
+    scene: 'Prague',
     color,
     stops: lats.map((lat, i) => ({ name: `${color}${i + 1}`, lat, lng: 14, time: '10am' })),
   };

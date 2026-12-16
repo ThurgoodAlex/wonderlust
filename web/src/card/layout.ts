@@ -113,7 +113,12 @@ export function layoutCover(model: CardModel, measure: Measure): Card {
     y += titleFont.size * 1.02;
   }
   y += 16;
-  ops.push(text(model.dates, MARGIN, y, { size: 34, weight: 600 }, PLATE_TEXT));
+  // A route of cities goes with the dates: `Sep 6 – 17, 2027 · Prague → Vienna → Munich`.
+  const datesFont: Font = { size: 34, weight: 600 };
+  const dates = model.route ? `${model.dates} · ${model.route}` : model.dates;
+  ops.push(
+    text(truncate(dates, datesFont, RIGHT - MARGIN, measure), MARGIN, y, datesFont, PLATE_TEXT),
+  );
   y = Math.max(y + 34, BAND_HEIGHT) + 36;
   const stats = [
     plural(model.days.length, 'day'),
@@ -145,7 +150,7 @@ export function layoutCover(model: CardModel, measure: Measure): Card {
     );
     const highlights = day.stops.filter((s) => !s.meal).map((s) => s.name);
     const highFont: Font = { size: rowHeight > 64 ? 23 : 20 };
-    const line = highlights.length ? highlights.join(' · ') : 'A free day';
+    const line = [day.ride, ...highlights].filter(Boolean).join(' · ') || 'A free day';
     ops.push(
       text(
         truncate(line, highFont, RIGHT - MARGIN - 56, measure),
@@ -178,11 +183,13 @@ export function layoutDay(model: CardModel, day: CardDay, measure: Measure): Car
   ops.push(
     text(truncate(day.date, dateFont, headerWidth, measure), MARGIN, MARGIN + 182, dateFont, SHEET),
   );
-  if (day.area) {
-    const areaFont: Font = { size: 26 };
+  // A travel day says its ride where other days say their area.
+  const under = day.ride ?? (day.area ? `around ${day.area}` : '');
+  if (under) {
+    const areaFont: Font = { size: 26, ...(day.ride ? { weight: 800 } : {}) };
     ops.push(
       text(
-        truncate(`around ${day.area}`, areaFont, headerWidth, measure),
+        truncate(under, areaFont, headerWidth, measure),
         MARGIN,
         MARGIN + 224,
         areaFont,

@@ -17,7 +17,7 @@ import {
   type CalendarDay,
   type Trip,
 } from '../plan/trip';
-import type { OfflineState } from '../offline/offline';
+import { offlineLabel, type OfflineState } from '../offline/offline';
 import { GlobeIcon, MoreIcon, PlusIcon, ShareIcon, SlidersIcon, StarIcon } from './icons';
 import { dayColor } from './dayColors';
 import { DayBadge } from './ui';
@@ -43,6 +43,9 @@ interface Props {
   readonly onCity: (leg: number) => void;
   /** Open the ride between two cities, on its travel day. */
   readonly onTransfer: (index: number) => void;
+  /** The whole route on the map at country zoom. */
+  readonly overview: boolean;
+  readonly onOverview: () => void;
   readonly onPanel: (panel: Panel) => void;
   readonly onShare: () => void;
   /** Where the bar ends, from the top of the screen: it grows with the route and days rows. */
@@ -204,8 +207,19 @@ export function TopBar(props: Props) {
           aria-label="Cities"
           className="relative mt-2.5 flex items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
+          <button
+            type="button"
+            aria-pressed={props.overview}
+            title="See the whole route on the map"
+            className={`mr-1.5 flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+              props.overview ? 'bg-ink text-white' : 'bg-steel text-ink hover:bg-rail'
+            }`}
+            onClick={() => choose(props.onOverview)}
+          >
+            Route
+          </button>
           {trip.legs.map((leg, i) => {
-            const on = i === activeLeg;
+            const on = i === activeLeg && !props.overview;
             const ride = i > 0 ? travelDay(trip, i - 1, props.packs) : null;
             return (
               <Fragment key={i}>
@@ -271,7 +285,9 @@ export function TopBar(props: Props) {
               trip={trip}
               day={d}
               activeLeg={activeLeg}
-              on={d.index === activeDay && (panel === null || panel === 'adjust')}
+              on={
+                !props.overview && d.index === activeDay && (panel === null || panel === 'adjust')
+              }
               today={today === d.index}
               onClick={() => choose(() => props.onDay(d.index))}
             />
@@ -332,15 +348,7 @@ function DayButton(props: {
   );
 }
 
-const OFFLINE_LABEL = {
-  saving: 'Saving for offline…',
-  saved: 'Works offline',
-  savedNoMap: 'Plans offline, map needs signal',
-  failed: "Couldn't save for offline",
-} as const;
-
 function OfflineNote({ state }: { state: OfflineState }) {
-  const key = state.kind === 'saved' && !state.map ? 'savedNoMap' : state.kind;
   return (
     <span role="status" className={state.kind === 'failed' ? 'text-alert' : undefined}>
       {' · '}
@@ -349,7 +357,7 @@ function OfflineNote({ state }: { state: OfflineState }) {
           ✓{' '}
         </span>
       )}
-      {OFFLINE_LABEL[key]}
+      {offlineLabel(state)}
     </span>
   );
 }

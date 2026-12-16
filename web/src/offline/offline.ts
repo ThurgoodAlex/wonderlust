@@ -5,11 +5,52 @@
  */
 export const OFFLINE_CACHE = 'wonderlust-city-files';
 
-/** How much of a city works offline: `map` false means its street map needs a signal. */
+/**
+ * How much of a trip works offline: `map` false means some city's street map needs a signal.
+ * `bytes` is what the trip's cities take on the device, when the browser can tell.
+ */
 export type OfflineState =
-  | { readonly kind: 'saving' }
-  | { readonly kind: 'saved'; readonly map: boolean }
+  | { readonly kind: 'saving'; readonly done: number; readonly total: number }
+  | {
+      readonly kind: 'saved';
+      readonly map: boolean;
+      readonly cities: number;
+      readonly bytes: number | null;
+    }
   | { readonly kind: 'failed' };
+
+/** The words for the trip's offline state, e.g. `All 4 cities work offline (78 MB)`. */
+export function offlineLabel(state: OfflineState): string {
+  if (state.kind === 'failed') return "Couldn't save for offline";
+  if (state.kind === 'saving') {
+    return state.total > 1
+      ? `Saving city ${Math.min(state.done + 1, state.total)} of ${state.total} for offline…`
+      : 'Saving for offline…';
+  }
+  const size = state.bytes === null ? '' : ` (${megabytes(state.bytes)})`;
+  if (!state.map) return `Plans offline, map needs signal${size}`;
+  return state.cities > 1
+    ? `All ${state.cities} cities work offline${size}`
+    : `Works offline${size}`;
+}
+
+/** `78 MB`, or `0.6 MB` under one. */
+export function megabytes(bytes: number): string {
+  const mb = bytes / 1_000_000;
+  return `${mb < 1 ? mb.toFixed(1) : Math.round(mb)} MB`;
+}
+
+/** What some saved files take in the offline cache; null when one isn't there. */
+export async function cachedBytes(urls: readonly string[]): Promise<number | null> {
+  const cache = await caches.open(OFFLINE_CACHE);
+  let total = 0;
+  for (const url of urls) {
+    const response = await cache.match(url);
+    if (!response) return null;
+    total += (await response.blob()).size;
+  }
+  return total;
+}
 
 const PMTILES_MAGIC = 'PMTiles';
 

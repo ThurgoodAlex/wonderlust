@@ -1,4 +1,5 @@
 import { CATEGORY_LABELS, formatTime, MEAL_LABELS } from '@wonderlust/engine';
+import { cityName, routeName } from '../plan/labels';
 import { calendarDays, dateOfDay, isPlanned, tripTitle, type Trip } from '../plan/trip';
 import { dayColor } from '../components/dayColors';
 
@@ -6,6 +7,8 @@ import { dayColor } from '../components/dayColors';
 export interface CardModel {
   readonly title: string;
   readonly city: string;
+  /** The cities in order, e.g. `Prague → Vienna`; empty for a one-city trip. */
+  readonly route: string;
   /** e.g. `Sep 14 – 16, 2027`. */
   readonly dates: string;
   readonly days: readonly CardDay[];
@@ -24,6 +27,8 @@ export interface CardDay {
   readonly color: string;
   /** The neighbourhood most of the day's stops are in, if any. */
   readonly area: string;
+  /** On a travel day, the ride, e.g. `Train to Vienna, 11am–3:15pm`; else null. */
+  readonly ride: string | null;
   readonly walkMinutes: number;
   readonly busyMinutes: number;
   readonly stops: readonly CardStop[];
@@ -98,6 +103,7 @@ export function buildCardModel(trip: Trip, context: CardContext): CardModel | nu
         date: DAY_DATE.format(dateOfDay(trip.startDate, day.index)),
         color: dayColor(day.index),
         area: mostCommon(planned.map(({ info }) => info?.neighborhood ?? '')),
+        ride: day.transfer === null ? null : rideText(trip, day.transfer),
         walkMinutes: Math.round(walk),
         busyMinutes: Math.round(walk + visit),
         stops,
@@ -107,6 +113,7 @@ export function buildCardModel(trip: Trip, context: CardContext): CardModel | nu
   return {
     title: tripTitle(trip, context.city),
     city: context.city,
+    route: trip.legs.length > 1 ? routeName(trip) : '',
     dates: dateRange(trip.startDate, days.length),
     days,
     totalStops: days.reduce((n, d) => n + d.stops.length, 0),
@@ -116,6 +123,20 @@ export function buildCardModel(trip: Trip, context: CardContext): CardModel | nu
       : context.attribution,
     demo: context.demo,
   };
+}
+
+const MODE_WORD = { train: 'Train', bus: 'Bus', flight: 'Flight', ferry: 'Ferry', car: 'Car' };
+
+/** The ride of a travel day as the traveler typed it; no times when they haven't yet. */
+function rideText(trip: Trip, index: number): string | null {
+  const transfer = trip.transfers[index];
+  const to = trip.legs[index + 1];
+  if (!transfer || !to) return null;
+  const where = `${MODE_WORD[transfer.mode]} to ${cityName(to.source)}`;
+  const { depart, arrive } = transfer;
+  return depart !== null && arrive !== null
+    ? `${where}, ${formatTime(depart)}–${formatTime(arrive)}`
+    : where;
 }
 
 function usesWikipedia(trip: Trip): boolean {

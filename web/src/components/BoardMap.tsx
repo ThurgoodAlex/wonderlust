@@ -78,6 +78,19 @@ export function BoardMap({ trips, replay }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayTrip]);
 
+  // City by city: the camera follows the city being drawn, and pulls back for each ride.
+  const replayDays = replayTrip?.route.filter((d) => d.stops.length > 0) ?? [];
+  const scene = replayDays[replay?.frame.dayIndex ?? 0]?.scene ?? null;
+  useEffect(() => {
+    if (!replayTrip || scene === null || !replayTrip.sources.some((_, i) => i > 0)) return;
+    const days = replayTrip.route.filter((d) => d.scene === scene);
+    fit(
+      map.current,
+      days.flatMap((d) => d.stops),
+    );
+    // Refit only when the scene changes, not on every frame.
+  }, [replayTrip, scene]);
+
   useEffect(() => {
     data.current = { ...data.current, replay: replayData(replay) };
     map.current?.getSource<GeoJSONSource>('replay')?.setData(data.current.replay);
