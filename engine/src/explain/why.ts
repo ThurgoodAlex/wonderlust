@@ -1,9 +1,16 @@
 import type { Category, Weekday } from '../pack/types';
+import type { Meal } from '../solver/rules';
 import type { PlannedStop, StopFactor } from '../solver/solve';
 
 /** Factors at least this big make the why; smaller ones only when nothing else does. */
 const NOTABLE_POINTS = 0.5;
 const MAX_REASONS = 3;
+
+export const MEAL_LABELS: Readonly<Record<Meal, string>> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+};
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -56,7 +63,7 @@ export function explainStop(
 
   const prefix =
     (stop.pinned ? 'Pinned by you. ' : '') +
-    (stop.role === 'lunch' ? 'Lunch. ' : stop.role === 'dinner' ? 'Dinner. ' : '');
+    (stop.role === 'visit' ? '' : `${MEAL_LABELS[stop.role]}. `);
   return `${prefix}${parts.join('; ')}.`;
 }
 

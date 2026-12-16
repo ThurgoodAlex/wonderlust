@@ -39,8 +39,8 @@ const OLD_TOWN_HALL = 'way/255771323';
 const NATIONAL_MUSEUM = 'relation/85291';
 const STRAHOV_GALLERY = 'node/3920219971';
 const RIEGER_GARDENS = 'relation/7455148';
-/** Its pack hours are `[]` (always closed), so a pin on it must come back as a warning. */
-const VYSEHRAD_CASEMATES = 'node/292756808';
+/** Tagged `opening_hours=closed`, so a pin on it must come back as a warning. */
+const CLOSED_CHURCH = 'way/51506334';
 
 /**
  * The fixed test set (PRD §6): the full set on Prague, plus `cityCases` on every other pack.
@@ -248,14 +248,15 @@ const PRAGUE_CASES: readonly EvalCase[] = [
     ],
   },
   {
-    id: 'pin-always-closed',
+    // Was Vyšehrad casemates, until its `PH,Mo-Su 10:00-18:00` hours parsed as open daily.
+    id: 'pin-closed-church',
     about: 'Pin on a place whose hours say always closed',
     pack: 'prague.v1',
     days: 1,
     firstWeekday: WED,
     pace: 'normal',
     interests: { museums: 2 },
-    pins: [{ osmId: VYSEHRAD_CASEMATES, dayIndex: 0 }],
+    pins: [{ osmId: CLOSED_CHURCH, dayIndex: 0 }],
   },
   {
     id: 'exclude-landmarks',

@@ -76,7 +76,9 @@ describe('solvePlan', () => {
     const plan = solvePlan(pack, request({ days: 2, prefs: { interests: { cafes: 2 } } }));
     for (const day of plan.days) {
       day.stops.forEach((stop, i) => {
-        expect(stop.why).toMatch(/^(Pinned by you\. )?((Lunch|Dinner)\. )?Picked because: /);
+        expect(stop.why).toMatch(
+          /^(Pinned by you\. )?((Breakfast|Lunch|Dinner)\. )?Picked because: /,
+        );
         expect(stop.why).toContain(i === 0 ? 'first stop of the day' : 'min walk from');
       });
     }

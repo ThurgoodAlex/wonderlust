@@ -43,7 +43,18 @@ export { replanRestOfDay } from './solver/restOfDay';
 export type { RestOfDayAdjust, RestOfDayOptions } from './solver/restOfDay';
 export { describeShift } from './explain/shift';
 export type { Violation } from './solver/check';
-export { INDOOR, PACES, VISIT_MINUTES } from './solver/rules';
+export {
+  DAYPARTS,
+  EVENING_START,
+  FOOD_CATEGORIES,
+  INDOOR,
+  MIN_MINUTES_BETWEEN_FOOD,
+  NIGHT_ONLY_NAME,
+  PACES,
+  VISIT_MINUTES,
+  daypart,
+} from './solver/rules';
+export type { Daypart, Meal } from './solver/rules';
 export { PLANNER_VERSION } from './solver/version';
 
-export { explainStop, formatTime } from './explain/why';
+export { explainStop, formatTime, MEAL_LABELS } from './explain/why';

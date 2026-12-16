@@ -32,8 +32,19 @@ describe('eval cases', () => {
   });
 
   it('reports a pin on an always-closed place as a warning, not a silent drop', () => {
-    const c = CASES.find((x) => x.id === 'pin-always-closed');
+    const c = CASES.find((x) => x.id === 'pin-closed-church');
     if (!c) throw new Error('case missing');
     expect(runCase(loadPack(c.pack), c).plan.warnings).toHaveLength(1);
+  });
+});
+
+describe('city packs', () => {
+  // A tagged place whose hours don't parse gets an assumed window, so plans can book it while
+  // it's shut. New York's comma-separated rules once left 1 in 5 tagged places unparsed.
+  const packs = [...new Set(CASES.map((c) => c.pack))];
+  it.each(packs)('%s parses at least 90%% of tagged opening hours', (name) => {
+    const tagged = loadPack(name).places.filter((p) => p.openingHours !== null);
+    const parsed = tagged.filter((p) => p.hours !== null);
+    expect(parsed.length / tagged.length).toBeGreaterThanOrEqual(0.9);
   });
 });

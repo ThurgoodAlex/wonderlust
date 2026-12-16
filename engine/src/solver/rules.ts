@@ -64,7 +64,7 @@ export const PACES: Readonly<Record<Pace, PaceRules>> = {
   },
 };
 
-export type Meal = 'lunch' | 'dinner';
+export type Meal = 'breakfast' | 'lunch' | 'dinner';
 
 export interface MealRules {
   /** The meal must start within [earliestStart, latestStart]. */
@@ -74,7 +74,17 @@ export interface MealRules {
   readonly minutes: number;
 }
 
+/** In the order a day eats them. */
+export const MEAL_ORDER: readonly Meal[] = ['breakfast', 'lunch', 'dinner'];
+
 export const MEALS: Readonly<Record<Meal, MealRules>> = {
+  // A coffee and pastry to start the day, so nobody walks until noon on an empty stomach.
+  breakfast: {
+    earliestStart: 8 * 60,
+    latestStart: 10 * 60 + 30,
+    categories: new Set(['cafe']),
+    minutes: 30,
+  },
   lunch: {
     earliestStart: 12 * 60,
     latestStart: 14 * 60,
@@ -88,6 +98,13 @@ export const MEALS: Readonly<Record<Meal, MealRules>> = {
     minutes: 75,
   },
 };
+
+/**
+ * Food stops: every meal, plus a café or restaurant planned as a visit. Two of them need this
+ * long between them (end to start), so a plan never has back-to-back meals.
+ */
+export const FOOD_CATEGORIES: ReadonlySet<Category> = new Set(['cafe', 'restaurant']);
+export const MIN_MINUTES_BETWEEN_FOOD = 120;
 
 /**
  * Places that are inside, for a rainy afternoon. Markets, castles and attractions are left out:
@@ -153,16 +170,50 @@ export interface OpenWindows {
   readonly assumed: boolean;
 }
 
+export type Daypart = 'any' | 'evening';
+
 /**
- * Nightlife is for the evening. Many OSM bars are pubs that open at 11, and theatres list box
- * office hours, which would otherwise let a night-out stop land between a museum and lunch.
+ * When in the day each kind of place belongs, for every city. Nightlife is for the evening:
+ * many OSM bars are pubs that open at 11, and theatres list box office hours, which would
+ * otherwise let a night out land between a museum and lunch.
  */
-const EVENING_ONLY: ReadonlySet<Category> = new Set(['bar', 'nightclub', 'theatre']);
-const EVENING_START = 17 * 60;
+export const DAYPARTS: Readonly<Record<Category, Daypart>> = {
+  bar: 'evening',
+  nightclub: 'evening',
+  theatre: 'evening',
+  zoo: 'any',
+  museum: 'any',
+  gallery: 'any',
+  castle: 'any',
+  park: 'any',
+  market: 'any',
+  cafe: 'any',
+  restaurant: 'any',
+  historic: 'any',
+  church: 'any',
+  bookshop: 'any',
+  vintage: 'any',
+  records: 'any',
+  attraction: 'any',
+  viewpoint: 'any',
+  monument: 'any',
+  memorial: 'any',
+};
+
+/**
+ * Events that only happen after dark, whatever OSM files them under. A pack keeps names but not
+ * every tag, so these are matched by name.
+ */
+export const NIGHT_ONLY_NAME = /stargaz|star party|night (tour|walk|market)|ghost tour/i;
+export const EVENING_START = 17 * 60;
+
+export function daypart(place: Place): Daypart {
+  return NIGHT_ONLY_NAME.test(place.name) ? 'evening' : DAYPARTS[place.category];
+}
 
 export function openWindows(place: Place, weekday: Weekday): OpenWindows {
   const { windows, assumed } = listedOrAssumed(place, weekday);
-  if (!EVENING_ONLY.has(place.category)) return { windows, assumed };
+  if (daypart(place) === 'any') return { windows, assumed };
   return {
     windows: windows
       .map(([opens, closes]) => [Math.max(opens, EVENING_START), closes] as const)

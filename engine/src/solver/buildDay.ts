@@ -1,6 +1,6 @@
 import type { Category } from '../pack/types';
 import type { PlaceScore } from '../scoring/score';
-import { MEAL_ONLY, MEALS, ONE_PER_DAY, type Meal } from './rules';
+import { MEAL_ONLY, MEAL_ORDER, MEALS, ONE_PER_DAY, type Meal } from './rules';
 import { scheduleDay, type DayContext, type Role, type RouteStop, type Schedule } from './schedule';
 
 /** Score lost for each earlier sightseeing stop of the same category that day (PRD §4.2). */
@@ -79,10 +79,11 @@ export function buildDay(input: BuildDayInput): BuiltDay {
   return { route: state.route, schedule: state.schedule, value: state.value, unplacedPins };
 }
 
-/** Lunch, then dinner, then sightseeing stops, until nothing more fits. */
+/** Lunch, dinner and breakfast, then sightseeing stops, until nothing more fits. */
 function fill(input: BuildDayInput, start: State, pool: readonly number[]): State {
   let state = start;
-  for (const meal of ['lunch', 'dinner'] as const) {
+  // Lunch and dinner first: breakfast is the one to drop when a morning is too short for it.
+  for (const meal of ['lunch', 'dinner', 'breakfast'] as const) {
     if (state.route.some((s) => s.role === meal) || input.mealsDone?.has(meal)) continue;
     const eaters = pool.filter((p) => MEALS[meal].categories.has(categoryOf(input, p)));
     state = bestInsertion(input, state, eaters, false, 'ratio', meal) ?? state;
@@ -142,7 +143,7 @@ function rolesFor(
 ): Role[] {
   const category = categoryOf(input, place);
   const roles: Role[] = [];
-  for (const meal of ['lunch', 'dinner'] as const satisfies readonly Meal[]) {
+  for (const meal of MEAL_ORDER) {
     if (
       MEALS[meal].categories.has(category) &&
       !route.some((s) => s.role === meal) &&

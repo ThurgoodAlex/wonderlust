@@ -5,7 +5,15 @@ import type { Pace, Preferences } from '../scoring/preferences';
 import { scorePlace, type PlaceScore, type ScoreFactor } from '../scoring/score';
 import { buildDay, repeatPenalties, type BuiltDay } from './buildDay';
 import { clusterPlaces } from './cluster';
-import { MEAL_ONLY, MEALS, openWindows, PACES, type PaceRules } from './rules';
+import {
+  MEAL_ONLY,
+  MEAL_ORDER,
+  MEALS,
+  openWindows,
+  PACES,
+  type Meal,
+  type PaceRules,
+} from './rules';
 import { delayMorning, type DayContext, type Role } from './schedule';
 import { at } from '../util/at';
 import { explainStop } from '../explain/why';
@@ -19,13 +27,10 @@ export const CANDIDATES_PER_DAY = 80;
 export const AREA_RADIUS_METERS = 3000;
 /** Same name and category closer than this is one place mapped twice. */
 export const NAMESAKE_RADIUS_METERS = 1000;
-/** Food places per area considered for lunch and dinner. */
+/** Food places per area considered for each meal. */
 export const MEAL_CANDIDATES_PER_DAY = 20;
 /** Areas are fitted to this many of the best places per day, so outskirts don't get a day. */
 export const CORE_PLACES_PER_DAY = 40;
-const MEAL_CATEGORIES: ReadonlySet<Category> = new Set(
-  Object.values(MEALS).flatMap((meal) => [...meal.categories]),
-);
 
 export interface Pin {
   readonly place: number;
@@ -96,6 +101,8 @@ export interface DayPlan {
     readonly lng: number;
     readonly at: number;
   };
+  /** Stop the traveler asked for as food ("hungry", "coffee"), so it may come soon after a meal. */
+  readonly askedForFood?: number;
 }
 
 export type PlanWarning =
@@ -280,12 +287,14 @@ export function shortlist(
   places: readonly number[],
   scores: readonly PlaceScore[],
 ): number[] {
-  const food = places.filter((i) => MEAL_CATEGORIES.has(at(pack.places, i).category));
   const sights = places.filter((i) => !MEAL_ONLY.has(at(pack.places, i).category));
+  // Each meal gets its own list, so breakfast cafés aren't crowded out by dinner restaurants.
+  const forMeal = (meal: Meal) =>
+    places.filter((i) => MEALS[meal].categories.has(at(pack.places, i).category));
   return [
     ...new Set([
       ...topByScore(sights, scores, CANDIDATES_PER_DAY),
-      ...topByScore(food, scores, MEAL_CANDIDATES_PER_DAY),
+      ...MEAL_ORDER.flatMap((meal) => topByScore(forMeal(meal), scores, MEAL_CANDIDATES_PER_DAY)),
     ]),
   ];
 }
@@ -306,30 +315,32 @@ export function toDayPlan(
   userPins: ReadonlySet<number>,
 ): DayPlan {
   const penalties = repeatPenalties(ctx, day.route);
-  const unexplained = delayMorning(day.schedule).stops.map((s, i): Omit<PlannedStop, 'why'> => {
-    const place = at(ctx.pack.places, s.place);
-    const factors: StopFactor[] = [...(scores[s.place]?.factors ?? [])];
-    const penalty = penalties[i] ?? 0;
-    if (penalty < 0) {
-      factors.push({ kind: 'repeatCategory', points: penalty, category: place.category });
-    }
-    return {
-      place: s.place,
-      osmId: place.osmId,
-      name: place.name,
-      category: place.category,
-      role: s.role,
-      pinned: userPins.has(s.place),
-      arrive: s.arrive,
-      start: s.start,
-      end: s.end,
-      walkMinutesFromPrevious: s.walkMinutes,
-      closes: s.closes,
-      hoursAssumed: s.hoursAssumed,
-      score: factors.reduce((sum, f) => sum + f.points, 0),
-      factors,
-    };
-  });
+  const unexplained = delayMorning(day.schedule, ctx).stops.map(
+    (s, i): Omit<PlannedStop, 'why'> => {
+      const place = at(ctx.pack.places, s.place);
+      const factors: StopFactor[] = [...(scores[s.place]?.factors ?? [])];
+      const penalty = penalties[i] ?? 0;
+      if (penalty < 0) {
+        factors.push({ kind: 'repeatCategory', points: penalty, category: place.category });
+      }
+      return {
+        place: s.place,
+        osmId: place.osmId,
+        name: place.name,
+        category: place.category,
+        role: s.role,
+        pinned: userPins.has(s.place),
+        arrive: s.arrive,
+        start: s.start,
+        end: s.end,
+        walkMinutesFromPrevious: s.walkMinutes,
+        closes: s.closes,
+        hoursAssumed: s.hoursAssumed,
+        score: factors.reduce((sum, f) => sum + f.points, 0),
+        factors,
+      };
+    },
+  );
   const stops = unexplained.map((stop, i): PlannedStop => ({
     ...stop,
     why: explainStop(stop, unexplained[i - 1], ctx.weekday),

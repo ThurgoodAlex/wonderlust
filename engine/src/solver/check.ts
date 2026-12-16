@@ -1,6 +1,13 @@
 import type { CityPack } from '../pack/types';
 import { createWalkMinutes, walkMinutesFromPoint } from '../pack/walking';
-import { MEAL_ONLY, MEALS, openWindows, VISIT_MINUTES } from './rules';
+import {
+  FOOD_CATEGORIES,
+  MEAL_ONLY,
+  MEALS,
+  MIN_MINUTES_BETWEEN_FOOD,
+  openWindows,
+  VISIT_MINUTES,
+} from './rules';
 import { dayPace, type Plan, type PlanRequest } from './solve';
 
 export interface Violation {
@@ -15,6 +22,7 @@ export interface Violation {
     | 'closed'
     | 'mealWindow'
     | 'mealOnly'
+    | 'foodGap'
     | 'timing'
     | 'dayWindow'
     | 'budget'
@@ -44,6 +52,7 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
     let previousPlace: number | undefined;
     let busy = 0;
     let visits = 0;
+    let lastFoodEnd: number | undefined;
 
     day.stops.forEach((stop, i) => {
       const at = (rule: Violation['rule'], detail: string) =>
@@ -102,6 +111,17 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
         if (stop.start < meal.earliestStart || stop.start > meal.latestStart) {
           at('mealWindow', `${stop.role} starts outside its window`);
         }
+      }
+      // The traveler asked for this snack or meal now, so it may follow a meal closely.
+      if (day.askedForFood === i) lastFoodEnd = undefined;
+      if (stop.role !== 'visit' || FOOD_CATEGORIES.has(place.category)) {
+        if (
+          lastFoodEnd !== undefined &&
+          stop.start < lastFoodEnd + MIN_MINUTES_BETWEEN_FOOD - TOLERANCE
+        ) {
+          at('foodGap', `under ${MIN_MINUTES_BETWEEN_FOOD} min after the last food stop`);
+        }
+        lastFoodEnd = stop.end;
       }
       const sum = stop.factors.reduce((s, f) => s + f.points, 0);
       if (Math.abs(sum - stop.score) > TOLERANCE) at('scoreMismatch', 'score ≠ sum of factors');

@@ -1,7 +1,15 @@
 import type { CityPack, Weekday } from '../pack/types';
 import type { LatLng } from '../geo/haversine';
 import { walkMinutesFromPoint, type WalkMinutes } from '../pack/walking';
-import { MEALS, openWindows, VISIT_MINUTES, type Meal, type PaceRules } from './rules';
+import {
+  FOOD_CATEGORIES,
+  MEALS,
+  MIN_MINUTES_BETWEEN_FOOD,
+  openWindows,
+  VISIT_MINUTES,
+  type Meal,
+  type PaceRules,
+} from './rules';
 
 export type Role = 'visit' | Meal;
 
@@ -22,6 +30,8 @@ export interface DayContext {
   readonly walkMinutes: WalkMinutes;
   /** Where the day sets off from, when it doesn't start at its first stop (the rest of a day). */
   readonly origin?: Origin;
+  /** When the traveler last ate, for the gap before the next food stop (the rest of a day). */
+  readonly lastFoodEnd?: number;
 }
 
 export interface ScheduledStop extends RouteStop {
@@ -60,6 +70,7 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
   let visited = 0;
   const origin = ctx.origin;
   let previous: number | undefined = origin && 'place' in origin ? origin.place : undefined;
+  let lastFoodEnd = ctx.lastFoodEnd ?? -Infinity;
 
   for (const stop of route) {
     const place = ctx.pack.places[stop.place];
@@ -75,10 +86,12 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
     const duration = visitMinutes(ctx, stop);
     const meal = stop.role === 'visit' ? undefined : MEALS[stop.role];
     const { windows, assumed } = openWindows(place, ctx.weekday);
+    const food = meal !== undefined || FOOD_CATEGORIES.has(place.category);
+    const foodEarliest = food ? lastFoodEnd + MIN_MINUTES_BETWEEN_FOOD : 0;
 
     let slot: { start: number; closes: number } | undefined;
     for (const [opens, closes] of windows) {
-      const start = Math.max(arrive, opens, meal?.earliestStart ?? 0);
+      const start = Math.max(arrive, opens, meal?.earliestStart ?? 0, foodEarliest);
       const end = start + duration;
       if (meal && start > meal.latestStart) continue;
       if (end <= closes && end <= ctx.pace.dayEnd) {
@@ -102,6 +115,7 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
       hoursAssumed: assumed,
     });
     clock = slot.start + duration;
+    if (food) lastFoodEnd = clock;
     previous = stop.place;
   }
   return { stops, walkMinutes: walked, visitMinutes: visited };
@@ -109,9 +123,11 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
 
 /**
  * Start the day later instead of waiting for lunch: stops before lunch move as late as their
- * hours and the next stop allow. Never changes order, walking or budget, only clock times.
+ * hours and the next stop allow. Never changes order, walking or budget, only clock times. Stops
+ * up to the last food stop before lunch (breakfast, a café) stay put, to keep its meal window and
+ * the gap before lunch.
  */
-export function delayMorning(schedule: Schedule): Schedule {
+export function delayMorning(schedule: Schedule, ctx?: DayContext): Schedule {
   const lunch = schedule.stops.findIndex((s) => s.role === 'lunch');
   if (lunch <= 0) return schedule;
   const stops = [...schedule.stops];
@@ -119,6 +135,8 @@ export function delayMorning(schedule: Schedule): Schedule {
     const stop = stops[i];
     const next = stops[i + 1];
     if (!stop || !next) continue;
+    const category = ctx?.pack.places[stop.place]?.category;
+    if (stop.role !== 'visit' || (category !== undefined && FOOD_CATEGORIES.has(category))) break;
     const duration = stop.end - stop.start;
     const latestEnd = Math.min(next.start - next.walkMinutes, stop.closes);
     const start = Math.max(stop.start, latestEnd - duration);

@@ -133,4 +133,35 @@ describe('delayMorning', () => {
     const before = feasible(scheduleDay([visit(0), visit(1)], ctx));
     expect(delayMorning(before)).toEqual(before);
   });
+
+  describe('food stops', () => {
+    const food: FixturePlace[] = [
+      { name: 'Cafe', category: 'cafe', x: 0, y: 0, hours: daily(h(7), h(20)) },
+      { name: 'Bistro', category: 'restaurant', x: 0, y: 0, hours: daily(h(11), h(23)) },
+      { name: 'Cafe 2', category: 'cafe', x: 0, y: 0, hours: daily(h(7), h(20)) },
+      { name: 'Park', category: 'park', x: 0, y: 0, hours: daily(0, h(24)) },
+    ];
+    const meal = (place: number, role: RouteStop['role']): RouteStop => ({
+      place,
+      role,
+      pinned: false,
+    });
+
+    it('plans breakfast at a cafe in the morning', () => {
+      const s = feasible(scheduleDay([meal(0, 'breakfast')], context(food)));
+      expect(s.stops[0]).toMatchObject({ start: h(9, 30), end: h(10) });
+    });
+
+    it('keeps two hours between food stops, waiting if it must', () => {
+      const s = feasible(scheduleDay([meal(1, 'lunch'), visit(2)], context(food)));
+      expect(s.stops[1]?.start).toBe(h(13) + 120);
+    });
+
+    it('lets sights fill the time between food stops', () => {
+      const s = feasible(
+        scheduleDay([meal(0, 'breakfast'), visit(3), meal(1, 'lunch')], context(food)),
+      );
+      expect(s.stops[2]?.start).toBe(h(12));
+    });
+  });
 });

@@ -6,7 +6,14 @@ import { scorePlace, type PlaceScore } from '../scoring/score';
 import { at } from '../util/at';
 import { buildDay, TIME_EXPONENT } from './buildDay';
 import { REPLAN_RADIUS_METERS } from './replan';
-import { INDOOR, MEALS, openWindows, TIRED_MAX_WALK_MINUTES, type Meal } from './rules';
+import {
+  FOOD_CATEGORIES,
+  INDOOR,
+  MEALS,
+  openWindows,
+  TIRED_MAX_WALK_MINUTES,
+  type Meal,
+} from './rules';
 import { scheduleDay, type DayContext, type RouteStop, type Schedule } from './schedule';
 import {
   dayPace,
@@ -80,6 +87,11 @@ export function replanRestOfDay(
     Math.floor(Math.max(leftMinutes - mealMinutes, 0) / 2) + mealMinutes,
   );
   const origin = options.from ?? (last ? { place: last.place } : undefined);
+  // A traveler who asks for food gets it now; otherwise the usual gap after their last meal.
+  const lastFood = past.findLast(
+    (s) => s.role !== 'visit' || FOOD_CATEGORIES.has(at(pack.places, s.place).category),
+  );
+  const askedForFood = adjust === 'hungry' || adjust === 'coffee';
 
   const ctx: DayContext = {
     pack,
@@ -98,6 +110,7 @@ export function replanRestOfDay(
     },
     walkMinutes: createWalkMinutes(pack),
     ...(origin && { origin }),
+    ...(lastFood && !askedForFood && { lastFoodEnd: lastFood.end }),
   };
   if (ctx.pace.budgetMinutes <= 0 || ctx.pace.dayStart >= pace.dayEnd) {
     return withDay(plan, withoutRestart(current), past);
@@ -191,7 +204,13 @@ export function replanRestOfDay(
     options.from && rest.length > 0
       ? { stop: past.length, lat: options.from.lat, lng: options.from.lng, at: ctx.pace.dayStart }
       : undefined;
-  const next = withDay(plan, restart ? { ...day, restart } : day, [...past, ...rest], past.length);
+  const asked = askedForFood && lead ? { askedForFood: past.length } : {};
+  const next = withDay(
+    plan,
+    { ...day, ...(restart && { restart }), ...asked },
+    [...past, ...rest],
+    past.length,
+  );
   const warnings = plan.warnings.filter((w) => w.dayIndex !== dayIndex || !userPins.has(w.place));
   for (const place of built.unplacedPins) {
     if (userPins.has(place)) warnings.push({ kind: 'pinUnplaced', place, dayIndex });
@@ -236,6 +255,7 @@ function pickSnack(
 function withoutRestart(day: DayPlan): DayPlan {
   const copy: { -readonly [K in keyof DayPlan]?: DayPlan[K] } = { ...day };
   delete copy.restart;
+  delete copy.askedForFood;
   return copy as DayPlan;
 }
 

@@ -12,6 +12,8 @@ from .walking import DETOUR_FACTOR, METERS_PER_MINUTE
 
 ATTRIBUTION = "© OpenStreetMap contributors, available under the ODbL 1.0"
 MAX_COMPRESSED_BYTES = 3 * 1024 * 1024  # PRD §4.1 target: under ~2-3 MB compressed
+# A place whose hours don't parse is planned on assumed hours, which can book it while it's shut.
+MIN_HOURS_PARSE_RATE = 0.9
 COORDINATE_DECIMALS = 5  # about 1 m
 
 
@@ -81,6 +83,14 @@ def _coord(value: float) -> float:
 def serialize(pack: dict[str, Any]) -> bytes:
     """Compact, deterministic JSON."""
     return json.dumps(pack, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def hours_parse_rate(pack: dict[str, Any]) -> float:
+    """Share of places with an ``opening_hours`` tag whose hours parsed."""
+    tagged = [p for p in pack["places"] if p["openingHours"]]
+    if not tagged:
+        return 1.0
+    return sum(1 for p in tagged if p["hours"] is not None) / len(tagged)
 
 
 def compressed_size(data: bytes) -> int:

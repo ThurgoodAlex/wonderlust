@@ -1,4 +1,4 @@
-import { formatTime } from '@wonderlust/engine';
+import { formatTime, MEAL_LABELS } from '@wonderlust/engine';
 import { dateOfDay, tripTitle, type Trip } from '../plan/trip';
 import { dayColor } from '../components/dayColors';
 
@@ -35,7 +35,7 @@ export interface CardStop {
   readonly time: string;
   readonly name: string;
   readonly kind: string;
-  readonly meal: 'Lunch' | 'Dinner' | null;
+  readonly meal: string | null;
   readonly why: string;
   readonly note: string;
   readonly lat: number | null;
@@ -72,7 +72,7 @@ export function buildCardModel(trip: Trip, context: CardContext): CardModel | nu
         time: `${formatTime(stop.start)}–${formatTime(stop.end)}`,
         name: stop.name,
         kind: [stop.category, info?.neighborhood].filter(Boolean).join(' · '),
-        meal: stop.role === 'lunch' ? 'Lunch' : stop.role === 'dinner' ? 'Dinner' : null,
+        meal: stop.role === 'visit' ? null : MEAL_LABELS[stop.role],
         why: stop.why,
         note: trip.notes[stop.osmId]?.trim() ?? '',
         lat: info?.lat ?? null,

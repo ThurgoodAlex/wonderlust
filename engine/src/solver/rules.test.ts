@@ -69,6 +69,14 @@ describe('openWindows', () => {
     expect(openWindows(place('theatre'), 3)).toEqual({ windows: [[h(18), h(22)]], assumed: true });
   });
 
+  it('plans night-only events like stargazing for the evening, whatever their category', () => {
+    const stargazing = fixturePlace(
+      { name: 'Free Public Stargazing', category: 'attraction', x: 0, y: 0 },
+      0,
+    );
+    expect(openWindows(stargazing, 2)).toEqual({ windows: [[h(17), h(24)]], assumed: true });
+  });
+
   it('drops a bar window that ends before the evening', () => {
     expect(openWindows(place('bar', daily(h(8), h(15))), 1).windows).toEqual([]);
   });

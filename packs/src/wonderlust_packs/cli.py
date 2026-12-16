@@ -16,7 +16,14 @@ from .must_see import MUST_SEE, mark_must_see
 from .neighborhoods import extract_neighborhoods
 from .opl import read_opl
 from .overpass import fetch, places_query
-from .pack import MAX_COMPRESSED_BYTES, build_pack, compressed_size, serialize
+from .pack import (
+    MAX_COMPRESSED_BYTES,
+    MIN_HOURS_PARSE_RATE,
+    build_pack,
+    compressed_size,
+    hours_parse_rate,
+    serialize,
+)
 from .places import extract_places
 from .walking import DEFAULT_NEIGHBORS, WalkGraph, walking_neighbors
 
@@ -83,6 +90,10 @@ def main(argv: list[str] | None = None) -> int:
     if size > MAX_COMPRESSED_BYTES:
         log(f"Pack is {size:,} bytes gzipped, over the {MAX_COMPRESSED_BYTES:,} byte target.")
         return 1
+    if (rate := hours_parse_rate(pack)) < MIN_HOURS_PARSE_RATE:
+        # A new city's opening-hours style needs parser support before its plans can be trusted.
+        log(f"Only {rate:.0%} of tagged opening hours parse, under {MIN_HOURS_PARSE_RATE:.0%}.")
+        return 1
 
     file_name = f"{pack_id(city.slug).replace('@', '.')}.json"
     targets = [BUILD_DIR / file_name] + ([args.out / file_name] if args.out else [])
@@ -100,7 +111,7 @@ def report(pack: dict, raw_bytes: int, gzip_bytes: int) -> None:
     parsed = sum(1 for p in places if p["hours"] is not None)
     routed = sum(1 for p in places if p["walk"])
     log("Categories: " + ", ".join(f"{c} {n}" for c, n in categories.most_common()))
-    log(f"Opening hours: {with_hours} tagged, {parsed} parsed")
+    log(f"Opening hours: {with_hours} tagged, {parsed} parsed ({hours_parse_rate(pack):.0%})")
     log(f"Walking routes: {routed}/{len(places)} places routed")
     log(f"Size: {raw_bytes:,} bytes raw, {gzip_bytes:,} bytes gzipped")
 

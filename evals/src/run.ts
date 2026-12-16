@@ -7,6 +7,7 @@ import {
 } from '@wonderlust/engine';
 import type { EvalCase } from './cases';
 import { planMetrics, type PlanMetrics } from './metrics';
+import { daySanity } from './sanity';
 
 /** PRD §4.3: a 5-day plan in under a second on a mid-range phone. */
 export const SOLVER_TARGET_MS = 1000;
@@ -49,8 +50,8 @@ export function toRequest(pack: CityPack, c: EvalCase): PlanRequest {
 /**
  * Solve one case and run the hard checks (PRD §6): every stop is a real pack place, opening
  * hours, pace budget, no duplicates and pins (all via the engine's independent `checkPlan`),
- * plus every stop has a `why`. Solver time is measured here and judged by the caller, since
- * it depends on the machine.
+ * every stop has a `why`, and every day passes the day sanity checks (`sanity.ts`). Solver
+ * time is measured here and judged by the caller, since it depends on the machine.
  */
 export function runCase(pack: CityPack, c: EvalCase, timedRuns = 1): CaseResult {
   const request = toRequest(pack, c);
@@ -66,11 +67,12 @@ export function runCase(pack: CityPack, c: EvalCase, timedRuns = 1): CaseResult 
   const failures = checkPlan(pack, request, plan).map(
     (v) => `day ${v.dayIndex + 1}: ${v.rule}: ${v.detail}`,
   );
-  plan.days.forEach((day) =>
+  plan.days.forEach((day) => {
     day.stops.forEach((s) => {
       if (s.why.trim() === '') failures.push(`day ${day.dayIndex + 1}: noWhy: ${s.name}`);
-    }),
-  );
+    });
+    failures.push(...daySanity(pack, day));
+  });
 
   return {
     id: c.id,

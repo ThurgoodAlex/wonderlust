@@ -2,7 +2,7 @@ import json
 
 from wonderlust_packs.cities import get_city
 from wonderlust_packs.neighborhoods import Neighborhood
-from wonderlust_packs.pack import build_pack, compressed_size, serialize
+from wonderlust_packs.pack import build_pack, compressed_size, hours_parse_rate, serialize
 from wonderlust_packs.places import Place
 
 CITY = get_city("prague")
@@ -59,3 +59,9 @@ def test_serialization_is_compact_and_deterministic() -> None:
     assert b": " not in data
     assert json.loads(data)["places"][0]["osmId"] == "node/1"
     assert 0 < compressed_size(data) < len(data)
+
+
+def test_hours_parse_rate_counts_only_tagged_places() -> None:
+    # node/3's "by appointment" can't be parsed; places without a tag don't count.
+    assert hours_parse_rate(make_pack()) == 2 / 3
+    assert hours_parse_rate({"places": []}) == 1.0
