@@ -39,3 +39,10 @@ def test_memorials_and_churches_need_to_be_notable() -> None:
 
 def test_unrelated_tags_are_skipped() -> None:
     assert classify({"name": "X", "amenity": "fast_food"}) is None
+
+
+def test_only_notable_squares_are_sights() -> None:
+    assert classify({"name": "Marienplatz", "place": "square", "wikidata": "Q152813"}) == (
+        "attraction"
+    )
+    assert classify({"name": "Some Platz", "place": "square"}) is None

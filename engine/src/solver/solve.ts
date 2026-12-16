@@ -32,6 +32,12 @@ export const STATION_RADIUS_METERS = 1500;
 export const NAMESAKE_RADIUS_METERS = 1000;
 /** Food places per area considered for each meal. */
 export const MEAL_CANDIDATES_PER_DAY = 20;
+/**
+ * Pins can lie outside their day's area (far-apart pins on one day), so a day also considers
+ * the best food places this close to each of its pins, per meal: breakfast by an early pin.
+ */
+export const PIN_FOOD_RADIUS_METERS = 600;
+export const FOOD_NEAR_PIN_PER_MEAL = 5;
 /** Areas are fitted to this many of the best places per day, so outskirts don't get a day. */
 export const CORE_PLACES_PER_DAY = 40;
 
@@ -277,7 +283,16 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
     buildFor(areas[area] ?? [], at(areaDays, k), true),
   );
   areaDays.forEach((day, k) => {
-    built[day] = buildFor(areas[at(areaOfDay, k)] ?? [], day, false);
+    const nearPins = foodNearPins(pack, rest, pinsByDay[day] ?? [], scores);
+    const places = [...new Set([...(areas[at(areaOfDay, k)] ?? []), ...nearPins])];
+    // Food near a pin may be in another day's area too; whichever day is built first keeps it.
+    const result = buildFor(
+      places.filter((i) => !used.has(i)),
+      day,
+      false,
+    );
+    for (const stop of result.route) used.add(stop.place);
+    built[day] = result;
   });
 
   const days = weekdays.map((_, d) => {
@@ -400,6 +415,28 @@ export function shortlist(
       ...MEAL_ORDER.flatMap((meal) => topByScore(forMeal(meal), scores, MEAL_CANDIDATES_PER_DAY)),
     ]),
   ];
+}
+
+/** The best food places for each meal within a short walk of any of a day's pins. */
+function foodNearPins(
+  pack: CityPack,
+  places: readonly number[],
+  pins: readonly number[],
+  scores: readonly PlaceScore[],
+): number[] {
+  if (pins.length === 0) return [];
+  const near = places.filter((i) =>
+    pins.some(
+      (pin) => haversineMeters(at(pack.places, pin), at(pack.places, i)) <= PIN_FOOD_RADIUS_METERS,
+    ),
+  );
+  return MEAL_ORDER.flatMap((meal) =>
+    topByScore(
+      near.filter((i) => MEALS[meal].categories.has(at(pack.places, i).category)),
+      scores,
+      FOOD_NEAR_PIN_PER_MEAL,
+    ),
+  );
 }
 
 function topByScore(places: readonly number[], scores: readonly PlaceScore[], n: number): number[] {

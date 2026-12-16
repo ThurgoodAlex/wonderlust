@@ -1,153 +1,355 @@
-"""``mark-must-see <city> <pack.json>``: flag a city's curated must-see places in a pack.
+"""``rank-must-sees <city> <pack.json>``: flag the sights a first-time visitor expects.
 
-OSM tags can't tell Prague Castle from a minor palace, so each city has a short, reviewed list
-of real OSM elements that a first-time visitor would expect (PRD open question 3: a small
-curated overlay). The engine gives them a score bonus that shows in their ``why``. Run this on
-an existing pack to update it without a rebuild; ``build-pack`` applies it too.
+OSM tags can't tell Prague Castle from a minor palace, but the rest of the world can: how many
+Wikipedia language editions have an article on a place (Wikidata sitelinks) and how often
+English Wikipedia readers open it (page views) say how famous it is. Every city's list is made
+the same way from those signals, with no per-city tuning:
+
+1. Candidates are pack places linked to a Wikidata item that is itself a place: it has
+   coordinates, near the OSM place. That leaves out statues tagged with the person or god they
+   show, zoo enclosures tagged with their animal, and churches tagged with their denomination.
+   Chains are left out, and so are cafés, bars and shops tagged with the famous building they
+   are in (their name isn't one of the item's names).
+2. Each gets a fame score (``fame_score``); up to ``MUST_SEE_COUNT`` of the best are kept,
+   one per Wikidata item, none that repeats a nearby pick's name ("Deutsches Museum" café),
+   and none far less famous than the city's top sight (a small city gets a shorter list).
+3. ``overrides.toml`` can add or remove places by OSM id, for the rare case the signals get
+   wrong. It is meant to stay short.
+
+With ``--tags`` the signals are fetched from Wikidata and Wikipedia (from the GitHub Action;
+cloud dev sessions can't reach them) and saved to ``must-sees/<city>.json``, so the ranking can
+be rerun and reviewed offline without them.
 """
 
 import argparse
 import json
+import math
+import re
 import sys
+import tomllib
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from .describe import GetJson, get_json
+from .geo import haversine_meters
+from .opl import read_tags
 from .pack import serialize
 
-MUST_SEE: dict[str, frozenset[str]] = {
-    "prague": frozenset(
-        {
-            "way/1568419131",  # Pražský hrad (Prague Castle)
-            "way/1568419039",  # Katedrála svatého Víta (St Vitus Cathedral)
-            "node/4172786092",  # Zlatá ulička (Golden Lane)
-            "way/4053134",  # Karlův most (Charles Bridge)
-            "way/839278890",  # Staroměstská mostecká věž (Old Town Bridge Tower)
-            "node/4748580936",  # Staroměstský orloj (Astronomical Clock)
-            "way/255771323",  # Staroměstská radnice (Old Town Hall)
-            "way/379512802",  # Matka Boží před Týnem (Týn Church)
-            "way/27124370",  # Prašná brána (Powder Tower)
-            "way/27376006",  # Staronová synagoga (Old-New Synagogue)
-            "way/27376003",  # Starý židovský hřbitov (Old Jewish Cemetery)
-            "way/7645355",  # svatý Mikuláš, Malá Strana (St Nicholas Church)
-            "way/629201841",  # Lennonova zeď (Lennon Wall)
-            "relation/19469326",  # Valdštejnská zahrada (Wallenstein Garden)
-            "way/7645353",  # Petřínská rozhledna (Petřín Lookout Tower)
-            "relation/6268801",  # Strahovský klášter (Strahov Monastery)
-            "relation/8001448",  # Vyšehrad
-            "relation/85291",  # Národní muzeum (National Museum)
-        }
-    ),
-    "vienna": frozenset(
-        {
-            "way/212496461",  # Stephansdom (St Stephen's Cathedral)
-            "way/8756754",  # Schloss Schönbrunn
-            "way/22893165",  # Gloriette
-            "relation/3898175",  # Hofburg
-            "way/5887599",  # Oberes Belvedere (Upper Belvedere)
-            "node/60438337",  # Albertina
-            "relation/20165",  # Kunsthistorisches Museum
-            "relation/11187",  # Naturhistorisches Museum
-            "way/8097595",  # Wiener Staatsoper (State Opera)
-            "way/97979331",  # Riesenrad (Giant Ferris Wheel)
-            "way/8097149",  # Karlskirche
-            "way/134545546",  # Hundertwasserhaus
-            "way/29320733",  # Naschmarkt
-            "way/25371168",  # Secession
-            "way/335982323",  # MuseumsQuartier
-            "relation/11101",  # Rathaus (City Hall)
-            "node/62626088",  # Spanische Hofreitschule (Spanish Riding School)
-            "node/250063134",  # Kaisergruft (Imperial Crypt)
-        }
-    ),
-    "salzburg": frozenset(
-        {
-            "way/58379993",  # Festung Hohensalzburg
-            "way/239345806",  # Salzburger Dom (Salzburg Cathedral)
-            "node/3751663549",  # DomQuartier
-            "relation/324384",  # Schloss Mirabell
-            "way/23045464",  # Mirabellgarten (Mirabell Gardens)
-            "way/64132876",  # Mozarts Geburtshaus (Mozart's Birthplace)
-            "node/268243633",  # Mozart Wohnhaus (Mozart Residence)
-            "way/80652874",  # Stiftskirche Sankt Peter (St Peter's Abbey church)
-            "way/255591474",  # Schloss Hellbrunn
-            "node/321989753",  # Wasserspiele Hellbrunn (trick fountains)
-            "way/23193071",  # Museum der Moderne (Mönchsberg)
-            "way/100437127",  # Kollegienkirche
-            "way/64204812",  # Franziskanerkirche
-            "way/64942877",  # Stiftskirche Nonnberg (Nonnberg Abbey)
-            "relation/9108485",  # Salzburg Museum, Neue Residenz
-        }
-    ),
-    "munich": frozenset(
-        {
-            "relation/147095",  # Neues Rathaus (New Town Hall, Marienplatz)
-            "way/225698612",  # Frauenkirche
-            "way/228534603",  # St. Peter (Alter Peter)
-            "relation/7456359",  # Residenz
-            "way/159075298",  # Englischer Garten
-            "node/292913056",  # Eisbachwelle (Eisbach surf wave)
-            "way/18961351",  # Chinesischer Turm (Chinese Tower)
-            "node/3189375851",  # Schloss Nymphenburg
-            "way/240014249",  # Viktualienmarkt
-            "node/11829267544",  # Hofbräuhaus
-            "way/4647135",  # Alte Pinakothek
-            "relation/3866522",  # Deutsches Museum
-            "way/47515468",  # Sankt Johann Nepomuk (Asamkirche)
-            "way/10053878",  # Olympiapark
-            "way/15804929",  # BMW Welt
-            "relation/5640807",  # Königsplatz
-            "way/25505402",  # Feldherrnhalle
-            "way/25514390",  # Theatinerkirche
-        }
-    ),
-    "new-york": frozenset(
-        {
-            "way/32965412",  # Statue of Liberty
-            "way/95161971",  # Ellis Island Immigration Museum
-            "way/129835611",  # National September 11 Memorial & Museum
-            "node/4097207416",  # One World Observatory
-            "way/375157262",  # Brooklyn Bridge
-            "way/56469108",  # Brooklyn Bridge Park
-            "way/427818536",  # Central Park
-            "relation/3698894",  # Metropolitan Museum of Art
-            "way/388436810",  # American Museum of Natural History
-            "way/170149134",  # Guggenheim Museum
-            "way/278346578",  # MoMA
-            "way/34633854",  # Empire State Building
-            "relation/18351439",  # Rockefeller Center
-            "way/266010379",  # Saint Patrick's Cathedral
-            "way/265947358",  # Grand Central Terminal
-            "way/265302076",  # New York Public Library (Stephen A. Schwarzman Building)
-            "way/702540318",  # Times Square
-            "relation/7141751",  # The High Line
-            "way/264768896",  # Flatiron Building
-            "way/22899302",  # Washington Square Park
-        }
-    ),
-}
+MUST_SEE_DIR = Path(__file__).resolve().parents[2] / "must-sees"
+OVERRIDES = MUST_SEE_DIR / "overrides.toml"
+
+WIKIDATA_API = "https://www.wikidata.org/w/api.php"
+WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
+WIKIDATA_BATCH = 50  # wbgetentities' limit per request
+PAGEVIEW_BATCH = 50
+VIEW_DAYS = 60  # the most prop=pageviews serves
+
+MUST_SEE_COUNT = 20
+# A small city's 20th best-known place is a minor church; stop below this share of the top score.
+MIN_SHARE_OF_TOP = 0.45
+# Only the best-linked items get the more expensive lookups (claims and page views).
+CANDIDATES = 150
+# A Wikidata item this far from the OSM place is about something else. Big parks are long:
+# the Englischer Garten's coordinates are 1.7 km from the middle of its outline.
+MAX_OFFSET_METERS = 1000.0
+MAX_PARK_OFFSET_METERS = 3000.0
+SPACIOUS = frozenset({"park", "zoo"})
+# Places that are often tagged with the landmark they are in rather than their own item.
+TENANTS = frozenset({"cafe", "restaurant", "bar", "nightclub", "bookshop", "vintage", "records"})
+# Concert halls, theatres and restaurants are famous for what happens in the evening or at a
+# meal, which the planner fits by interest; as daytime sights they rank a little lower.
+VENUES = frozenset({"theatre", "cafe", "restaurant", "bar", "nightclub"})
+VENUE_PENALTY = 1.0
+# A pick whose name contains a nearby pick's name, or the other way round, is part of it or
+# named after it: "Café Exponat Deutsches Museum", "Seehaus im Englischen Garten".
+NAMESAKE_METERS = 1000.0
+
+HUMAN = "Q5"
+# Sitelinks to projects other than Wikipedias.
+_NOT_WIKIPEDIA = frozenset(
+    {"commonswiki", "specieswiki", "metawiki", "wikidatawiki", "mediawikiwiki", "sourceswiki"}
+    | {"incubatorwiki", "outreachwiki", "foundationwiki", "wikimaniawiki", "wikifunctionswiki"}
+)
 
 
-def mark_must_see(pack: dict[str, Any], osm_ids: frozenset[str]) -> list[str]:
-    """Set ``mustSee: true`` on the listed places. Returns listed ids missing from the pack."""
+@dataclass(frozen=True)
+class Fame:
+    """What the world knows about a place, from its Wikidata item."""
+
+    qid: str
+    sitelinks: int  # Wikipedia language editions with an article
+    views: int | None  # English Wikipedia page views over VIEW_DAYS; None without an article
+    person: bool  # the item is a human, so the OSM place only shows or honors them
+    offset_meters: float | None  # from the item's own coordinates; None without any
+    named: bool  # the place's name is one of the item's labels or aliases, or part of one
+
+
+def fame_score(fame: Fame, category: str) -> float:
+    """Language editions and daily English readers, both on a log scale.
+
+    Sitelinks reward places known around the world (Prague's sights have many Czech-only
+    articles but dozens of editions each); views reward what visitors actually read about.
+    """
+    daily_views = (fame.views or 0) / VIEW_DAYS
+    score = math.log1p(fame.sitelinks) + math.log1p(daily_views)
+    return score - VENUE_PENALTY if category in VENUES else score
+
+
+# --- ranking ------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Overrides:
+    add: frozenset[str] = frozenset()
+    remove: frozenset[str] = frozenset()
+
+
+def load_overrides(city: str, path: Path | None = None) -> Overrides:
+    path = path or OVERRIDES
+    if not path.exists():
+        return Overrides()
+    section = tomllib.loads(path.read_text(encoding="utf-8")).get(city, {})
+    return Overrides(frozenset(section.get("add", [])), frozenset(section.get("remove", [])))
+
+
+def _eligible(place: Mapping[str, Any], fame: Fame | None) -> bool:
+    if fame is None or fame.person or fame.offset_meters is None:
+        return False
+    if place["category"] in TENANTS and not fame.named:
+        return False
+    spacious = place["category"] in SPACIOUS
+    return fame.offset_meters <= (MAX_PARK_OFFSET_METERS if spacious else MAX_OFFSET_METERS)
+
+
+def _names_overlap(a: str, b: str) -> bool:
+    a, b = a.casefold(), b.casefold()
+    return a in b or b in a
+
+
+def rank_must_sees(
+    places: list[Mapping[str, Any]],
+    fame: Mapping[str, Fame],
+    overrides: Overrides = Overrides(),
+    count: int = MUST_SEE_COUNT,
+) -> list[str]:
+    """OSM ids of the city's must-sees, most famous first; overrides' additions come on top."""
+    by_id = {place["osmId"]: place for place in places}
+
+    def score_of(place: Mapping[str, Any]) -> float:
+        return fame_score(fame[place["osmId"]], place["category"])
+
+    ranked = sorted(
+        (
+            place
+            for place in places
+            if not place.get("chain")
+            and place["osmId"] not in overrides.remove | overrides.add
+            and _eligible(place, fame.get(place["osmId"]))
+        ),
+        # Ties (several OSM places on one item) go to the best-mapped place.
+        key=lambda p: (-score_of(p), -p["signals"]["tagCount"], p["osmId"]),
+    )
+    floor = MIN_SHARE_OF_TOP * score_of(ranked[0]) if ranked else 0.0
+    added = [by_id[i] for i in sorted(overrides.add) if i in by_id]
+    picks: list[Mapping[str, Any]] = []
+    seen_items: set[str] = set()
+    for place in ranked:
+        if len(picks) >= count or score_of(place) < floor:
+            break
+        qid = fame[place["osmId"]].qid
+        if qid in seen_items:
+            continue
+        if any(
+            _names_overlap(place["name"], pick["name"])
+            and haversine_meters(place["lat"], place["lng"], pick["lat"], pick["lng"])
+            <= NAMESAKE_METERS
+            for pick in [*picks, *added]
+        ):
+            continue
+        seen_items.add(qid)
+        picks.append(place)
+    return [p["osmId"] for p in [*picks, *added]]
+
+
+def mark_must_sees(pack: dict[str, Any], osm_ids: Iterable[str]) -> None:
+    """Set ``mustSee: true`` on exactly the given places."""
+    wanted = set(osm_ids)
     for place in pack["places"]:
-        if place["osmId"] in osm_ids:
+        place.pop("mustSee", None)
+        if place["osmId"] in wanted:
             place["mustSee"] = True
-    present = {place["osmId"] for place in pack["places"]}
-    return sorted(osm_ids - present)
+
+
+# --- fetching -----------------------------------------------------------------------------------
+
+
+def _wikipedia_count(sitelinks: Mapping[str, Any]) -> int:
+    return sum(1 for site in sitelinks if site.endswith("wiki") and site not in _NOT_WIKIPEDIA)
+
+
+def _entities(qids: list[str], props: str, get: GetJson) -> dict[str, dict[str, Any]]:
+    """Wikidata entities keyed by the id asked for (redirects followed)."""
+    entities: dict[str, dict[str, Any]] = {}
+    for start in range(0, len(qids), WIKIDATA_BATCH):
+        batch = qids[start : start + WIKIDATA_BATCH]
+        data = get(
+            WIKIDATA_API, {"action": "wbgetentities", "ids": "|".join(batch), "props": props}
+        )
+        for key, entity in data.get("entities", {}).items():
+            if "missing" not in entity:
+                entities[entity.get("redirects", {}).get("from", key)] = entity
+    return entities
+
+
+def _claim_values(entity: Mapping[str, Any], prop: str) -> list[Any]:
+    values = []
+    for claim in entity.get("claims", {}).get(prop, []):
+        snak = claim.get("mainsnak", {})
+        if snak.get("snaktype") == "value":
+            values.append(snak["datavalue"]["value"])
+    return values
+
+
+def fetch_page_views(titles: Iterable[str], get: GetJson) -> dict[str, int]:
+    """English Wikipedia page views over the last VIEW_DAYS days, by the title asked for."""
+    wanted = sorted(set(titles))
+    views: dict[str, int] = {}
+    for start in range(0, len(wanted), PAGEVIEW_BATCH):
+        batch = wanted[start : start + PAGEVIEW_BATCH]
+        params = {
+            "action": "query",
+            "prop": "pageviews",
+            "pvipdays": str(VIEW_DAYS),
+            "redirects": "1",
+            "titles": "|".join(batch),
+        }
+        totals: dict[str, int] = {}
+        renamed: dict[str, str] = {}
+        while True:
+            data = get(WIKIPEDIA_API, params)
+            query = data.get("query", {})
+            renamed |= {r["from"]: r["to"] for r in query.get("normalized", [])}
+            renamed |= {r["from"]: r["to"] for r in query.get("redirects", [])}
+            for page in query.get("pages", []):
+                daily = page.get("pageviews") or {}
+                total = sum(v for v in daily.values() if v)
+                totals[page["title"]] = totals.get(page["title"], 0) + total
+            if "continue" not in data:
+                break
+            params = {**params, **data["continue"]}
+        for title in batch:
+            final = renamed.get(title, title)
+            final = renamed.get(final, final)
+            if final in totals:
+                views[title] = totals[final]
+    return views
+
+
+def fetch_fame(
+    places: list[Mapping[str, Any]],
+    tags_by_id: Mapping[str, Mapping[str, str]],
+    get: GetJson,
+) -> dict[str, Fame]:
+    """Fame signals for the best-linked places, by OSM id."""
+    qid_of = {
+        place["osmId"]: qid
+        for place in places
+        if not place.get("chain")
+        and re.fullmatch(r"Q\d+", qid := tags_by_id.get(place["osmId"], {}).get("wikidata", ""))
+    }
+    linked = _entities(sorted(set(qid_of.values())), "sitelinks", get)
+    sitelinks = {q: _wikipedia_count(e.get("sitelinks", {})) for q, e in linked.items()}
+    top = sorted(sitelinks, key=lambda q: (-sitelinks[q], q))[:CANDIDATES]
+    claimed = _entities(top, "claims|labels|aliases", get)
+    enwiki = {
+        q: title
+        for q in top
+        if (title := linked[q].get("sitelinks", {}).get("enwiki", {}).get("title"))
+    }
+    views = fetch_page_views(enwiki.values(), get)
+
+    by_place = {p["osmId"]: p for p in places}
+    fame: dict[str, Fame] = {}
+    for osm_id, qid in qid_of.items():
+        if qid not in claimed:
+            continue
+        entity = claimed[qid]
+        kinds = {v.get("id") for v in _claim_values(entity, "P31")}
+        coords = _claim_values(entity, "P625")
+        place = by_place[osm_id]
+        offset = (
+            min(
+                haversine_meters(place["lat"], place["lng"], c["latitude"], c["longitude"])
+                for c in coords
+            )
+            if coords
+            else None
+        )
+        names = [label["value"] for label in entity.get("labels", {}).values()]
+        names += [
+            alias["value"] for aliases in entity.get("aliases", {}).values() for alias in aliases
+        ]
+        fame[osm_id] = Fame(
+            qid=qid,
+            sitelinks=sitelinks[qid],
+            views=views.get(enwiki[qid]) if qid in enwiki else None,
+            person=HUMAN in kinds,
+            offset_meters=round(offset) if offset is not None else None,
+            named=any(place["name"].casefold() in name.casefold() for name in names),
+        )
+    return fame
+
+
+def save_fame(fame: Mapping[str, Fame], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = {osm_id: asdict(f) for osm_id, f in sorted(fame.items())}
+    path.write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def load_fame(path: Path) -> dict[str, Fame]:
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    return {osm_id: Fame(**row) for osm_id, row in rows.items()}
+
+
+# --- CLI ----------------------------------------------------------------------------------------
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="mark-must-see", description=__doc__)
+    parser = argparse.ArgumentParser(prog="rank-must-sees", description=__doc__)
     parser.add_argument("city", help="city slug, e.g. prague")
     parser.add_argument("pack", type=Path, help="pack JSON to update in place")
+    parser.add_argument(
+        "--tags", type=Path, help="OPL with the pack places' tags; fetches fresh signals"
+    )
     args = parser.parse_args(argv)
     pack = json.loads(args.pack.read_text(encoding="utf-8"))
-    missing = mark_must_see(pack, MUST_SEE.get(args.city, frozenset()))
-    if missing:
-        # Fail rather than silently drop a sight: the list needs updating for this pack.
-        print(f"must-see places not in {pack.get('id')}: {', '.join(missing)}", file=sys.stderr)
-        return 1
+    signals = MUST_SEE_DIR / f"{args.city}.json"
+    if args.tags:
+        with args.tags.open(encoding="utf-8") as lines:
+            tags_by_id = read_tags(lines)
+        fame = fetch_fame(pack["places"], tags_by_id, get_json)
+        save_fame(fame, signals)
+    elif signals.exists():
+        fame = load_fame(signals)
+    else:
+        parser.error(f"no saved signals at {signals}; pass --tags to fetch them")
+
+    overrides = load_overrides(args.city)
+    picks = rank_must_sees(pack["places"], fame, overrides)
+    mark_must_sees(pack, picks)
     args.pack.write_bytes(serialize(pack))
+
+    by_id = {p["osmId"]: p for p in pack["places"]}
+    print(f"{len(picks)} must-sees for {pack['city']}:", file=sys.stderr)
+    for rank, osm_id in enumerate(picks, 1):
+        place, f = by_id[osm_id], fame.get(osm_id)
+        detail = f"{f.sitelinks} wikis, {f.views or 0:,} views" if f else "override"
+        print(f"  {rank:2}. {place['name']} ({osm_id}; {detail})", file=sys.stderr)
+    if missing := sorted(overrides.add - by_id.keys()):
+        print(f"Override ids not in the pack: {', '.join(missing)}", file=sys.stderr)
+        return 1
     return 0
 
 

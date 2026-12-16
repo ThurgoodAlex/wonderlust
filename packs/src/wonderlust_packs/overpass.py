@@ -32,6 +32,7 @@ def places_query(city: City) -> str:
   nwr["name"]["amenity"~"^(cafe|restaurant|bar|pub|biergarten|nightclub|theatre|marketplace|place_of_worship)$"](area.city);
   nwr["name"]["leisure"~"^(park|garden)$"](area.city);
   nwr["name"]["shop"~"^(books|second_hand|antiques|music)$"](area.city);
+  nwr["name"]["place"="square"]["wikidata"](area.city);
   node["name"]["place"~"^(suburb|quarter)$"](area.city);
 );
 out center tags qt;

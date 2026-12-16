@@ -1,0 +1,24 @@
+# Corrections to the automatic must-see ranking (src/wonderlust_packs/must_see.py), by OSM id.
+# Keep this short: a city that needs many entries means the ranking itself needs fixing.
+#
+# [city-slug]
+# add = ["way/123"]     # a place first-time visitors expect that the signals miss
+# remove = ["node/456"] # a famous item that isn't a visit (an office, a hospital)
+
+[munich]
+add = [
+  "way/240014249", # Viktualienmarkt: a market every visitor walks through, few Wikipedia readers
+]
+remove = [
+  "way/1189205212", # Theresienwiese, tagged as Oktoberfest: empty except two weeks a year
+]
+
+[salzburg]
+add = [
+  "way/23045464", # Mirabellgarten: its article is the palace's, so it ranks far below it
+]
+
+[new-york]
+add = [
+  "relation/7141751", # The High Line: just under the cut, and a walk most first visits take
+]

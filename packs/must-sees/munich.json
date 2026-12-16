@@ -1,0 +1,1242 @@
+{
+ "node/11099726845": {
+  "qid": "Q258597",
+  "sitelinks": 18,
+  "views": 396,
+  "person": false,
+  "offset_meters": 8,
+  "named": true
+ },
+ "node/11222023334": {
+  "qid": "Q1585948",
+  "sitelinks": 3,
+  "views": 44,
+  "person": false,
+  "offset_meters": 48,
+  "named": true
+ },
+ "node/11829267544": {
+  "qid": "Q152971",
+  "sitelinks": 19,
+  "views": 6738,
+  "person": false,
+  "offset_meters": 25,
+  "named": true
+ },
+ "node/11933309402": {
+  "qid": "Q452685",
+  "sitelinks": 9,
+  "views": 212,
+  "person": false,
+  "offset_meters": 33,
+  "named": true
+ },
+ "node/11935589855": {
+  "qid": "Q286549",
+  "sitelinks": 4,
+  "views": 152,
+  "person": false,
+  "offset_meters": 74,
+  "named": true
+ },
+ "node/12595800910": {
+  "qid": "Q1735547",
+  "sitelinks": 11,
+  "views": 4931,
+  "person": false,
+  "offset_meters": null,
+  "named": true
+ },
+ "node/13289954213": {
+  "qid": "Q1687870",
+  "sitelinks": 3,
+  "views": 140,
+  "person": false,
+  "offset_meters": 23,
+  "named": true
+ },
+ "node/13289954278": {
+  "qid": "Q1388133",
+  "sitelinks": 3,
+  "views": 35,
+  "person": false,
+  "offset_meters": 22,
+  "named": true
+ },
+ "node/13673908887": {
+  "qid": "Q2152243",
+  "sitelinks": 4,
+  "views": null,
+  "person": false,
+  "offset_meters": 808,
+  "named": false
+ },
+ "node/13722211941": {
+  "qid": "Q77269",
+  "sitelinks": 37,
+  "views": 13918,
+  "person": true,
+  "offset_meters": null,
+  "named": false
+ },
+ "node/13957343283": {
+  "qid": "Q2439377",
+  "sitelinks": 4,
+  "views": 818,
+  "person": false,
+  "offset_meters": null,
+  "named": false
+ },
+ "node/14447369248": {
+  "qid": "Q707981",
+  "sitelinks": 17,
+  "views": 1592,
+  "person": false,
+  "offset_meters": 5,
+  "named": true
+ },
+ "node/1577199973": {
+  "qid": "Q318058",
+  "sitelinks": 6,
+  "views": 466,
+  "person": false,
+  "offset_meters": 19,
+  "named": true
+ },
+ "node/221616058": {
+  "qid": "Q1454557",
+  "sitelinks": 3,
+  "views": null,
+  "person": false,
+  "offset_meters": 9,
+  "named": false
+ },
+ "node/2497837304": {
+  "qid": "Q323280",
+  "sitelinks": 4,
+  "views": 113,
+  "person": false,
+  "offset_meters": 32,
+  "named": true
+ },
+ "node/260432742": {
+  "qid": "Q280024",
+  "sitelinks": 4,
+  "views": 173,
+  "person": false,
+  "offset_meters": 83,
+  "named": false
+ },
+ "node/261030708": {
+  "qid": "Q2145673",
+  "sitelinks": 4,
+  "views": null,
+  "person": false,
+  "offset_meters": 44,
+  "named": false
+ },
+ "node/2618685230": {
+  "qid": "Q504642",
+  "sitelinks": 14,
+  "views": 821,
+  "person": false,
+  "offset_meters": 10,
+  "named": true
+ },
+ "node/2866790927": {
+  "qid": "Q464404",
+  "sitelinks": 6,
+  "views": 150,
+  "person": false,
+  "offset_meters": 24,
+  "named": true
+ },
+ "node/299513611": {
+  "qid": "Q520185",
+  "sitelinks": 9,
+  "views": 316,
+  "person": false,
+  "offset_meters": 38,
+  "named": true
+ },
+ "node/305581866": {
+  "qid": "Q631056",
+  "sitelinks": 21,
+  "views": 965,
+  "person": false,
+  "offset_meters": 24,
+  "named": true
+ },
+ "node/307734040": {
+  "qid": "Q1503250",
+  "sitelinks": 3,
+  "views": 29,
+  "person": false,
+  "offset_meters": 64,
+  "named": true
+ },
+ "node/307738674": {
+  "qid": "Q152966",
+  "sitelinks": 5,
+  "views": 148,
+  "person": false,
+  "offset_meters": 37,
+  "named": true
+ },
+ "node/3189375851": {
+  "qid": "Q131631",
+  "sitelinks": 51,
+  "views": 13269,
+  "person": false,
+  "offset_meters": 32,
+  "named": true
+ },
+ "node/340004718": {
+  "qid": "Q824403",
+  "sitelinks": 11,
+  "views": 557,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "node/340004719": {
+  "qid": "Q7295591",
+  "sitelinks": 7,
+  "views": 8187,
+  "person": false,
+  "offset_meters": 5,
+  "named": true
+ },
+ "node/348146579": {
+  "qid": "Q1602508",
+  "sitelinks": 3,
+  "views": 35,
+  "person": false,
+  "offset_meters": 9,
+  "named": false
+ },
+ "node/3740121490": {
+  "qid": "Q319071",
+  "sitelinks": 8,
+  "views": 153,
+  "person": false,
+  "offset_meters": 6,
+  "named": true
+ },
+ "node/3754434962": {
+  "qid": "Q1304064",
+  "sitelinks": 3,
+  "views": 85,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "node/5223300524": {
+  "qid": "Q464872",
+  "sitelinks": 11,
+  "views": 256,
+  "person": false,
+  "offset_meters": 38,
+  "named": true
+ },
+ "node/5418179579": {
+  "qid": "Q877933",
+  "sitelinks": 6,
+  "views": 289,
+  "person": false,
+  "offset_meters": 167,
+  "named": true
+ },
+ "node/5418190337": {
+  "qid": "Q201939",
+  "sitelinks": 7,
+  "views": 359,
+  "person": false,
+  "offset_meters": 2,
+  "named": true
+ },
+ "node/5418220511": {
+  "qid": "Q315084",
+  "sitelinks": 10,
+  "views": 825,
+  "person": false,
+  "offset_meters": 13,
+  "named": true
+ },
+ "node/569013243": {
+  "qid": "Q256342",
+  "sitelinks": 5,
+  "views": 262,
+  "person": false,
+  "offset_meters": null,
+  "named": false
+ },
+ "node/582928284": {
+  "qid": "Q259839",
+  "sitelinks": 20,
+  "views": 1877,
+  "person": false,
+  "offset_meters": 156,
+  "named": true
+ },
+ "node/617136804": {
+  "qid": "Q883454",
+  "sitelinks": 6,
+  "views": 159,
+  "person": false,
+  "offset_meters": 16,
+  "named": true
+ },
+ "node/642040534": {
+  "qid": "Q532191",
+  "sitelinks": 11,
+  "views": 821,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "node/656253064": {
+  "qid": "Q857725",
+  "sitelinks": 6,
+  "views": 108,
+  "person": false,
+  "offset_meters": 7,
+  "named": true
+ },
+ "node/656295784": {
+  "qid": "Q435610",
+  "sitelinks": 5,
+  "views": null,
+  "person": false,
+  "offset_meters": 46,
+  "named": false
+ },
+ "node/658959215": {
+  "qid": "Q60563",
+  "sitelinks": 27,
+  "views": 1828,
+  "person": true,
+  "offset_meters": null,
+  "named": false
+ },
+ "node/801551587": {
+  "qid": "Q1585597",
+  "sitelinks": 3,
+  "views": 26,
+  "person": false,
+  "offset_meters": 12,
+  "named": true
+ },
+ "node/953031130": {
+  "qid": "Q832438",
+  "sitelinks": 4,
+  "views": 74,
+  "person": false,
+  "offset_meters": 7,
+  "named": false
+ },
+ "relation/13267477": {
+  "qid": "Q2152243",
+  "sitelinks": 4,
+  "views": null,
+  "person": false,
+  "offset_meters": 856,
+  "named": true
+ },
+ "relation/1394363": {
+  "qid": "Q268492",
+  "sitelinks": 6,
+  "views": 611,
+  "person": false,
+  "offset_meters": 179,
+  "named": true
+ },
+ "relation/1395282": {
+  "qid": "Q994667",
+  "sitelinks": 8,
+  "views": 130,
+  "person": false,
+  "offset_meters": 211,
+  "named": true
+ },
+ "relation/1396807": {
+  "qid": "Q261850",
+  "sitelinks": 6,
+  "views": 236,
+  "person": false,
+  "offset_meters": 65,
+  "named": true
+ },
+ "relation/14471471": {
+  "qid": "Q152974",
+  "sitelinks": 13,
+  "views": 996,
+  "person": false,
+  "offset_meters": 20,
+  "named": true
+ },
+ "relation/147095": {
+  "qid": "Q152979",
+  "sitelinks": 31,
+  "views": 3913,
+  "person": false,
+  "offset_meters": 10,
+  "named": true
+ },
+ "relation/1644123": {
+  "qid": "Q170152",
+  "sitelinks": 36,
+  "views": 1689,
+  "person": false,
+  "offset_meters": 12,
+  "named": true
+ },
+ "relation/19946297": {
+  "qid": "Q445129",
+  "sitelinks": 7,
+  "views": 472,
+  "person": false,
+  "offset_meters": 7,
+  "named": true
+ },
+ "relation/3866522": {
+  "qid": "Q131617",
+  "sitelinks": 53,
+  "views": 4736,
+  "person": false,
+  "offset_meters": 23,
+  "named": true
+ },
+ "relation/4192267": {
+  "qid": "Q636743",
+  "sitelinks": 7,
+  "views": 235,
+  "person": false,
+  "offset_meters": 28,
+  "named": true
+ },
+ "relation/52740": {
+  "qid": "Q872048",
+  "sitelinks": 5,
+  "views": 260,
+  "person": false,
+  "offset_meters": 2,
+  "named": true
+ },
+ "relation/532621": {
+  "qid": "Q162077",
+  "sitelinks": 39,
+  "views": 3268,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "relation/5640807": {
+  "qid": "Q561084",
+  "sitelinks": 16,
+  "views": 2027,
+  "person": false,
+  "offset_meters": 78,
+  "named": true
+ },
+ "relation/6035286": {
+  "qid": "Q260660",
+  "sitelinks": 18,
+  "views": 672,
+  "person": false,
+  "offset_meters": 10,
+  "named": true
+ },
+ "relation/7366154": {
+  "qid": "Q252648",
+  "sitelinks": 39,
+  "views": 6794,
+  "person": false,
+  "offset_meters": 45,
+  "named": true
+ },
+ "relation/7456358": {
+  "qid": "Q1494655",
+  "sitelinks": 3,
+  "views": 30,
+  "person": false,
+  "offset_meters": 4,
+  "named": true
+ },
+ "relation/7456359": {
+  "qid": "Q686548",
+  "sitelinks": 29,
+  "views": 9440,
+  "person": false,
+  "offset_meters": 46,
+  "named": true
+ },
+ "way/10053440": {
+  "qid": "Q250195",
+  "sitelinks": 22,
+  "views": 994,
+  "person": false,
+  "offset_meters": 5,
+  "named": true
+ },
+ "way/10053878": {
+  "qid": "Q383296",
+  "sitelinks": 20,
+  "views": 1997,
+  "person": false,
+  "offset_meters": 202,
+  "named": true
+ },
+ "way/106463846": {
+  "qid": "Q279303",
+  "sitelinks": 11,
+  "views": 148,
+  "person": false,
+  "offset_meters": 19,
+  "named": false
+ },
+ "way/116555850": {
+  "qid": "Q880338",
+  "sitelinks": 5,
+  "views": 1008,
+  "person": false,
+  "offset_meters": 59,
+  "named": true
+ },
+ "way/116642230": {
+  "qid": "Q984018",
+  "sitelinks": 5,
+  "views": 100,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/117873670": {
+  "qid": "Q1419864",
+  "sitelinks": 5,
+  "views": 222,
+  "person": false,
+  "offset_meters": 5,
+  "named": true
+ },
+ "way/1189205212": {
+  "qid": "Q102400",
+  "sitelinks": 76,
+  "views": 41922,
+  "person": false,
+  "offset_meters": 13,
+  "named": true
+ },
+ "way/123421597": {
+  "qid": "Q250166",
+  "sitelinks": 5,
+  "views": 286,
+  "person": false,
+  "offset_meters": 7,
+  "named": false
+ },
+ "way/124911353": {
+  "qid": "Q812286",
+  "sitelinks": 8,
+  "views": 768,
+  "person": false,
+  "offset_meters": 14,
+  "named": true
+ },
+ "way/125213617": {
+  "qid": "Q251948",
+  "sitelinks": 12,
+  "views": 209,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/141518454": {
+  "qid": "Q828220",
+  "sitelinks": 4,
+  "views": 45,
+  "person": false,
+  "offset_meters": 6,
+  "named": true
+ },
+ "way/1430672892": {
+  "qid": "Q2375540",
+  "sitelinks": 4,
+  "views": 167,
+  "person": false,
+  "offset_meters": 22,
+  "named": false
+ },
+ "way/144135867": {
+  "qid": "Q153829",
+  "sitelinks": 9,
+  "views": 94,
+  "person": false,
+  "offset_meters": 19,
+  "named": true
+ },
+ "way/1448291398": {
+  "qid": "Q319310",
+  "sitelinks": 4,
+  "views": 73,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "way/150797475": {
+  "qid": "Q1208925",
+  "sitelinks": 7,
+  "views": 307,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/150797531": {
+  "qid": "Q697782",
+  "sitelinks": 21,
+  "views": 2462,
+  "person": false,
+  "offset_meters": 2,
+  "named": true
+ },
+ "way/150797532": {
+  "qid": "Q707673",
+  "sitelinks": 19,
+  "views": 612,
+  "person": false,
+  "offset_meters": 34,
+  "named": true
+ },
+ "way/152093774": {
+  "qid": "Q879736",
+  "sitelinks": 5,
+  "views": 261,
+  "person": false,
+  "offset_meters": 9,
+  "named": true
+ },
+ "way/156435529": {
+  "qid": "Q264691",
+  "sitelinks": 19,
+  "views": 715,
+  "person": false,
+  "offset_meters": 116,
+  "named": true
+ },
+ "way/15804929": {
+  "qid": "Q699614",
+  "sitelinks": 26,
+  "views": 3061,
+  "person": false,
+  "offset_meters": 48,
+  "named": true
+ },
+ "way/159075298": {
+  "qid": "Q260223",
+  "sitelinks": 42,
+  "views": 3587,
+  "person": false,
+  "offset_meters": 1715,
+  "named": true
+ },
+ "way/16129581": {
+  "qid": "Q318058",
+  "sitelinks": 6,
+  "views": 466,
+  "person": false,
+  "offset_meters": 22,
+  "named": true
+ },
+ "way/16723611": {
+  "qid": "Q707660",
+  "sitelinks": 14,
+  "views": 164,
+  "person": false,
+  "offset_meters": 32,
+  "named": true
+ },
+ "way/18956760": {
+  "qid": "Q520455",
+  "sitelinks": 4,
+  "views": null,
+  "person": false,
+  "offset_meters": 8,
+  "named": true
+ },
+ "way/18961351": {
+  "qid": "Q3995164",
+  "sitelinks": 5,
+  "views": 611,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/19330628": {
+  "qid": "Q321485",
+  "sitelinks": 15,
+  "views": 217,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/19679713": {
+  "qid": "Q1677091",
+  "sitelinks": 6,
+  "views": 59,
+  "person": false,
+  "offset_meters": 126,
+  "named": true
+ },
+ "way/205806197": {
+  "qid": "Q874045",
+  "sitelinks": 6,
+  "views": 865,
+  "person": false,
+  "offset_meters": 31,
+  "named": false
+ },
+ "way/225698612": {
+  "qid": "Q167193",
+  "sitelinks": 44,
+  "views": 8178,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "way/22727580": {
+  "qid": "Q254294",
+  "sitelinks": 20,
+  "views": 1607,
+  "person": false,
+  "offset_meters": 0,
+  "named": true
+ },
+ "way/228534603": {
+  "qid": "Q707645",
+  "sitelinks": 21,
+  "views": 2412,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/23458583": {
+  "qid": "Q707679",
+  "sitelinks": 18,
+  "views": 679,
+  "person": false,
+  "offset_meters": 49,
+  "named": true
+ },
+ "way/237426208": {
+  "qid": "Q262234",
+  "sitelinks": 18,
+  "views": 1247,
+  "person": false,
+  "offset_meters": 11,
+  "named": true
+ },
+ "way/240014249": {
+  "qid": "Q686629",
+  "sitelinks": 19,
+  "views": 1066,
+  "person": false,
+  "offset_meters": 23,
+  "named": true
+ },
+ "way/24164375": {
+  "qid": "Q161751",
+  "sitelinks": 10,
+  "views": 532,
+  "person": false,
+  "offset_meters": 2,
+  "named": false
+ },
+ "way/24164434": {
+  "qid": "Q320903",
+  "sitelinks": 10,
+  "views": 179,
+  "person": false,
+  "offset_meters": 4,
+  "named": true
+ },
+ "way/24246138": {
+  "qid": "Q1642649",
+  "sitelinks": 4,
+  "views": 93,
+  "person": false,
+  "offset_meters": 10,
+  "named": true
+ },
+ "way/244969498": {
+  "qid": "Q822301",
+  "sitelinks": 12,
+  "views": 982,
+  "person": false,
+  "offset_meters": 8,
+  "named": true
+ },
+ "way/24513641": {
+  "qid": "Q247638",
+  "sitelinks": 12,
+  "views": 524,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "way/25430646": {
+  "qid": "Q835542",
+  "sitelinks": 9,
+  "views": 82,
+  "person": false,
+  "offset_meters": 8,
+  "named": true
+ },
+ "way/25440202": {
+  "qid": "Q250951",
+  "sitelinks": 12,
+  "views": 301,
+  "person": false,
+  "offset_meters": 8,
+  "named": true
+ },
+ "way/25505389": {
+  "qid": "Q1681903",
+  "sitelinks": 3,
+  "views": null,
+  "person": false,
+  "offset_meters": 16,
+  "named": false
+ },
+ "way/25505402": {
+  "qid": "Q251712",
+  "sitelinks": 21,
+  "views": 4071,
+  "person": false,
+  "offset_meters": 5,
+  "named": true
+ },
+ "way/25514390": {
+  "qid": "Q259799",
+  "sitelinks": 25,
+  "views": 2141,
+  "person": false,
+  "offset_meters": 19,
+  "named": true
+ },
+ "way/25695553": {
+  "qid": "Q454217",
+  "sitelinks": 6,
+  "views": 284,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "way/270851796": {
+  "qid": "Q702533",
+  "sitelinks": 14,
+  "views": 606,
+  "person": false,
+  "offset_meters": 31,
+  "named": true
+ },
+ "way/27296087": {
+  "qid": "Q1562192",
+  "sitelinks": 3,
+  "views": null,
+  "person": false,
+  "offset_meters": 11,
+  "named": true
+ },
+ "way/27910913": {
+  "qid": "Q875536",
+  "sitelinks": 7,
+  "views": 62,
+  "person": false,
+  "offset_meters": 3,
+  "named": false
+ },
+ "way/27959434": {
+  "qid": "Q523652",
+  "sitelinks": 12,
+  "views": 210,
+  "person": false,
+  "offset_meters": 19,
+  "named": true
+ },
+ "way/28026044": {
+  "qid": "Q473832",
+  "sitelinks": 6,
+  "views": 195,
+  "person": false,
+  "offset_meters": 13,
+  "named": true
+ },
+ "way/280336045": {
+  "qid": "Q1961427",
+  "sitelinks": 12,
+  "views": 1017,
+  "person": false,
+  "offset_meters": 17,
+  "named": true
+ },
+ "way/28132472": {
+  "qid": "Q1896579",
+  "sitelinks": 4,
+  "views": null,
+  "person": false,
+  "offset_meters": 9,
+  "named": false
+ },
+ "way/288804074": {
+  "qid": "Q462460",
+  "sitelinks": 8,
+  "views": 51,
+  "person": false,
+  "offset_meters": 2,
+  "named": true
+ },
+ "way/296876557": {
+  "qid": "Q1959005",
+  "sitelinks": 4,
+  "views": 101,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/298266716": {
+  "qid": "Q703212",
+  "sitelinks": 27,
+  "views": 1721,
+  "person": false,
+  "offset_meters": 11,
+  "named": true
+ },
+ "way/30419789": {
+  "qid": "Q2323050",
+  "sitelinks": 5,
+  "views": 43,
+  "person": false,
+  "offset_meters": 6,
+  "named": true
+ },
+ "way/31095497": {
+  "qid": "Q872376",
+  "sitelinks": 4,
+  "views": 38,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "way/31358710": {
+  "qid": "Q1355772",
+  "sitelinks": 5,
+  "views": 53,
+  "person": false,
+  "offset_meters": 4,
+  "named": true
+ },
+ "way/325929848": {
+  "qid": "Q266759",
+  "sitelinks": 17,
+  "views": 1904,
+  "person": false,
+  "offset_meters": 25,
+  "named": true
+ },
+ "way/32945956": {
+  "qid": "Q874511",
+  "sitelinks": 4,
+  "views": null,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/33418524": {
+  "qid": "Q176018",
+  "sitelinks": 6,
+  "views": 83,
+  "person": false,
+  "offset_meters": 8,
+  "named": true
+ },
+ "way/337782843": {
+  "qid": "Q254394",
+  "sitelinks": 15,
+  "views": 694,
+  "person": false,
+  "offset_meters": 10,
+  "named": true
+ },
+ "way/36943165": {
+  "qid": "Q265745",
+  "sitelinks": 22,
+  "views": 3505,
+  "person": false,
+  "offset_meters": 12,
+  "named": false
+ },
+ "way/37389806": {
+  "qid": "Q320201",
+  "sitelinks": 5,
+  "views": 67,
+  "person": false,
+  "offset_meters": 12,
+  "named": false
+ },
+ "way/37681986": {
+  "qid": "Q323259",
+  "sitelinks": 5,
+  "views": 40,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/3810527": {
+  "qid": "Q251087",
+  "sitelinks": 12,
+  "views": 387,
+  "person": false,
+  "offset_meters": 9,
+  "named": false
+ },
+ "way/3812129": {
+  "qid": "Q1149563",
+  "sitelinks": 3,
+  "views": 13,
+  "person": false,
+  "offset_meters": 34,
+  "named": true
+ },
+ "way/388187792": {
+  "qid": "Q2648512",
+  "sitelinks": 8,
+  "views": 322,
+  "person": false,
+  "offset_meters": 15,
+  "named": false
+ },
+ "way/39541244": {
+  "qid": "Q3995164",
+  "sitelinks": 5,
+  "views": 611,
+  "person": false,
+  "offset_meters": 36,
+  "named": true
+ },
+ "way/400345387": {
+  "qid": "Q538348",
+  "sitelinks": 14,
+  "views": 599,
+  "person": false,
+  "offset_meters": 13,
+  "named": true
+ },
+ "way/4054817": {
+  "qid": "Q439458",
+  "sitelinks": 18,
+  "views": 170,
+  "person": false,
+  "offset_meters": 5,
+  "named": true
+ },
+ "way/420564332": {
+  "qid": "Q567568",
+  "sitelinks": 10,
+  "views": 955,
+  "person": false,
+  "offset_meters": 5,
+  "named": true
+ },
+ "way/4428419": {
+  "qid": "Q1455683",
+  "sitelinks": 4,
+  "views": 59,
+  "person": false,
+  "offset_meters": 77,
+  "named": true
+ },
+ "way/4647135": {
+  "qid": "Q154568",
+  "sitelinks": 46,
+  "views": 4372,
+  "person": false,
+  "offset_meters": 2,
+  "named": true
+ },
+ "way/4648907": {
+  "qid": "Q875597",
+  "sitelinks": 4,
+  "views": 136,
+  "person": false,
+  "offset_meters": 51,
+  "named": true
+ },
+ "way/46617421": {
+  "qid": "Q1310797",
+  "sitelinks": 3,
+  "views": null,
+  "person": false,
+  "offset_meters": 72,
+  "named": true
+ },
+ "way/471620092": {
+  "qid": "Q1372880",
+  "sitelinks": 3,
+  "views": null,
+  "person": false,
+  "offset_meters": 26,
+  "named": true
+ },
+ "way/47515468": {
+  "qid": "Q152973",
+  "sitelinks": 22,
+  "views": 11024,
+  "person": false,
+  "offset_meters": 1,
+  "named": false
+ },
+ "way/48439982": {
+  "qid": "Q202105",
+  "sitelinks": 4,
+  "views": null,
+  "person": false,
+  "offset_meters": 2,
+  "named": true
+ },
+ "way/48605346": {
+  "qid": "Q875754",
+  "sitelinks": 8,
+  "views": 76,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/52103816": {
+  "qid": "Q567400",
+  "sitelinks": 13,
+  "views": 367,
+  "person": false,
+  "offset_meters": 3,
+  "named": true
+ },
+ "way/53104273": {
+  "qid": "Q372317",
+  "sitelinks": 20,
+  "views": 2623,
+  "person": false,
+  "offset_meters": 118,
+  "named": false
+ },
+ "way/53157733": {
+  "qid": "Q1615349",
+  "sitelinks": 3,
+  "views": 26,
+  "person": false,
+  "offset_meters": 6,
+  "named": true
+ },
+ "way/54226224": {
+  "qid": "Q1502801",
+  "sitelinks": 3,
+  "views": 364,
+  "person": false,
+  "offset_meters": 1,
+  "named": false
+ },
+ "way/55802676": {
+  "qid": "Q1340606",
+  "sitelinks": 4,
+  "views": 59,
+  "person": false,
+  "offset_meters": 5,
+  "named": false
+ },
+ "way/62216236": {
+  "qid": "Q1594945",
+  "sitelinks": 4,
+  "views": null,
+  "person": false,
+  "offset_meters": 8,
+  "named": true
+ },
+ "way/664886022": {
+  "qid": "Q456586",
+  "sitelinks": 11,
+  "views": 591,
+  "person": false,
+  "offset_meters": 20,
+  "named": true
+ },
+ "way/77649044": {
+  "qid": "Q318804",
+  "sitelinks": 5,
+  "views": 98,
+  "person": false,
+  "offset_meters": 15,
+  "named": false
+ },
+ "way/79817170": {
+  "qid": "Q520185",
+  "sitelinks": 9,
+  "views": 316,
+  "person": false,
+  "offset_meters": 87,
+  "named": false
+ },
+ "way/83892492": {
+  "qid": "Q318800",
+  "sitelinks": 6,
+  "views": 77,
+  "person": false,
+  "offset_meters": 1,
+  "named": false
+ },
+ "way/85213217": {
+  "qid": "Q264573",
+  "sitelinks": 13,
+  "views": 754,
+  "person": false,
+  "offset_meters": 16,
+  "named": true
+ },
+ "way/8585003": {
+  "qid": "Q2413504",
+  "sitelinks": 11,
+  "views": 1361,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/88438056": {
+  "qid": "Q328188",
+  "sitelinks": 10,
+  "views": 134,
+  "person": false,
+  "offset_meters": 1,
+  "named": true
+ },
+ "way/91268639": {
+  "qid": "Q524044",
+  "sitelinks": 10,
+  "views": 75,
+  "person": false,
+  "offset_meters": 2,
+  "named": true
+ },
+ "way/96753009": {
+  "qid": "Q707669",
+  "sitelinks": 23,
+  "views": 1400,
+  "person": false,
+  "offset_meters": 11,
+  "named": true
+ },
+ "way/98064749": {
+  "qid": "Q874045",
+  "sitelinks": 6,
+  "views": 865,
+  "person": false,
+  "offset_meters": 24,
+  "named": true
+ }
+}

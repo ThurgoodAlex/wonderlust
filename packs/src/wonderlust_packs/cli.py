@@ -12,7 +12,6 @@ from pathlib import Path
 
 from . import pack_id
 from .cities import get_city
-from .must_see import MUST_SEE, mark_must_see
 from .neighborhoods import extract_neighborhoods
 from .opl import read_opl
 from .overpass import fetch, places_query
@@ -82,9 +81,6 @@ def main(argv: list[str] | None = None) -> int:
         osm_timestamp=places_data["osm3s"]["timestamp_osm_base"],
         neighbors_per_place=args.neighbors,
     )
-    if missing := mark_must_see(pack, MUST_SEE.get(city.slug, frozenset())):
-        # OSM ids change over time; the pack is still usable, but the list needs a look.
-        log(f"Warning: must-see places not in this pack: {', '.join(missing)}")
     stations, missing_stations = fetch_stations(city, raw_dir, refresh=args.refresh)
     if missing_stations:
         log(f"Warning: stations not found: {', '.join(missing_stations)}")

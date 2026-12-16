@@ -47,4 +47,8 @@ def classify(tags: Mapping[str, str]) -> str | None:
         return "memorial"
     if tags.get("amenity") == "place_of_worship" and is_notable(tags):
         return "church"
+    # Famous squares (Old Town Square, Marienplatz) are sights in their own right; most squares
+    # are just street names.
+    if tags.get("place") == "square" and is_notable(tags):
+        return "attraction"
     return None

@@ -238,6 +238,32 @@ describe('solvePlan', () => {
     expect(stop === undefined ? plan.warnings.length > 0 : stop.pinned).toBe(true);
   });
 
+  it('feeds a day near a pin that lies outside its area', () => {
+    // The day's sights are around x = 0; the only café is next to a pin 3.5 km east, beyond
+    // the area's radius.
+    const sights: FixturePlace[] = Array.from({ length: 30 }, (_, i) => ({
+      name: `Sight ${i}`,
+      category: 'museum',
+      x: (i % 6) * 120,
+      y: Math.floor(i / 6) * 120,
+      hours: daily(h(10), h(18)),
+    }));
+    const city = fixturePack([
+      { name: 'Far Gallery', category: 'gallery', x: 3500, y: 0, hours: daily(h(10), h(18)) },
+      { name: 'Halfway Park', category: 'park', x: 1800, y: 0 },
+      { name: 'Corner Café', category: 'cafe', x: 3550, y: 50, hours: daily(h(8), h(18)) },
+      ...sights,
+    ]);
+    const pins = [
+      { place: 0, dayIndex: 0 },
+      { place: 1, dayIndex: 0 },
+    ];
+    const req = request({ days: 1, pins, prefs: { pace: 'packed' } });
+    const plan = solvePlan(city, req);
+    expect(checkPlan(city, req, plan)).toEqual([]);
+    expect(plan.days[0]?.stops.some((s) => s.place === 2 && s.role !== 'visit')).toBe(true);
+  });
+
   it('warns about a pin that cannot fit its day', () => {
     const tiny = fixturePack([
       { name: 'Tuesday Museum', category: 'museum', x: 0, y: 0, hours: [[1, h(10), h(18)]] },

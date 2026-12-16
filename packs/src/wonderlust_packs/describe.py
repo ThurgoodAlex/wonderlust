@@ -74,6 +74,7 @@ _SIMPLE_KINDS: tuple[tuple[str, str, str], ...] = (
     ("shop", "second_hand", "Second-hand shop"),
     ("shop", "antiques", "Antiques shop"),
     ("shop", "music", "Record shop"),
+    ("place", "square", "Square"),
 )
 _MUSEUMS = {
     "art": "Art museum",

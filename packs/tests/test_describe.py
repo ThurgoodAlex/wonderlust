@@ -45,6 +45,7 @@ from wonderlust_packs.describe import (
         ({"leisure": "garden"}, "Garden"),
         ({"shop": "second_hand"}, "Second-hand shop"),
         ({"shop": "music"}, "Record shop"),
+        ({"place": "square", "tourism": "attraction"}, "Square"),
         ({"tourism": "attraction", "man_made": "tower"}, "Tower"),
         ({"tourism": "attraction"}, "Sight"),
         ({"shop": "bakery"}, None),

@@ -23,7 +23,8 @@ on:
         type: choice
         # stations: only add the curated stations and country to the committed pack (ADR-017).
         # descriptions: only add kinds and descriptions to the committed pack.
-        options: [both, pack, tiles, stations, descriptions]
+        # must-sees: only rank the committed pack's must-sees again, with fresh signals.
+        options: [both, pack, tiles, stations, descriptions, must-sees]
 
 permissions:
   contents: write
@@ -70,7 +71,7 @@ jobs:
         if: inputs.build == 'both' || inputs.build == 'pack'
         run: uv run build-pack "$CITY" --refresh --out ../web/public/packs 2>&1 | tee build.log
       - name: Add descriptions
-        if: inputs.build != 'tiles' && inputs.build != 'stations'
+        if: inputs.build != 'tiles' && inputs.build != 'stations' && inputs.build != 'must-sees'
         run: |
           pack="../web/public/packs/${CITY}.v1.json"
           uv run add-descriptions "$CITY" "$pack" --print-ids > place-ids.txt
@@ -79,6 +80,16 @@ jobs:
           osmium getid city.osm.pbf -i place-ids.txt -f opl,add_metadata=false -o place-tags.opl \
             || echo "Some places are not in the extract"
           uv run add-descriptions "$CITY" "$pack" --tags place-tags.opl 2>&1 | tee -a build.log
+      - name: Rank must-sees
+        if: inputs.build == 'both' || inputs.build == 'pack' || inputs.build == 'must-sees'
+        run: |
+          pack="../web/public/packs/${CITY}.v1.json"
+          if [ ! -f place-tags.opl ]; then
+            uv run add-descriptions "$CITY" "$pack" --print-ids > place-ids.txt
+            osmium getid city.osm.pbf -i place-ids.txt -f opl,add_metadata=false -o place-tags.opl \
+              || echo "Some places are not in the extract"
+          fi
+          uv run rank-must-sees "$CITY" "$pack" --tags place-tags.opl 2>&1 | tee -a build.log
       - uses: actions/setup-java@v6
         if: inputs.build == 'both' || inputs.build == 'tiles'
         with:
@@ -105,7 +116,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add ../web/public/packs
+          git add ../web/public/packs must-sees
           git commit -m "feat: build ${CITY} city pack (${BUILD})" -m "$(cat build.log)"
           git push origin "$branch"
           { echo "Pushed \`$branch\`"; echo '```'; cat build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
