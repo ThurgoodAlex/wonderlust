@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   cityName,
   dateRange,
@@ -18,7 +18,7 @@ import {
   type Trip,
 } from '../plan/trip';
 import type { OfflineState } from '../offline/offline';
-import { GlobeIcon, PlusIcon, ShareIcon, SlidersIcon, StarIcon } from './icons';
+import { GlobeIcon, MoreIcon, PlusIcon, ShareIcon, SlidersIcon, StarIcon } from './icons';
 import { dayColor } from './dayColors';
 import { DayBadge } from './ui';
 
@@ -131,12 +131,13 @@ export function TopBar(props: Props) {
         </button>
 
         <nav aria-label="Open" className="ml-auto flex shrink-0 gap-1.5">
-          {/* Starting a trip is the main thing to do here, so it gets words, not just an icon. */}
+          {/* Starting a trip is the main thing to do here, so it gets words, not just an icon.
+              On a phone with a trip open it moves into the More menu to leave room for the name. */}
           <button
             type="button"
             aria-pressed={panel === 'new'}
             title="New trip"
-            className={`flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-[12px] px-3 text-sm font-extrabold shadow-[0_3px_0_var(--color-rail)] transition active:translate-y-[2px] active:shadow-none ${
+            className={`${trip ? 'hidden sm:flex' : 'flex'} h-10 min-w-10 items-center justify-center gap-1.5 rounded-[12px] px-3 text-sm font-extrabold shadow-[0_3px_0_var(--color-rail)] transition active:translate-y-[2px] active:shadow-none ${
               panel === 'new' ? 'bg-steel text-ink' : 'bg-ink text-white hover:bg-ink-soft'
             }`}
             onClick={() => toggle('new')}
@@ -160,13 +161,39 @@ export function TopBar(props: Props) {
                 label="Share card"
                 on={false}
                 disabled={!props.canShare}
+                wideOnly
                 onClick={props.onShare}
               >
                 <ShareIcon className="h-5 w-5" />
               </IconButton>
+              <MoreMenu
+                items={[
+                  {
+                    label: 'New trip',
+                    icon: <PlusIcon className="h-5 w-5" />,
+                    onClick: () => toggle('new'),
+                  },
+                  {
+                    label: 'Share card',
+                    icon: <ShareIcon className="h-5 w-5" />,
+                    disabled: !props.canShare,
+                    onClick: props.onShare,
+                  },
+                  {
+                    label: 'Travel board',
+                    icon: <GlobeIcon className="h-5 w-5" />,
+                    onClick: () => toggle('board'),
+                  },
+                ]}
+              />
             </>
           )}
-          <IconButton label="Travel board" on={panel === 'board'} onClick={() => toggle('board')}>
+          <IconButton
+            label="Travel board"
+            on={panel === 'board'}
+            wideOnly={trip !== null}
+            onClick={() => toggle('board')}
+          >
             <GlobeIcon className="h-5 w-5" />
           </IconButton>
         </nav>
@@ -331,6 +358,10 @@ function IconButton(props: {
   label: string;
   on: boolean;
   disabled?: boolean;
+  /** Shown on wide screens only: on a phone it lives in the More menu. */
+  wideOnly?: boolean;
+  /** For a button that opens a menu: whether it is open. */
+  expanded?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -339,9 +370,11 @@ function IconButton(props: {
       type="button"
       title={props.label}
       aria-label={props.label}
-      aria-pressed={props.on}
+      {...(props.expanded === undefined
+        ? { 'aria-pressed': props.on }
+        : { 'aria-expanded': props.expanded, 'aria-haspopup': 'menu' as const })}
       disabled={props.disabled}
-      className={`grid h-10 w-10 place-items-center rounded-[12px] transition duration-200 ease-[var(--ease-spring)] active:scale-90 disabled:opacity-35 ${
+      className={`${props.wideOnly ? 'hidden sm:grid' : 'grid'} h-10 w-10 place-items-center rounded-[12px] transition duration-200 ease-[var(--ease-spring)] active:scale-90 disabled:opacity-35 ${
         props.on
           ? 'bg-ink text-white shadow-[0_3px_0_#000]'
           : 'bg-steel text-ink shadow-[0_3px_0_var(--color-rail)] hover:-translate-y-0.5'
@@ -350,5 +383,63 @@ function IconButton(props: {
     >
       {props.children}
     </button>
+  );
+}
+
+interface MenuItem {
+  readonly label: string;
+  readonly icon: ReactNode;
+  readonly disabled?: boolean;
+  readonly onClick: () => void;
+}
+
+/** On a phone, the less used buttons fold into one, so the trip's name has room to show. */
+function MoreMenu({ items }: { items: readonly MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  return (
+    <div ref={root} className="relative sm:hidden">
+      <IconButton label="More" on={open} expanded={open} onClick={() => setOpen(!open)}>
+        <MoreIcon className="h-5 w-5" />
+      </IconButton>
+      {open && (
+        <div
+          role="menu"
+          className="wl-drop-in absolute top-12 right-0 z-30 w-48 rounded-[16px] bg-sheet p-1.5 shadow-[0_4px_0_var(--color-rail),0_12px_30px_-14px_rgb(0_0_0/0.45)]"
+        >
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              disabled={item.disabled}
+              className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-sm font-extrabold hover:bg-steel/70 disabled:opacity-35"
+              onClick={() => {
+                setOpen(false);
+                item.onClick();
+              }}
+            >
+              {item.icon}
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
