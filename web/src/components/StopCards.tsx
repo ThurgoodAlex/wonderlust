@@ -11,6 +11,7 @@ import type { PlaceInfo } from '../solver/protocol';
 import { dayColor } from './dayColors';
 import { CheckIcon, CloseIcon, NoteIcon, PinIcon, PlayIcon } from './icons';
 import { LABEL } from './styles';
+import { freeTimeBefore } from '../plan/labels';
 
 interface Props {
   readonly trip: Trip;
@@ -228,6 +229,7 @@ function StopCard({
   const info = places[stop.place];
   const color = dayColor(day.dayIndex);
   const hours = info?.openingHours && info.openingHours !== 'demo' ? info.openingHours : null;
+  const freeTime = freeTimeBefore(stop);
 
   return (
     <article
@@ -271,6 +273,7 @@ function StopCard({
         {stop.pinned && <Tag>Kept</Tag>}
         {changed.has(stop.place) && <Tag tone="fresh">New</Tag>}
         {visited && <Tag tone="done">Been here</Tag>}
+        {freeTime && <Tag>{freeTime}</Tag>}
       </div>
       <p className={`mt-1.5 text-[13px] leading-snug text-ink-soft ${on ? '' : 'line-clamp-3'}`}>
         {stop.why.replace(/^Picked because: /, '')}

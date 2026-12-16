@@ -1,6 +1,6 @@
 import { DEFAULT_PREFERENCES } from '@wonderlust/engine';
 import { describe, expect, it } from 'vitest';
-import { cityName, dateRange, tasteSummary } from './labels';
+import { cityName, dateRange, freeTimeBefore, tasteSummary } from './labels';
 import { newTrip } from './trip';
 
 const trip = newTrip('prague', 't1', new Date(2027, 8, 14, 10));
@@ -30,5 +30,17 @@ describe('labels', () => {
       },
     };
     expect(tasteSummary(tuned)).toBe('Packed pace · History · Art · free-leaning · no chains');
+  });
+});
+
+describe('freeTimeBefore', () => {
+  it('labels a long wait before a stop as free time', () => {
+    expect(freeTimeBefore({ arrive: 900, start: 990 })).toBe('1 h 30 min free before this');
+    expect(freeTimeBefore({ arrive: 900, start: 960 })).toBe('1 h free before this');
+    expect(freeTimeBefore({ arrive: 900, start: 950 })).toBe('50 min free before this');
+  });
+
+  it('says nothing about a short wait', () => {
+    expect(freeTimeBefore({ arrive: 900, start: 930 })).toBeNull();
   });
 });

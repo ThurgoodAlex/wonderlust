@@ -64,3 +64,22 @@ export function tasteSummary(trip: Trip): string {
   ];
   return [`${pace} pace`, ...liked.slice(0, 3), ...extras.filter(Boolean)].join(' · ');
 }
+
+/** Shorter waits read as a slow walk or a long look, not as time to fill. */
+export const FREE_TIME_MIN_MINUTES = 45;
+
+/**
+ * The free time before a stop: the wait between arriving and the stop starting (it opens later,
+ * or it's a meal with a set time), e.g. `1 h 30 min free`. Null when the wait is short.
+ */
+export function freeTimeBefore(stop: {
+  readonly arrive: number;
+  readonly start: number;
+}): string | null {
+  const minutes = Math.round(stop.start - stop.arrive);
+  if (minutes < FREE_TIME_MIN_MINUTES) return null;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const parts = [hours > 0 ? `${hours} h` : '', rest > 0 ? `${rest} min` : ''].filter(Boolean);
+  return `${parts.join(' ')} free before this`;
+}

@@ -68,6 +68,7 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
   let clock = ctx.pace.dayStart;
   let walked = 0;
   let visited = 0;
+  let sightseeing = 0;
   const origin = ctx.origin;
   let previous: number | undefined = origin && 'place' in origin ? origin.place : undefined;
   let lastFoodEnd = ctx.lastFoodEnd ?? -Infinity;
@@ -103,7 +104,8 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
 
     walked += walk;
     visited += duration;
-    if (walked + visited > ctx.pace.budgetMinutes) return null;
+    if (!meal || ctx.pace.mealsInBudget) sightseeing += duration;
+    if (walked + sightseeing > ctx.pace.budgetMinutes) return null;
 
     stops.push({
       ...stop,

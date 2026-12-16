@@ -1,64 +1,64 @@
 # Eval results
 
-Run 2026-12-16T01:31:39.702Z at `d6c1e22-dirty` on `prague@v1`, `vienna@v1`, `salzburg@v1`, `munich@v1`, `new-york@v1`.
+Run 2026-12-16T01:42:42.720Z at `286e83c-dirty` on `prague@v1`, `vienna@v1`, `salzburg@v1`, `munich@v1`, `new-york@v1`.
 Regenerate with `npm run eval`. Cases are in `evals/src/cases.ts`; plans are in
 [plans.md](plans.md) for human rating.
 
-**Hard checks: 43/43 cases pass.** Slowest solve 554 ms
+**Hard checks: 43/43 cases pass.** Slowest solve 621 ms
 (target 1000 ms on a phone; these times are from the machine that ran the evals).
 
 | Mean over cases                                | Value |
 | ---------------------------------------------- | ----- |
-| Score per stop                                 | 3.97  |
-| Visits per day                                 | 6.2   |
-| Variety (distinct categories ÷ visits per day) | 0.72  |
-| Off-the-beaten-path ratio                      | 27%   |
-| Visits with paid entry (tagged or by category) | 14%   |
-| Walking minutes per day                        | 56    |
-| Stops on assumed hours                         | 50%   |
+| Score per stop                                 | 4.12  |
+| Visits per day                                 | 6.9   |
+| Variety (distinct categories ÷ visits per day) | 0.73  |
+| Off-the-beaten-path ratio                      | 26%   |
+| Visits with paid entry (tagged or by category) | 20%   |
+| Walking minutes per day                        | 68    |
+| Stops on assumed hours                         | 48%   |
 
 | Case                         | Days | Checks | Solve ms | Score | Δ score | Score/stop | Visits/day | Variety | Off-beat | Paid | Walk/day | Max walk | Assumed hrs | Warnings |
 | ---------------------------- | ---: | ------ | -------: | ----: | ------: | ---------: | ---------: | ------: | -------: | ---: | -------: | -------: | ----------: | -------: |
-| first-timer-weekend          |    2 | pass   |      154 |  77.5 |    +1.0 |       3.69 |        7.5 |    0.67 |      10% |  27% |       52 |       65 |         62% |        0 |
-| history-3d                   |    3 | pass   |      180 | 147.3 |    -2.8 |       4.60 |        7.7 |    0.65 |       9% |  13% |       51 |       58 |         66% |        0 |
-| museums-monday               |    1 | pass   |       47 |  40.3 |    -2.3 |       5.03 |        5.0 |    1.00 |       0% |  20% |       72 |       72 |         38% |        0 |
-| museums-tuesday              |    1 | pass   |       45 |  44.3 |    +1.5 |       4.92 |        6.0 |    0.67 |       0% |  17% |       66 |       66 |         44% |        0 |
-| art-relaxed                  |    2 | pass   |       51 |  43.8 |    -7.3 |       3.37 |        3.5 |    0.71 |      31% |  14% |       41 |       44 |         38% |        0 |
-| views-and-parks              |    2 | pass   |      112 |  98.3 |    +2.8 |       4.47 |        8.0 |    0.50 |      14% |  38% |       59 |       68 |         59% |        0 |
-| bookish-offbeat              |    2 | pass   |      105 |  64.5 |    +1.8 |       3.23 |        7.0 |    0.44 |     100% |   0% |       48 |       54 |         15% |        0 |
-| cafe-hopper                  |    3 | pass   |       34 |  39.0 |    -3.0 |       3.25 |        1.0 |    1.00 |     100% |   0% |       10 |       14 |          0% |        0 |
-| foodie                       |    2 | pass   |      103 |  95.3 |    -3.3 |       5.01 |        6.5 |    0.70 |      16% |  23% |       63 |       66 |         47% |        0 |
-| nightlife-friday             |    1 | pass   |       47 |  57.3 |    +0.5 |       4.40 |       10.0 |    0.60 |       0% |  10% |       89 |       89 |         54% |        0 |
-| offbeat-explorer             |    3 | pass   |      143 |  59.5 |    -2.5 |       1.92 |        7.3 |    0.59 |      52% |   0% |       46 |       55 |         58% |        0 |
-| packed-5d                    |    5 | pass   |      535 | 271.8 |    +1.8 |       4.31 |        9.6 |    0.64 |      11% |  19% |       71 |       99 |         65% |        0 |
-| relaxed-5d                   |    5 | pass   |      101 | 116.5 |   -14.3 |       3.76 |        3.2 |    0.90 |      39% |  31% |       34 |       54 |         48% |        0 |
-| week-long                    |    7 | pass   |      554 | 281.0 |    +0.8 |       3.96 |        7.1 |    0.66 |      18% |  14% |       53 |       66 |         65% |        0 |
-| sunday-only                  |    1 | pass   |       94 |  43.0 |    +7.0 |       4.30 |        7.0 |    0.57 |       0% |  43% |       93 |       93 |         80% |        0 |
-| sparse-markets               |    2 | pass   |      111 |  68.8 |    -2.0 |       3.62 |        6.5 |    0.62 |      26% |  38% |       65 |       69 |         53% |        0 |
-| sparse-vinyl                 |    1 | pass   |       32 |  15.8 |    +1.0 |       2.25 |        4.0 |    0.50 |     100% |   0% |       40 |       40 |         14% |        0 |
-| defaults-3d                  |    3 | pass   |      177 | 109.8 |    -1.5 |       3.43 |        7.7 |    0.69 |       9% |  13% |       55 |       60 |         59% |        0 |
-| classic-pins                 |    3 | pass   |      169 | 128.8 |    -6.0 |       4.15 |        7.3 |    0.64 |      10% |  14% |       55 |       63 |         61% |        0 |
-| many-pins-one-day            |    2 | pass   |       98 |  91.8 |    -0.5 |       4.17 |        8.5 |    0.66 |       9% |  18% |       85 |       94 |         64% |        0 |
-| pin-closed-church            |    1 | pass   |       50 |  44.8 |    +1.5 |       4.47 |        7.0 |    0.57 |       0% |  14% |       86 |       86 |         50% |        1 |
-| exclude-landmarks            |    2 | pass   |      109 | 101.8 |    +1.3 |       4.63 |        8.0 |    0.69 |       9% |  19% |       46 |       49 |         73% |        0 |
-| independent-food             |    1 | pass   |       35 |  39.0 |    -2.5 |       5.57 |        4.0 |    1.00 |      14% |   0% |       48 |       48 |         57% |        0 |
-| every-interest               |    3 | pass   |      179 | 134.8 |    +4.5 |       4.21 |        7.7 |    0.69 |      16% |  13% |       62 |       69 |         56% |        0 |
-| budget-free-3d               |    3 | pass   |      182 | 105.0 |       0 |       3.39 |        7.3 |    0.78 |      16% |   9% |       75 |       95 |         68% |        0 |
-| budget-free-museums          |    3 | pass   |      203 | 139.5 |   -10.3 |       4.36 |        7.7 |    0.57 |      16% |   0% |       72 |       77 |         63% |        0 |
-| budget-splurge-3d            |    3 | pass   |      203 | 112.0 |    +1.8 |       3.50 |        7.7 |    0.74 |       9% |  30% |       53 |       63 |         56% |        0 |
-| vienna-first-timer-weekend   |    2 | pass   |       99 |  70.0 |    -2.3 |       3.89 |        6.0 |    0.92 |       6% |  17% |       49 |       52 |         50% |        0 |
-| vienna-history-monday        |    2 | pass   |      127 | 112.8 |    +4.8 |       5.13 |        8.0 |    0.69 |       5% |   6% |       68 |       70 |         68% |        0 |
-| vienna-food-offbeat          |    2 | pass   |       54 |  42.5 |    +1.8 |       4.25 |        2.0 |    0.83 |      90% |   0% |       31 |       36 |         10% |        0 |
-| vienna-pins                  |    3 | pass   |      149 |  85.8 |    +2.3 |       3.90 |        5.3 |    0.87 |      14% |  19% |       40 |       64 |         64% |        0 |
-| salzburg-first-timer-weekend |    2 | pass   |       83 |  61.8 |    +1.8 |       2.81 |        8.0 |    0.88 |      23% |  13% |       43 |       45 |         55% |        0 |
-| salzburg-history-monday      |    2 | pass   |       77 |  74.0 |    -6.5 |       4.35 |        5.5 |    0.61 |      24% |  18% |       57 |       64 |         59% |        0 |
-| salzburg-food-offbeat        |    2 | pass   |       29 |  47.0 |    +3.0 |       3.62 |        3.5 |    0.83 |     100% |   0% |       32 |       32 |         31% |        0 |
-| salzburg-pins                |    3 | pass   |       80 |  83.0 |       0 |       2.96 |        6.3 |    0.79 |      39% |  11% |       59 |       94 |         57% |        0 |
-| munich-first-timer-weekend   |    2 | pass   |       78 |  66.8 |    -4.8 |       3.51 |        6.5 |    0.77 |       5% |   0% |       71 |       96 |         58% |        0 |
-| munich-history-monday        |    2 | pass   |       83 | 104.5 |    +1.3 |       4.75 |        8.0 |    0.63 |       5% |   0% |       60 |       65 |         73% |        0 |
-| munich-food-offbeat          |    2 | pass   |       36 |  35.5 |    -5.0 |       4.44 |        1.5 |    1.00 |      75% |   0% |       30 |       35 |         13% |        0 |
-| munich-pins                  |    3 | pass   |      114 |  85.3 |       0 |       3.88 |        5.3 |    0.83 |      18% |  31% |       32 |       55 |         59% |        0 |
-| new-york-first-timer-weekend |    2 | pass   |      104 |  46.5 |    -9.5 |       3.10 |        4.5 |    0.88 |      13% |  22% |       70 |       73 |         40% |        0 |
-| new-york-history-monday      |    2 | pass   |      123 |  76.8 |    -7.8 |       4.04 |        6.5 |    0.54 |      11% |  15% |       80 |       88 |         63% |        0 |
-| new-york-food-offbeat        |    2 | pass   |      100 |  53.3 |    +2.0 |       4.44 |        3.0 |    0.67 |     100% |   0% |       22 |       28 |         25% |        0 |
-| new-york-pins                |    3 | pass   |      193 |  94.0 |   -10.3 |       3.48 |        6.3 |    0.86 |      19% |   5% |       78 |       86 |         33% |        1 |
+| first-timer-weekend          |    2 | pass   |      138 |  87.8 |   +10.3 |       3.99 |        8.0 |    0.69 |       9% |  38% |       71 |       84 |         55% |        0 |
+| history-3d                   |    3 | pass   |      183 | 159.0 |   +11.8 |       4.82 |        8.0 |    0.71 |      12% |  17% |       62 |       82 |         61% |        0 |
+| museums-monday               |    1 | pass   |       45 |  51.5 |   +11.3 |       5.15 |        7.0 |    0.71 |       0% |  14% |       87 |       87 |         40% |        0 |
+| museums-tuesday              |    1 | pass   |       51 |  54.3 |   +10.0 |       4.93 |        8.0 |    0.50 |       0% |  38% |       96 |       96 |         55% |        0 |
+| art-relaxed                  |    2 | pass   |       52 |  43.8 |       0 |       3.37 |        3.5 |    0.71 |      31% |  14% |       41 |       44 |         38% |        0 |
+| views-and-parks              |    2 | pass   |      123 | 103.8 |    +5.5 |       4.72 |        8.0 |    0.63 |       9% |  38% |       68 |       77 |         55% |        0 |
+| bookish-offbeat              |    2 | pass   |      128 |  70.8 |    +6.3 |       3.22 |        8.0 |    0.50 |     100% |   0% |       55 |       60 |          0% |        0 |
+| cafe-hopper                  |    3 | pass   |       37 |  39.0 |       0 |       3.25 |        1.0 |    1.00 |     100% |   0% |       10 |       14 |          0% |        0 |
+| foodie                       |    2 | pass   |      109 | 111.8 |   +16.5 |       5.08 |        8.0 |    0.69 |      18% |  25% |      100 |      113 |         59% |        0 |
+| nightlife-friday             |    1 | pass   |       49 |  58.8 |    +1.5 |       4.52 |       10.0 |    0.60 |       0% |  20% |      106 |      106 |         54% |        0 |
+| offbeat-explorer             |    3 | pass   |      173 |  68.8 |    +9.3 |       2.08 |        8.0 |    0.63 |      55% |   8% |       67 |      105 |         58% |        0 |
+| packed-5d                    |    5 | pass   |      564 | 289.0 |   +17.3 |       4.45 |       10.0 |    0.64 |      11% |  24% |       80 |      124 |         63% |        0 |
+| relaxed-5d                   |    5 | pass   |       99 | 116.5 |       0 |       3.76 |        3.2 |    0.90 |      39% |  31% |       34 |       54 |         48% |        0 |
+| week-long                    |    7 | pass   |      621 | 327.8 |   +46.8 |       4.26 |        8.0 |    0.71 |      18% |  30% |       68 |       98 |         56% |        0 |
+| sunday-only                  |    1 | pass   |       78 |  50.8 |    +7.8 |       4.61 |        8.0 |    0.75 |       0% |  38% |       85 |       85 |         64% |        0 |
+| sparse-markets               |    2 | pass   |      104 |  88.5 |   +19.8 |       4.02 |        8.0 |    0.69 |      18% |  31% |       94 |      111 |         64% |        0 |
+| sparse-vinyl                 |    1 | pass   |       32 |  15.8 |       0 |       2.25 |        4.0 |    0.50 |     100% |   0% |       40 |       40 |         14% |        0 |
+| defaults-3d                  |    3 | pass   |      186 | 120.3 |   +10.5 |       3.64 |        8.0 |    0.71 |      12% |  25% |       80 |       96 |         48% |        0 |
+| classic-pins                 |    3 | pass   |      168 | 146.3 |   +17.5 |       4.43 |        8.0 |    0.75 |       9% |  17% |       74 |       96 |         61% |        0 |
+| many-pins-one-day            |    2 | pass   |      123 |  95.5 |    +3.8 |       4.15 |        9.0 |    0.66 |       9% |  22% |       85 |       95 |         70% |        0 |
+| pin-closed-church            |    1 | pass   |       54 |  52.8 |    +8.0 |       4.80 |        8.0 |    0.63 |       0% |  25% |       97 |       97 |         45% |        1 |
+| exclude-landmarks            |    2 | pass   |      126 | 106.0 |    +4.3 |       4.82 |        8.0 |    0.75 |       9% |  13% |       54 |       56 |         73% |        0 |
+| independent-food             |    1 | pass   |       34 |  39.0 |       0 |       5.57 |        4.0 |    1.00 |      14% |   0% |       48 |       48 |         57% |        0 |
+| every-interest               |    3 | pass   |      213 | 148.0 |   +13.3 |       4.48 |        8.0 |    0.79 |      12% |  25% |       76 |       95 |         61% |        0 |
+| budget-free-3d               |    3 | pass   |      206 | 115.3 |   +10.3 |       3.49 |        8.0 |    0.88 |      12% |  13% |      101 |      118 |         58% |        0 |
+| budget-free-museums          |    3 | pass   |      198 | 156.8 |   +17.3 |       4.75 |        8.0 |    0.71 |      12% |   4% |       83 |       98 |         64% |        0 |
+| budget-splurge-3d            |    3 | pass   |      196 | 126.5 |   +14.5 |       3.83 |        8.0 |    0.75 |      12% |  46% |       60 |       84 |         48% |        0 |
+| vienna-first-timer-weekend   |    2 | pass   |      101 |  86.5 |   +16.5 |       3.93 |        8.0 |    0.75 |       5% |  31% |       67 |       72 |         45% |        0 |
+| vienna-history-monday        |    2 | pass   |      134 | 125.8 |   +13.0 |       5.72 |        8.0 |    0.75 |       5% |  19% |       67 |       69 |         55% |        0 |
+| vienna-food-offbeat          |    2 | pass   |       39 |  42.5 |       0 |       4.25 |        2.0 |    0.83 |      90% |   0% |       31 |       36 |         10% |        0 |
+| vienna-pins                  |    3 | pass   |      112 |  98.3 |   +12.5 |       4.27 |        5.7 |    0.88 |       9% |  35% |       45 |       75 |         48% |        0 |
+| salzburg-first-timer-weekend |    2 | pass   |       58 |  72.0 |   +10.3 |       3.27 |        8.0 |    0.81 |      14% |  31% |       58 |       75 |         55% |        0 |
+| salzburg-history-monday      |    2 | pass   |       63 |  90.8 |   +16.8 |       4.32 |        7.5 |    0.53 |      19% |  33% |       73 |       97 |         62% |        0 |
+| salzburg-food-offbeat        |    2 | pass   |       27 |  47.0 |       0 |       3.62 |        3.5 |    0.83 |     100% |   0% |       32 |       32 |         31% |        0 |
+| salzburg-pins                |    3 | pass   |       96 |  94.0 |   +11.0 |       2.94 |        7.7 |    0.78 |      41% |  26% |       64 |      105 |         56% |        0 |
+| munich-first-timer-weekend   |    2 | pass   |       78 |  78.3 |   +11.5 |       3.56 |        8.0 |    0.75 |       5% |   6% |       88 |      108 |         55% |        0 |
+| munich-history-monday        |    2 | pass   |       97 | 114.5 |   +10.0 |       5.20 |        8.0 |    0.75 |       5% |  13% |       71 |       75 |         59% |        0 |
+| munich-food-offbeat          |    2 | pass   |       27 |  35.5 |       0 |       4.44 |        1.5 |    1.00 |      75% |   0% |       30 |       35 |         13% |        0 |
+| munich-pins                  |    3 | pass   |      148 |  95.3 |   +10.0 |       4.14 |        5.7 |    0.88 |      13% |  35% |       39 |       60 |         52% |        0 |
+| new-york-first-timer-weekend |    2 | pass   |      108 |  61.0 |   +14.5 |       2.90 |        7.5 |    0.67 |      10% |  27% |       98 |      100 |         48% |        0 |
+| new-york-history-monday      |    2 | pass   |      123 |  92.8 |   +16.0 |       4.22 |        8.0 |    0.63 |       9% |  25% |      113 |      113 |         59% |        0 |
+| new-york-food-offbeat        |    2 | pass   |       68 |  53.3 |       0 |       4.44 |        3.0 |    0.67 |     100% |   0% |       22 |       28 |         25% |        0 |
+| new-york-pins                |    3 | pass   |      156 | 116.3 |   +22.3 |       3.52 |        8.0 |    0.79 |      15% |  13% |       96 |      129 |         36% |        1 |

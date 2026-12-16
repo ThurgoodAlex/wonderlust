@@ -71,7 +71,7 @@ export function runCase(pack: CityPack, c: EvalCase, timedRuns = 1): CaseResult 
     day.stops.forEach((s) => {
       if (s.why.trim() === '') failures.push(`day ${day.dayIndex + 1}: noWhy: ${s.name}`);
     });
-    failures.push(...daySanity(pack, day));
+    failures.push(...daySanity(pack, day, c.pace));
   });
 
   return {

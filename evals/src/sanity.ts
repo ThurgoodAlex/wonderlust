@@ -1,23 +1,29 @@
-import { daypart, EVENING_START, type CityPack, type DayPlan } from '@wonderlust/engine';
+import { daypart, EVENING_START, type CityPack, type DayPlan, type Pace } from '@wonderlust/engine';
 
 /** No food stop (meal, café or restaurant) closer than this to the previous one. */
 export const MIN_FOOD_GAP_MINUTES = 120;
 /**
- * Longest stretch of a day without food, counted from its first stop. Lunch ends by 1pm at the
- * earliest and dinner may start at 8pm, so 6.5 hours allows a late dinner but not a skipped meal.
+ * Longest stretch of a day without food, counted from its first stop. Lunch may end at 1pm and
+ * dinner start as late as 8pm, so 7 hours allows a late dinner but not a skipped meal.
  */
-export const MAX_HOURS_WITHOUT_FOOD = 6.5;
+export const MAX_HOURS_WITHOUT_FOOD = 7;
+/**
+ * Longest wait before a stop on a normal or packed day. Relaxed days keep downtime on purpose,
+ * and the app shows it as free time.
+ */
+export const MAX_IDLE_MINUTES = 150;
 /** A day that starts this early should have eaten before lunch. */
 const EARLY_START = 10 * 60 + 30;
 const FOOD_PLACES = new Set(['cafe', 'restaurant']);
 
 /**
  * Checks any traveler would make of a day, for every pack and profile alike: meals spread
- * through the day, none back to back, and night-only stops after dark. Written against plan
+ * through the day, none back to back, no long idle wait on a busy day, and night-only stops
+ * after dark. Written against plan
  * output only, apart from the engine's daypart table, so a new city gets them for free.
  * Returns one line per problem.
  */
-export function daySanity(pack: CityPack, day: DayPlan): string[] {
+export function daySanity(pack: CityPack, day: DayPlan, pace: Pace): string[] {
   const problems: string[] = [];
   const label = (s: string) => `day ${day.dayIndex + 1}: ${s}`;
   const food = day.stops.filter(
@@ -27,7 +33,7 @@ export function daySanity(pack: CityPack, day: DayPlan): string[] {
   food.forEach((stop, i) => {
     const previous = food[i - 1];
     const asked = day.askedForFood !== undefined && day.stops[day.askedForFood] === stop;
-    if (previous && !asked && stop.start - previous.end < MIN_FOOD_GAP_MINUTES) {
+    if (previous && !asked && stop.start - previous.end < MIN_FOOD_GAP_MINUTES - 1e-6) {
       problems.push(label(`backToBackFood: ${previous.name} then ${stop.name}`));
     }
   });
@@ -47,6 +53,16 @@ export function daySanity(pack: CityPack, day: DayPlan): string[] {
     const firstFood = food[0];
     if (first.start < EARLY_START && firstFood && firstFood.role === 'lunch') {
       problems.push(label(`noBreakfast: starts ${first.start} min, first food is lunch`));
+    }
+  }
+
+  if (pace !== 'relaxed') {
+    for (const stop of day.stops) {
+      if (stop.start - stop.arrive > MAX_IDLE_MINUTES) {
+        problems.push(
+          label(`idle: ${Math.round(stop.start - stop.arrive)} min before ${stop.name}`),
+        );
+      }
     }
   }
 

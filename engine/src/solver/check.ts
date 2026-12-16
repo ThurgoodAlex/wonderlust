@@ -126,7 +126,7 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
       const sum = stop.factors.reduce((s, f) => s + f.points, 0);
       if (Math.abs(sum - stop.score) > TOLERANCE) at('scoreMismatch', 'score ≠ sum of factors');
 
-      busy += walk + duration;
+      busy += walk + (stop.role === 'visit' || pace.mealsInBudget ? duration : 0);
       previousEnd = stop.end;
       previousPlace = stop.place;
     });

@@ -34,6 +34,11 @@ export interface PaceRules {
   readonly dayEnd: number;
   /** Walking plus visiting, per day. Waiting for a place to open doesn't count. */
   readonly budgetMinutes: number;
+  /**
+   * Whether meals count toward the budget. On a relaxed day they do, so the day keeps free time;
+   * on busier days they don't, so meals don't crowd sights out of the afternoon.
+   */
+  readonly mealsInBudget: boolean;
   /** Sightseeing stops per day, not counting meals. */
   readonly maxStops: number;
   /** Longest single walk between stops. Without transit, longer legs make a day a slog. */
@@ -45,6 +50,7 @@ export const PACES: Readonly<Record<Pace, PaceRules>> = {
     dayStart: 10 * 60,
     dayEnd: 20 * 60 + 30,
     budgetMinutes: 330,
+    mealsInBudget: true,
     maxStops: 5,
     maxLegMinutes: 20,
   },
@@ -52,6 +58,7 @@ export const PACES: Readonly<Record<Pace, PaceRules>> = {
     dayStart: 9 * 60 + 30,
     dayEnd: 21 * 60 + 30,
     budgetMinutes: 450,
+    mealsInBudget: false,
     maxStops: 8,
     maxLegMinutes: 30,
   },
@@ -59,6 +66,7 @@ export const PACES: Readonly<Record<Pace, PaceRules>> = {
     dayStart: 9 * 60,
     dayEnd: 22 * 60,
     budgetMinutes: 570,
+    mealsInBudget: false,
     maxStops: 10,
     maxLegMinutes: 35,
   },

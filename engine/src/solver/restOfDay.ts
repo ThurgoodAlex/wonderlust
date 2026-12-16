@@ -9,6 +9,7 @@ import { REPLAN_RADIUS_METERS } from './replan';
 import {
   FOOD_CATEGORIES,
   INDOOR,
+  MEAL_ORDER,
   MEALS,
   openWindows,
   TIRED_MAX_WALK_MINUTES,
@@ -72,16 +73,22 @@ export function replanRestOfDay(
   const last = past.at(-1);
   const pace = dayPace(request, dayIndex);
   const pastVisits = past.filter((s) => s.role === 'visit').length;
-  const pastBusy = past.reduce((sum, s) => sum + s.walkMinutesFromPrevious + (s.end - s.start), 0);
+  const pastBusy = past.reduce(
+    (sum, s) =>
+      sum +
+      s.walkMinutesFromPrevious +
+      (s.role === 'visit' || pace.mealsInBudget ? s.end - s.start : 0),
+    0,
+  );
   const tired = adjust === 'tired';
   const short = tired || adjust === 'rain' || adjust === 'hungry' || adjust === 'coffee';
   const leftStops = pace.maxStops - pastVisits;
   const leftMinutes = pace.budgetMinutes - pastBusy;
   const mealsDone = new Set<Meal>(past.flatMap((s) => (s.role === 'visit' ? [] : [s.role])));
   // Tired halves the sightseeing that's left, not the meals: a tired traveler still eats.
-  const mealMinutes = (['lunch', 'dinner'] as const)
-    .filter((m) => !mealsDone.has(m))
-    .reduce((sum, m) => sum + MEALS[m].minutes, 0);
+  const mealMinutes = pace.mealsInBudget
+    ? MEAL_ORDER.filter((m) => !mealsDone.has(m)).reduce((sum, m) => sum + MEALS[m].minutes, 0)
+    : 0;
   const tiredMinutes = Math.min(
     leftMinutes,
     Math.floor(Math.max(leftMinutes - mealMinutes, 0) / 2) + mealMinutes,
@@ -178,9 +185,14 @@ export function replanRestOfDay(
         pace: {
           ...ctx.pace,
           dayStart: lead.end,
-          budgetMinutes: ctx.pace.budgetMinutes - lead.walkMinutes - (lead.end - lead.start),
+          budgetMinutes:
+            ctx.pace.budgetMinutes -
+            lead.walkMinutes -
+            (lead.role === 'visit' || ctx.pace.mealsInBudget ? lead.end - lead.start : 0),
           maxStops: ctx.pace.maxStops - (lead.role === 'visit' ? 1 : 0),
         },
+        // The snack is food: the next meal keeps its distance from it.
+        lastFoodEnd: lead.end,
       }
     : ctx;
   const restMeals = lead && lead.role !== 'visit' ? new Set([...mealsDone, lead.role]) : mealsDone;
@@ -193,7 +205,7 @@ export function replanRestOfDay(
   });
   const route: RouteStop[] = [
     ...(lead ? [{ place: lead.place, role: lead.role, pinned: false }] : []),
-    ...built.route,
+    ...(adjust === 'late' ? stillFitting(current.stops, now, ctx) : built.route),
   ];
   const schedule = scheduleDay(route, ctx);
   if (!schedule) throw new Error('the re-planned rest of the day breaks its own rules');
@@ -282,4 +294,18 @@ function withDay(
     score: explained.reduce((sum, s) => sum + s.score, 0),
   };
   return { ...plan, days: plan.days.map((d) => (d.dayIndex === day.dayIndex ? next : d)) };
+}
+
+/**
+ * Running late keeps the plan as it was: its remaining stops in their order, minus any that no
+ * longer fit (closed by the time the traveler gets there, or past the end of the day).
+ */
+function stillFitting(stops: readonly PlannedStop[], now: number, ctx: DayContext): RouteStop[] {
+  const route: RouteStop[] = [];
+  for (const stop of stops) {
+    if (stop.start < now) continue;
+    const next = [...route, { place: stop.place, role: stop.role, pinned: stop.pinned }];
+    if (scheduleDay(next, ctx)) route.splice(0, route.length, ...next);
+  }
+  return route;
 }
