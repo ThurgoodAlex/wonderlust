@@ -1,4 +1,10 @@
-import { formatTime, INTERESTS, type PlannedStop, type PlanRequest } from '@wonderlust/engine';
+import {
+  CATEGORY_LABELS,
+  formatTime,
+  INTERESTS,
+  type PlannedStop,
+  type PlanRequest,
+} from '@wonderlust/engine';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { INTEREST_LABELS } from '../plan/labels';
 import {
@@ -8,7 +14,7 @@ import {
   type SampleProfile,
 } from '../plan/samples';
 import { newTrip, type Trip } from '../plan/trip';
-import type { PackSource, Solved } from '../solver/protocol';
+import type { PackSource, PlaceInfo, Solved } from '../solver/protocol';
 import { dayColor } from './dayColors';
 import { ArrowIcon, BackIcon, CheckIcon, CloseIcon } from './icons';
 import { CityPicker, DatesPicker } from './PreferencesPanel';
@@ -305,7 +311,12 @@ function SampleCard({
       <p className="mt-0.5 text-sm text-muted">{sample.profile.blurb}</p>
       <ol className="mt-3">
         {stops.map((stop, i) => (
-          <Station key={stop.place} stop={stop} last={i === stops.length - 1} />
+          <Station
+            key={stop.place}
+            stop={stop}
+            info={sample.solved.places[stop.place]}
+            last={i === stops.length - 1}
+          />
         ))}
       </ol>
     </article>
@@ -313,8 +324,18 @@ function SampleCard({
 }
 
 /** One stop on a sample day, drawn as a station on a line. */
-function Station({ stop, last }: { stop: PlannedStop; last: boolean }) {
+function Station({
+  stop,
+  info,
+  last,
+}: {
+  stop: PlannedStop;
+  info: PlaceInfo | undefined;
+  last: boolean;
+}) {
   const meal = stop.role !== 'visit';
+  const kind = info?.description?.kind ?? CATEGORY_LABELS[stop.category];
+  const about = info?.description?.text;
   return (
     <li className="relative flex gap-3 pb-2">
       {!last && (
@@ -332,8 +353,9 @@ function Station({ stop, last }: { stop: PlannedStop; last: boolean }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] leading-tight font-bold">{stop.name}</span>
         <span className={`${LABEL} text-muted`}>
-          {formatTime(stop.start)} · {meal ? stop.role : stop.category}
+          {formatTime(stop.start)} · {meal ? `${stop.role} · ${kind}` : kind}
         </span>
+        {about && <span className="line-clamp-2 text-xs leading-snug text-ink-soft">{about}</span>}
       </span>
     </li>
   );

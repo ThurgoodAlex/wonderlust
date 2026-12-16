@@ -4,11 +4,13 @@ export type { LatLng } from './geo/haversine';
 export { parsePack, PackFormatError } from './pack/parse';
 export { CATEGORIES } from './pack/types';
 export type {
+  AboutSource,
   Category,
   CityPack,
   Neighborhood,
   OpeningInterval,
   Place,
+  PlaceAbout,
   PlaceSignals,
   WalkLeg,
   WalkingParams,
@@ -58,3 +60,5 @@ export type { Daypart, Meal } from './solver/rules';
 export { PLANNER_VERSION } from './solver/version';
 
 export { explainStop, formatTime, MEAL_LABELS } from './explain/why';
+export { CATEGORY_LABELS, describePlace, wikipediaUrl } from './explain/about';
+export type { PlaceDescription } from './explain/about';

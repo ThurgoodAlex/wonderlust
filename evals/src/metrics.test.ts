@@ -29,6 +29,8 @@ function place(category: Category, extra: Partial<Place['signals']> = {}): Place
     hours: null,
     signals: { ...signals, ...extra },
     cuisine: [],
+    kind: null,
+    about: null,
     walk: [],
   };
 }

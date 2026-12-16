@@ -23,6 +23,7 @@ function cardStop(number: number, extra: Partial<CardStop> = {}): CardStop {
     time: '10am–11:30am',
     name: `Stop ${number}`,
     kind: 'museum · Staré Město',
+    about: '',
     meal: null,
     why: `Picked because: a museum (+1.5), matches your interest in art (+2), well known (+0.8); open until 6pm on Tuesday (fits); ${number} min walk from Stop ${number - 1}.`,
     note: '',

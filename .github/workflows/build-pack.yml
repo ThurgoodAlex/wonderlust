@@ -21,7 +21,8 @@ on:
         required: true
         default: both
         type: choice
-        options: [both, pack, tiles]
+        # descriptions: only add kinds and descriptions to the committed pack.
+        options: [both, pack, tiles, descriptions]
 
 permissions:
   contents: write
@@ -60,15 +61,25 @@ jobs:
           osmium cat walking.osm.pbf -f opl,add_metadata=false -o "build/raw/$CITY/walking.opl"
           ls -lh country.osm.pbf city.osm.pbf "build/raw/$CITY/walking.opl"
       - name: Build pack
-        if: inputs.build != 'tiles'
+        if: inputs.build == 'both' || inputs.build == 'pack'
         run: uv run build-pack "$CITY" --refresh --out ../web/public/packs 2>&1 | tee build.log
+      - name: Add descriptions
+        if: inputs.build != 'tiles'
+        run: |
+          pack="../web/public/packs/${CITY}.v1.json"
+          uv run add-descriptions "$CITY" "$pack" --print-ids > place-ids.txt
+          # getid exits 1 when some places have left OSM since the pack was built; those keep
+          # their category and get no description.
+          osmium getid city.osm.pbf -i place-ids.txt -f opl,add_metadata=false -o place-tags.opl \
+            || echo "Some places are not in the extract"
+          uv run add-descriptions "$CITY" "$pack" --tags place-tags.opl 2>&1 | tee -a build.log
       - uses: actions/setup-java@v6
-        if: inputs.build != 'pack'
+        if: inputs.build == 'both' || inputs.build == 'tiles'
         with:
           distribution: temurin
           java-version: '25'
       - name: Build map tiles
-        if: inputs.build != 'pack'
+        if: inputs.build == 'both' || inputs.build == 'tiles'
         run: |
           bbox=$(uv run build-pack "$CITY" --print-bbox)
           # "smart" keeps whole multipolygons (rivers, parks) that cross the city's edge.

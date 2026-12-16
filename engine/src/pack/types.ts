@@ -50,6 +50,16 @@ export interface WalkLeg {
   readonly meters: number;
 }
 
+/** Where a place's description comes from; all are real data, none written by hand. */
+export type AboutSource = 'wikipedia' | 'osm' | 'wikidata';
+
+export interface PlaceAbout {
+  readonly text: string;
+  readonly source: AboutSource;
+  /** English Wikipedia article title, for the link and its CC BY-SA attribution. */
+  readonly title: string | null;
+}
+
 export interface Place {
   /** Always a real OSM element, e.g. `node/123`. */
   readonly osmId: string;
@@ -71,6 +81,10 @@ export interface Place {
   readonly hours: readonly OpeningInterval[] | null;
   readonly signals: PlaceSignals;
   readonly cuisine: readonly string[];
+  /** What the place is, from its OSM tags, e.g. "Beer garden". null: not in the pack. */
+  readonly kind: string | null;
+  /** A short real description (Wikipedia summary, OSM or Wikidata description), if any. */
+  readonly about: PlaceAbout | null;
   /** Routed walking distances to nearby places, nearest first. */
   readonly walk: readonly WalkLeg[];
 }

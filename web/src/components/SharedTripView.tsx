@@ -56,6 +56,11 @@ export function SharedTripView({ shared, onMakeMine }: Props) {
                     {trip.notes[stop.osmId] && (
                       <p className="mt-1 pl-[4.5rem] text-sm italic">{trip.notes[stop.osmId]}</p>
                     )}
+                    {trip.places[stop.place]?.description?.text && (
+                      <p className="mt-0.5 pl-[4.5rem] text-sm">
+                        {trip.places[stop.place]?.description?.text}
+                      </p>
+                    )}
                     <p className="mt-0.5 pl-[4.5rem] text-xs text-muted">{stop.why}</p>
                   </li>
                 ))}

@@ -1,5 +1,6 @@
 // Runs the engine off the main thread so the UI stays responsive while plans are solved.
 import {
+  describePlace,
   replanDay,
   replanRestOfDay,
   solvePlan,
@@ -7,7 +8,14 @@ import {
   type Plan,
 } from '@wonderlust/engine';
 import { loadPack, PackMissingError } from './packs';
-import type { PackInfo, PlaceInfo, Solved, WorkerRequest, WorkerResponse } from './protocol';
+import type {
+  PackInfo,
+  PlaceInfo,
+  Places,
+  Solved,
+  WorkerRequest,
+  WorkerResponse,
+} from './protocol';
 
 let pack: CityPack | undefined;
 
@@ -21,6 +29,7 @@ function placesOf(current: CityPack, plan: Plan): Record<number, PlaceInfo> {
       lng: place.lng,
       neighborhood: current.neighborhoods[place.neighborhood]?.name ?? '',
       openingHours: place.openingHours,
+      description: describePlace(place),
     };
   }
   return places;
@@ -43,7 +52,7 @@ function solved(current: CityPack, run: () => Plan): Solved {
   return { plan, places: placesOf(current, plan), milliseconds: performance.now() - started };
 }
 
-async function handle(message: WorkerRequest): Promise<PackInfo | Solved> {
+async function handle(message: WorkerRequest): Promise<PackInfo | Places | Solved> {
   if (message.type === 'load') {
     pack = await loadPack(message.source, import.meta.env.BASE_URL);
     return {
@@ -58,6 +67,7 @@ async function handle(message: WorkerRequest): Promise<PackInfo | Solved> {
   }
   const current = pack;
   if (!current) throw new Error('No city pack loaded');
+  if (message.type === 'places') return placesOf(current, message.plan);
   if (message.type === 'solve') return solved(current, () => solvePlan(current, message.request));
   if (message.type === 'replanRestOfDay') {
     const { request, plan, dayIndex, now, adjust, from } = message;

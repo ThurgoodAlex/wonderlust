@@ -57,6 +57,8 @@ export function fixturePlace(p: FixturePlace, index: number): Place {
     hours,
     signals: { ...NO_SIGNALS, openingHours: hours !== null, ...p.signals },
     cuisine: [],
+    kind: null,
+    about: null,
     walk: p.walk ?? [],
   };
 }

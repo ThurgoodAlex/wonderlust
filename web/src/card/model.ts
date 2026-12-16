@@ -1,8 +1,8 @@
-import { formatTime, MEAL_LABELS } from '@wonderlust/engine';
+import { CATEGORY_LABELS, formatTime, MEAL_LABELS } from '@wonderlust/engine';
 import { dateOfDay, tripTitle, type Trip } from '../plan/trip';
 import { dayColor } from '../components/dayColors';
 
-/** What a trip card shows (PRD US-017): the plan's own stops and whys, nothing added. */
+/** What a trip card shows (PRD US-017): the plan's own stops, what they are and why, nothing added. */
 export interface CardModel {
   readonly title: string;
   readonly city: string;
@@ -35,6 +35,8 @@ export interface CardStop {
   readonly time: string;
   readonly name: string;
   readonly kind: string;
+  /** What the place is, from the pack's real data; empty when it has nothing. */
+  readonly about: string;
   readonly meal: string | null;
   readonly why: string;
   readonly note: string;
@@ -71,7 +73,10 @@ export function buildCardModel(trip: Trip, context: CardContext): CardModel | nu
         number: i + 1,
         time: `${formatTime(stop.start)}–${formatTime(stop.end)}`,
         name: stop.name,
-        kind: [stop.category, info?.neighborhood].filter(Boolean).join(' · '),
+        kind: [info?.description?.kind ?? CATEGORY_LABELS[stop.category], info?.neighborhood]
+          .filter(Boolean)
+          .join(' · '),
+        about: info?.description?.text ?? '',
         meal: stop.role === 'visit' ? null : MEAL_LABELS[stop.role],
         why: stop.why,
         note: trip.notes[stop.osmId]?.trim() ?? '',
@@ -96,9 +101,15 @@ export function buildCardModel(trip: Trip, context: CardContext): CardModel | nu
     days,
     totalStops: days.reduce((n, d) => n + d.stops.length, 0),
     totalWalkMinutes: days.reduce((n, d) => n + d.walkMinutes, 0),
-    attribution: context.attribution,
+    attribution: usesWikipedia(trip)
+      ? `${context.attribution}; text from Wikipedia, CC BY-SA 4.0`
+      : context.attribution,
     demo: context.demo,
   };
+}
+
+function usesWikipedia(trip: Trip): boolean {
+  return Object.values(trip.places).some((p) => p.description?.wikipediaTitle);
 }
 
 /** `Sep 14 – 16, 2027`, `Sep 30 – Oct 2, 2027` or `Sep 14, 2027`. */

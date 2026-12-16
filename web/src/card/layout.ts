@@ -335,6 +335,11 @@ function stopBlock(
 
   const width = RIGHT - x;
   const whyFont: Font = { size: s(23) };
+  if (stop.about && !compact) {
+    const aboutFont: Font = { size: s(23), weight: 600 };
+    ops.push(text(truncate(stop.about, aboutFont, width, measure), x, y, aboutFont, INK));
+    y += aboutFont.size * 1.3;
+  }
   for (const line of wrap(stop.why, whyFont, width, whyLines, measure)) {
     ops.push(text(line, x, y, whyFont, INK));
     y += whyFont.size * 1.3;

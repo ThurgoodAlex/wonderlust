@@ -143,6 +143,9 @@ export function buildDemoPack(): CityPack {
         tagCount: 4 + Math.floor(random() * 10),
       },
       cuisine: [],
+      // Made-up places get no made-up descriptions.
+      kind: null,
+      about: null,
       walk: [],
     });
   }

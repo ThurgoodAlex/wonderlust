@@ -56,6 +56,38 @@ const plan: Plan = {
 };
 
 describe('buildCardModel', () => {
+  it('shows what each place is, and credits Wikipedia when its text is used', () => {
+    const trip = tripWith(plan);
+    const described: Trip = {
+      ...trip,
+      places: {
+        ...trip.places,
+        1: {
+          lat: 50.08,
+          lng: 14.42,
+          neighborhood: 'Hradčany',
+          openingHours: null,
+          description: {
+            kind: 'Art museum',
+            text: 'A museum of art.',
+            source: 'wikipedia',
+            wikipediaTitle: 'Some Museum',
+          },
+        },
+      },
+    };
+    const model = buildCardModel(described, context);
+    expect(model?.days[0]?.stops[0]).toMatchObject({
+      kind: 'Art museum · Hradčany',
+      about: 'A museum of art.',
+    });
+    expect(model?.days[0]?.stops[1]?.about).toBe('');
+    expect(model?.attribution).toBe(
+      '© OpenStreetMap contributors; text from Wikipedia, CC BY-SA 4.0',
+    );
+    expect(buildCardModel(trip, context)?.attribution).toBe('© OpenStreetMap contributors');
+  });
+
   it('returns null until the trip has a plan', () => {
     expect(buildCardModel({ ...tripWith(plan), plan: null }, context)).toBeNull();
   });
@@ -71,7 +103,7 @@ describe('buildCardModel', () => {
       number: 1,
       name: 'Place 1',
       time: '10am–11:30am',
-      kind: 'museum · Staré Město',
+      kind: 'Museum · Staré Město',
       meal: null,
       why: 'Picked because: a museum (+2); first stop of the day.',
       lat: 50.08,

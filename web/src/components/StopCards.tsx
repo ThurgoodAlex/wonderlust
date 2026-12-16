@@ -1,5 +1,7 @@
 import {
+  CATEGORY_LABELS,
   formatTime,
+  wikipediaUrl,
   type DayPlan,
   type PlannedStop,
   type RestOfDayAdjust,
@@ -229,6 +231,9 @@ function StopCard({
   const info = places[stop.place];
   const color = dayColor(day.dayIndex);
   const hours = info?.openingHours && info.openingHours !== 'demo' ? info.openingHours : null;
+  const description = info?.description;
+  const kind = description?.kind ?? CATEGORY_LABELS[stop.category];
+  const why = stop.why.replace(/^Picked because: /, '');
   const freeTime = freeTimeBefore(stop);
 
   return (
@@ -256,7 +261,7 @@ function StopCard({
           {visited ? <CheckIcon className="h-3.5 w-3.5" /> : number}
         </span>
         <span className={`${LABEL} truncate text-muted`}>
-          {stop.role === 'visit' ? stop.category : stop.role}
+          {stop.role === 'visit' ? kind : `${stop.role} · ${kind}`}
           {info?.neighborhood ? ` · ${info.neighborhood}` : ''}
         </span>
         <span className="ml-auto text-right leading-none tabular-nums">
@@ -275,8 +280,28 @@ function StopCard({
         {visited && <Tag tone="done">Been here</Tag>}
         {freeTime && <Tag>{freeTime}</Tag>}
       </div>
-      <p className={`mt-1.5 text-[13px] leading-snug text-ink-soft ${on ? '' : 'line-clamp-3'}`}>
-        {stop.why.replace(/^Picked because: /, '')}
+      {description?.text && (
+        <p className={`mt-1.5 text-[13.5px] leading-snug ${on ? '' : 'line-clamp-2'}`}>
+          {description.text}
+          {on && description.wikipediaTitle && (
+            <>
+              {' '}
+              <a
+                className="text-xs font-semibold text-muted underline"
+                href={wikipediaUrl(description.wikipediaTitle)}
+                target="_blank"
+                rel="noreferrer"
+                title="Text from Wikipedia, CC BY-SA 4.0"
+              >
+                Wikipedia
+              </a>
+            </>
+          )}
+        </p>
+      )}
+      <p className={`mt-1.5 text-[12.5px] leading-snug text-ink-soft ${on ? '' : 'line-clamp-2'}`}>
+        {why !== stop.why && <span className="font-bold">Why: </span>}
+        {why}
       </p>
       {on && hours && <p className="mt-1 text-xs font-medium text-muted">{hours}</p>}
 

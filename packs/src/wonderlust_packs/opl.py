@@ -52,3 +52,18 @@ def read_opl(lines: Iterable[str]) -> Iterator[dict[str, Any]]:
                 "nodes": [int(ref[1:]) for ref in refs.split(",") if ref],
                 "tags": _tags(by_prefix.get("T", "")),
             }
+
+
+_KINDS = {"n": "node", "w": "way", "r": "relation"}
+
+
+def read_tags(lines: Iterable[str]) -> dict[str, dict[str, str]]:
+    """Tags of every object, keyed by OSM id as packs write it (``node/123``)."""
+    tags: dict[str, dict[str, str]] = {}
+    for line in lines:
+        fields = line.split()
+        if not fields or fields[0][0] not in _KINDS:
+            continue
+        by_prefix = {field[0]: field[1:] for field in fields[1:]}
+        tags[f"{_KINDS[fields[0][0]]}/{fields[0][1:]}"] = _tags(by_prefix.get("T", ""))
+    return tags

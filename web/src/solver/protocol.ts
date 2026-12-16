@@ -1,4 +1,4 @@
-import type { Plan, PlanRequest, RestOfDayAdjust } from '@wonderlust/engine';
+import type { Plan, PlaceDescription, PlanRequest, RestOfDayAdjust } from '@wonderlust/engine';
 
 /** Where a city pack comes from. Real packs are static files built by `packs/`. */
 export type PackSource = 'prague' | 'vienna' | 'salzburg' | 'munich' | 'new-york' | 'demo';
@@ -20,6 +20,8 @@ export interface PlaceInfo {
   readonly lng: number;
   readonly neighborhood: string;
   readonly openingHours: string | null;
+  /** What the place is. Missing on trips saved before packs had descriptions. */
+  readonly description?: PlaceDescription;
 }
 
 export interface Solved {
@@ -30,6 +32,8 @@ export interface Solved {
 
 export type SolverCall =
   | { readonly type: 'load'; readonly source: PackSource }
+  /** Fresh place details for a saved plan, e.g. after the pack gained descriptions. */
+  | { readonly type: 'places'; readonly plan: Plan }
   | { readonly type: 'solve'; readonly request: PlanRequest }
   | {
       readonly type: 'replanDay';
@@ -49,10 +53,16 @@ export type SolverCall =
       readonly from: { readonly lat: number; readonly lng: number } | null;
     };
 
-export type SolverReply<T extends SolverCall> = T['type'] extends 'load' ? PackInfo : Solved;
+export type Places = Readonly<Record<number, PlaceInfo>>;
+
+export type SolverReply<T extends SolverCall> = T['type'] extends 'load'
+  ? PackInfo
+  : T['type'] extends 'places'
+    ? Places
+    : Solved;
 
 export type WorkerRequest = SolverCall & { readonly id: number };
 
 export type WorkerResponse =
-  | { readonly id: number; readonly ok: true; readonly value: PackInfo | Solved }
+  | { readonly id: number; readonly ok: true; readonly value: PackInfo | Places | Solved }
   | { readonly id: number; readonly ok: false; readonly error: string; readonly missing: boolean };

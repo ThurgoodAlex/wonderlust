@@ -350,7 +350,19 @@ export function useTripPlanner() {
 
   async function solveIfNeeded(saved: Trip) {
     const info = await ensurePack(saved.source).catch(() => null);
-    if (saved.plan && info?.id === saved.packId) setStatus({ kind: 'ready', milliseconds: null });
-    else void solveFull(saved);
+    if (saved.plan && info?.id === saved.packId) {
+      setStatus({ kind: 'ready', milliseconds: null });
+      await refreshPlaces(saved, saved.plan);
+    } else void solveFull(saved);
+  }
+
+  /**
+   * A pack can gain details (like descriptions) without a new version, so read a saved plan's
+   * place details from the pack again; the plan itself stays as it is.
+   */
+  async function refreshPlaces(saved: Trip, plan: Plan) {
+    const places = await solver.current?.call({ type: 'places', plan }).catch(() => null);
+    if (!places || JSON.stringify(places) === JSON.stringify(saved.places)) return;
+    setTrip((open) => (open?.id === saved.id && open.plan === plan ? { ...open, places } : open));
   }
 }

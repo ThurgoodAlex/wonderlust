@@ -104,6 +104,29 @@ describe('parsePack', () => {
     expect(() => parsePack(raw)).toThrow(/places\[1\]\.fee/);
   });
 
+  it('reads kind and description, defaulting to none', () => {
+    const raw = rawPack();
+    placeAt(raw, 1)['kind'] = 'Beer garden';
+    placeAt(raw, 1)['about'] = { text: 'A garden.', source: 'wikipedia', title: 'A Garden' };
+    const pack = parsePack(raw);
+    expect(pack.places[0]?.kind).toBeNull();
+    expect(pack.places[0]?.about).toBeNull();
+    expect(pack.places[1]?.kind).toBe('Beer garden');
+    expect(pack.places[1]?.about).toEqual({
+      text: 'A garden.',
+      source: 'wikipedia',
+      title: 'A Garden',
+    });
+    placeAt(raw, 1)['about'] = { text: 'Big church', source: 'osm' };
+    expect(parsePack(raw).places[1]?.about).toEqual({
+      text: 'Big church',
+      source: 'osm',
+      title: null,
+    });
+    placeAt(raw, 1)['about'] = { text: 'x', source: 'blog' };
+    expect(() => parsePack(raw)).toThrow(/places\[1\]\.about\.source/);
+  });
+
   it('keeps null hours as unknown and [] as always closed', () => {
     const raw = rawPack();
     placeAt(raw, 0)['hours'] = [];

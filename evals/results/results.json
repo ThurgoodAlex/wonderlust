@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-16T01:42:42.720Z",
-  "commit": "286e83c-dirty",
+  "ranAt": "2026-12-16T01:51:29.739Z",
+  "commit": "eebf467-dirty",
   "packs": ["prague@v1", "vienna@v1", "salzburg@v1", "munich@v1", "new-york@v1"],
   "cases": [
     {
       "id": "first-timer-weekend",
       "about": "No interests set, a Sat–Sun weekend",
       "packId": "prague@v1",
-      "solveMs": 138,
+      "solveMs": 139,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -29,7 +29,7 @@
       "id": "history-3d",
       "about": "History and museums, starting Monday",
       "packId": "prague@v1",
-      "solveMs": 183,
+      "solveMs": 191,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -51,7 +51,7 @@
       "id": "museums-monday",
       "about": "Museum day on a Monday (many museums close)",
       "packId": "prague@v1",
-      "solveMs": 45,
+      "solveMs": 52,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -73,7 +73,7 @@
       "id": "museums-tuesday",
       "about": "Same as museums-monday on a Tuesday, for comparison",
       "packId": "prague@v1",
-      "solveMs": 51,
+      "solveMs": 50,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -95,7 +95,7 @@
       "id": "art-relaxed",
       "about": "Galleries at a relaxed pace",
       "packId": "prague@v1",
-      "solveMs": 52,
+      "solveMs": 51,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -117,7 +117,7 @@
       "id": "views-and-parks",
       "about": "Viewpoints and parks",
       "packId": "prague@v1",
-      "solveMs": 123,
+      "solveMs": 114,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -139,7 +139,7 @@
       "id": "bookish-offbeat",
       "about": "Bookshops and vintage, off the beaten path, no chains",
       "packId": "prague@v1",
-      "solveMs": 128,
+      "solveMs": 132,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -161,7 +161,7 @@
       "id": "cafe-hopper",
       "about": "Cafés, relaxed, off the beaten path, starting Sunday",
       "packId": "prague@v1",
-      "solveMs": 37,
+      "solveMs": 34,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -205,7 +205,7 @@
       "id": "nightlife-friday",
       "about": "Nightlife on a packed Friday",
       "packId": "prague@v1",
-      "solveMs": 49,
+      "solveMs": 47,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -227,7 +227,7 @@
       "id": "offbeat-explorer",
       "about": "Off the beaten path with mixed interests",
       "packId": "prague@v1",
-      "solveMs": 173,
+      "solveMs": 169,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -249,7 +249,7 @@
       "id": "packed-5d",
       "about": "Five packed days, broad interests",
       "packId": "prague@v1",
-      "solveMs": 564,
+      "solveMs": 629,
       "failures": [],
       "metrics": {
         "days": 5,
@@ -271,7 +271,7 @@
       "id": "relaxed-5d",
       "about": "Five relaxed days, broad interests",
       "packId": "prague@v1",
-      "solveMs": 99,
+      "solveMs": 123,
       "failures": [],
       "metrics": {
         "days": 5,
@@ -293,7 +293,7 @@
       "id": "week-long",
       "about": "Seven days: does quality hold up late in a long trip?",
       "packId": "prague@v1",
-      "solveMs": 621,
+      "solveMs": 660,
       "failures": [],
       "metrics": {
         "days": 7,
@@ -315,7 +315,7 @@
       "id": "sunday-only",
       "about": "A single Sunday",
       "packId": "prague@v1",
-      "solveMs": 78,
+      "solveMs": 71,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -337,7 +337,7 @@
       "id": "sparse-markets",
       "about": "Markets only: a sparse category (16 in Prague)",
       "packId": "prague@v1",
-      "solveMs": 104,
+      "solveMs": 135,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -359,7 +359,7 @@
       "id": "sparse-vinyl",
       "about": "Vintage and records only, off the beaten path: sparse categories",
       "packId": "prague@v1",
-      "solveMs": 32,
+      "solveMs": 38,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -381,7 +381,7 @@
       "id": "defaults-3d",
       "about": "Default preferences, three days",
       "packId": "prague@v1",
-      "solveMs": 186,
+      "solveMs": 196,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -403,7 +403,7 @@
       "id": "classic-pins",
       "about": "Landmarks pinned across three days",
       "packId": "prague@v1",
-      "solveMs": 168,
+      "solveMs": 181,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -425,7 +425,7 @@
       "id": "many-pins-one-day",
       "about": "Six far-apart pins on one packed day",
       "packId": "prague@v1",
-      "solveMs": 123,
+      "solveMs": 127,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -447,7 +447,7 @@
       "id": "pin-closed-church",
       "about": "Pin on a place whose hours say always closed",
       "packId": "prague@v1",
-      "solveMs": 54,
+      "solveMs": 61,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -469,7 +469,7 @@
       "id": "exclude-landmarks",
       "about": "History lover who removed the castle and Charles Bridge",
       "packId": "prague@v1",
-      "solveMs": 126,
+      "solveMs": 136,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -491,7 +491,7 @@
       "id": "independent-food",
       "about": "Food and cafés, relaxed, no chains",
       "packId": "prague@v1",
-      "solveMs": 34,
+      "solveMs": 31,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -513,7 +513,7 @@
       "id": "every-interest",
       "about": "Every interest at weight 1",
       "packId": "prague@v1",
-      "solveMs": 213,
+      "solveMs": 187,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -535,7 +535,7 @@
       "id": "budget-free-3d",
       "about": "defaults-3d on a free-leaning budget: fewer paid sights",
       "packId": "prague@v1",
-      "solveMs": 206,
+      "solveMs": 204,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -557,7 +557,7 @@
       "id": "budget-free-museums",
       "about": "history-3d on a free-leaning budget: interests still win",
       "packId": "prague@v1",
-      "solveMs": 198,
+      "solveMs": 196,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -579,7 +579,7 @@
       "id": "budget-splurge-3d",
       "about": "defaults-3d on a splurge budget: a nudge towards paid sights",
       "packId": "prague@v1",
-      "solveMs": 196,
+      "solveMs": 188,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -601,7 +601,7 @@
       "id": "vienna-first-timer-weekend",
       "about": "No interests set, a Sat–Sun weekend",
       "packId": "vienna@v1",
-      "solveMs": 101,
+      "solveMs": 110,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -623,7 +623,7 @@
       "id": "vienna-history-monday",
       "about": "History and museums, starting Monday (many museums close)",
       "packId": "vienna@v1",
-      "solveMs": 134,
+      "solveMs": 138,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -645,7 +645,7 @@
       "id": "vienna-food-offbeat",
       "about": "Food, cafés and markets, off the beaten path, no chains",
       "packId": "vienna@v1",
-      "solveMs": 39,
+      "solveMs": 46,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -667,7 +667,7 @@
       "id": "vienna-pins",
       "about": "Two landmarks pinned on a three-day trip",
       "packId": "vienna@v1",
-      "solveMs": 112,
+      "solveMs": 123,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -689,7 +689,7 @@
       "id": "salzburg-first-timer-weekend",
       "about": "No interests set, a Sat–Sun weekend",
       "packId": "salzburg@v1",
-      "solveMs": 58,
+      "solveMs": 60,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -755,7 +755,7 @@
       "id": "salzburg-pins",
       "about": "Two landmarks pinned on a three-day trip",
       "packId": "salzburg@v1",
-      "solveMs": 96,
+      "solveMs": 98,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -777,7 +777,7 @@
       "id": "munich-first-timer-weekend",
       "about": "No interests set, a Sat–Sun weekend",
       "packId": "munich@v1",
-      "solveMs": 78,
+      "solveMs": 85,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -799,7 +799,7 @@
       "id": "munich-history-monday",
       "about": "History and museums, starting Monday (many museums close)",
       "packId": "munich@v1",
-      "solveMs": 97,
+      "solveMs": 104,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -821,7 +821,7 @@
       "id": "munich-food-offbeat",
       "about": "Food, cafés and markets, off the beaten path, no chains",
       "packId": "munich@v1",
-      "solveMs": 27,
+      "solveMs": 30,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -843,7 +843,7 @@
       "id": "munich-pins",
       "about": "Two landmarks pinned on a three-day trip",
       "packId": "munich@v1",
-      "solveMs": 148,
+      "solveMs": 126,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -865,7 +865,7 @@
       "id": "new-york-first-timer-weekend",
       "about": "No interests set, a Sat–Sun weekend",
       "packId": "new-york@v1",
-      "solveMs": 108,
+      "solveMs": 121,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -887,7 +887,7 @@
       "id": "new-york-history-monday",
       "about": "History and museums, starting Monday (many museums close)",
       "packId": "new-york@v1",
-      "solveMs": 123,
+      "solveMs": 110,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -909,7 +909,7 @@
       "id": "new-york-food-offbeat",
       "about": "Food, cafés and markets, off the beaten path, no chains",
       "packId": "new-york@v1",
-      "solveMs": 68,
+      "solveMs": 64,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -931,7 +931,7 @@
       "id": "new-york-pins",
       "about": "Two landmarks pinned on a three-day trip",
       "packId": "new-york@v1",
-      "solveMs": 156,
+      "solveMs": 168,
       "failures": [],
       "metrics": {
         "days": 3,

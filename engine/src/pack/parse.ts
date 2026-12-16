@@ -1,10 +1,12 @@
 import {
   CATEGORIES,
+  type AboutSource,
   type Category,
   type CityPack,
   type Neighborhood,
   type OpeningInterval,
   type Place,
+  type PlaceAbout,
   type PlaceSignals,
   type WalkLeg,
   type WalkingParams,
@@ -106,7 +108,24 @@ function parsePlace(
       cuisine === undefined
         ? []
         : array(cuisine, `${path}.cuisine`).map((c, i) => string(c, `${path}.cuisine[${i}]`)),
+    kind: p['kind'] == null ? null : nonEmptyString(p['kind'], `${path}.kind`),
+    about: p['about'] == null ? null : parseAbout(p['about'], `${path}.about`),
     walk: parseWalk(p['walk'], `${path}.walk`, placeCount),
+  };
+}
+
+const ABOUT_SOURCES: readonly AboutSource[] = ['wikipedia', 'osm', 'wikidata'];
+
+function parseAbout(input: unknown, path: string): PlaceAbout {
+  const a = object(input, path);
+  const source = string(a['source'], `${path}.source`);
+  if (!(ABOUT_SOURCES as readonly string[]).includes(source)) {
+    throw new PackFormatError(`${path}.source: unknown source "${source}"`);
+  }
+  return {
+    text: nonEmptyString(a['text'], `${path}.text`),
+    source: source as AboutSource,
+    title: a['title'] == null ? null : nonEmptyString(a['title'], `${path}.title`),
   };
 }
 
