@@ -924,3 +924,461 @@ defaults-3d on a splurge budget: a nudge towards paid sights
 - 4:07pm Pražský hrad: castle, score 5.3, `way/1568419131`
 - 5:11pm Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 4.8, `way/1568419039`
 - 6pm U Mlynáře (dinner): restaurant, score 1.0, `node/295484389`
+
+## vienna-first-timer-weekend
+
+No interests set, a Sat–Sun weekend
+
+**Day 1 (Sat)**, 53 min walking
+
+- 9:30am Stephansdom: attraction, score 5.5, `way/212496461`
+- 10:07am Kaisergruft: attraction, score 4.5, `node/250063134`
+- 10:41am Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 11:08am Secession: museum, score 6.5, `way/25371168`
+- 12:44pm Naschmarkt (lunch): market, score 5.8, `way/29320733`
+- 1:56pm Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 2:19pm Hofburg: castle, score 6.0, `relation/3898175`
+- 3:23pm Michaelerkirche: church, score 3.3, `way/107974071`
+- 3:53pm Café Central: cafe, score 4.0, `node/319734659`
+
+**Day 2 (Sun)**, 47 min walking
+
+- 10:06am Schottenkirche: church, score 3.0, `way/29469492`
+- 10:34am Palais Kinsky: castle, score 4.5, `relation/2458835`
+- 11:37am Burgtheater: theatre, score 2.8, `way/8083399`
+- noon Café Landtmann (lunch): cafe, score 3.5, `node/339910920`
+- 1:03pm Rathauspark: park, score 3.0, `relation/7735480`
+- 1:53pm Conditorei Sluka: cafe, score 3.0, `node/349242464`
+- 2:35pm Rathaus: attraction, score 5.3, `relation/11101`
+- 3:15pm Gedenkstätte für die in der Shoah ermordeten Jüdischen Kinder, Frauen und Männer aus Österreich: memorial, score 2.5, `way/1001497188`
+- 3:41pm Piaristenkirche Maria Treu: church, score 2.3, `way/96408927`
+- 6pm Nguyens Phở House (dinner): restaurant, score 1.0, `node/244496511`
+
+## vienna-history-monday
+
+History and museums, starting Monday (many museums close)
+
+**Day 1 (Mon)**, 57 min walking
+
+- noon Naschmarkt (lunch): market, score 5.8, `way/29320733`
+- 1:13pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 1:38pm Kaisergruft: attraction, score 5.5, `node/250063134`
+- 2:08pm Kapuzinerkirche: church, score 6.0, `way/108670400`
+- 2:41pm Prinz-Eugen-Denkmal: memorial, score 5.8, `way/309374238`
+- 2:58pm Burgtor: monument, score 6.0, `way/26587369`
+- 3:17pm Hofburg: castle, score 9.0, `relation/3898175`
+- 4:21pm Michaelerkirche: church, score 5.3, `way/107974071`
+- 4:52pm Palais Ferstel: castle, score 6.5, `relation/153359`
+- 6:07pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
+
+**Day 2 (Tue)**, 58 min walking
+
+- 11am Gedenkstätte für die in der Shoah ermordeten Jüdischen Kinder, Frauen und Männer aus Österreich: memorial, score 5.5, `way/1001497188`
+- 11:25am Rathaus: attraction, score 5.3, `relation/11101`
+- noon Café Landtmann (lunch): cafe, score 3.5, `node/339910920`
+- 1:09pm Denkmal der Republik: monument, score 6.3, `node/317769180`
+- 1:29pm Naturhistorisches Museum: museum, score 8.3, `relation/11187`
+- 3:01pm Maria-Theresien-Denkmal: monument, score 6.3, `way/93891798`
+- 3:25pm Fillgraderstiege: monument, score 4.0, `way/26261752`
+- 3:43pm Laimgrubenkirche: church, score 6.0, `relation/2192671`
+- 4:11pm Stiftskirche: church, score 5.3, `way/143604316`
+- 6pm Phönixhof (dinner): restaurant, score 1.0, `node/60648368`
+
+## vienna-food-offbeat
+
+Food, cafés and markets, off the beaten path, no chains
+
+**Day 1 (Thu)**, 29 min walking
+
+- 10am Kutschkermarkt: market, score 5.3, `way/231266784`
+- 10:46am Franze: cafe, score 3.5, `node/4608115438`
+- 11:35am Johann-Nepomuk-Vogl-Markt: market, score 4.3, `way/1419935872`
+- 12:38pm Gersthofer Markt (lunch): market, score 5.3, `relation/18043770`
+- 6pm Diglas am Markt (dinner): restaurant, score 4.5, `node/249884081`
+
+**Day 2 (Fri)**, 36 min walking
+
+- 11:10am Yppenmarkt: market, score 5.0, `way/227055070`
+- noon Brunnenmarkt (lunch): market, score 5.5, `way/227055069`
+- 1:12pm Felzl: cafe, score 3.5, `node/539466664`
+- 2:09pm Weihnachtsmarkt am Spittelberg: market, score 4.3, `node/14454513158`
+- 6pm Amerlingbeisl (dinner): restaurant, score 4.5, `node/244497161`
+
+## vienna-pins
+
+Two landmarks pinned on a three-day trip
+
+**Day 1 (Wed)**, 0 min walking
+
+- 9:30am Schloss Schönbrunn: castle, score 6.8, `way/8756754`
+
+**Day 2 (Thu)**, 43 min walking
+
+- 10am Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 10:25am Kaisergruft: attraction, score 5.5, `node/250063134`
+- 11am Spanische Hofreitschule: attraction, score 3.8, `node/62626088`
+- 11:34am Hofburg: castle, score 6.0, `relation/3898175`
+- 12:41pm Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 1pm MQ Libelle: viewpoint, score 3.5, `node/7881504385`
+- 1:29pm Naschmarkt (lunch): market, score 5.8, `way/29320733`
+- 2:35pm Secession: museum, score 6.5, `way/25371168`
+- 6pm Café Museum (dinner): restaurant, score 2.0, `node/13671865604`
+
+**Day 3 (Fri)**, 47 min walking
+
+- 9:56am Conditorei Sluka: cafe, score 3.0, `node/349242464`
+- 10:39am Rathaus: attraction, score 5.3, `relation/11101`
+- 11:12am Rathauspark: park, score 4.0, `relation/7735480`
+- noon Café Landtmann (lunch): cafe, score 3.5, `node/339910920`
+- 1:03pm Beethoven Pasqualatihaus: museum, score 2.8, `node/3332991286`
+- 2:36pm Palais Kinsky: castle, score 4.5, `relation/2458835`
+- 3:38pm Schottenkirche: church, score 3.0, `way/29469492`
+- 4:15pm Stephansdom: attraction, score 4.5, `way/212496461`
+- 5:03pm Schützenhaus: monument, score 3.5, `way/33437255`
+
+## salzburg-first-timer-weekend
+
+No interests set, a Sat–Sun weekend
+
+**Day 1 (Sat)**, 36 min walking
+
+- 10:27am Salzburger Dom: attraction, score 4.8, `way/239345806`
+- 11:01am Franziskaner Kirche: church, score 4.8, `way/64204812`
+- 11:30am Kollegienkirche: church, score 3.5, `way/100437127`
+- noon Cafe Bazar (lunch): cafe, score 3.0, `node/268243640`
+- 1:07pm Schloss Mirabell: castle, score 6.0, `relation/324384`
+- 2:10pm Mirabellgarten: park, score 5.3, `way/23045464`
+- 3:04pm Museum der Moderne: museum, score 6.0, `way/23193071`
+- 6pm Sternbräu (dinner): restaurant, score 3.0, `node/3556986055`
+
+**Day 2 (Sun)**, 32 min walking
+
+- 10am Wasserspiegel: museum, score 1.8, `node/14384519029`
+- 11:30am Wasserversorgung Salzburg: monument, score 0.5, `node/3998852423`
+- 11:48am Franz-Josefs-Höhe: viewpoint, score 1.5, `node/8062240410`
+- 12:16pm Festung Hohensalzburg: castle, score 6.8, `way/58379993`
+- 1:21pm Stiftskirche Sankt Peter: attraction, score 4.8, `way/80652874`
+- 1:52pm Sankt Peter Stiftskulinarium (lunch): restaurant, score 3.0, `node/2246803501`
+- 2:52pm Katakomben: historic, score 2.0, `node/1396344740`
+- 3:31pm Stiftskirche Nonnberg: church, score 3.5, `way/64942877`
+- 6pm Restaurant Stiegl-Keller (dinner): restaurant, score 1.0, `node/880353992`
+
+## salzburg-history-monday
+
+History and museums, starting Monday (many museums close)
+
+**Day 1 (Mon)**, 43 min walking
+
+- 9:30am Festung Hohensalzburg: castle, score 9.8, `way/58379993`
+- 10:35am Salzburger Dom: attraction, score 4.8, `way/239345806`
+- 11:07am Buchskelett: monument, score 3.8, `way/1249422019`
+- 11:27am Katakomben: historic, score 5.0, `node/1396344740`
+- 12:01pm Franziskaner Kirche: church, score 7.8, `way/64204812`
+- 12:29pm Kollegienkirche: church, score 6.5, `way/100437127`
+- 12:59pm Beyond Recall: memorial, score 4.3, `node/4142834464`
+- 1:15pm Cafe Bazar (lunch): cafe, score 3.0, `node/268243640`
+- 2:23pm Schloss Mirabell: castle, score 8.0, `relation/324384`
+- 6pm Sternbräu (dinner): restaurant, score 3.0, `node/3556986055`
+
+**Day 2 (Tue)**, 55 min walking
+
+- 10am Morzger Kirche: church, score 3.5, `way/95448378`
+- 10:37am Schloss Emsburg: castle, score 5.5, `way/190697512`
+- 11:47am Schloss Frohnburg: castle, score 4.0, `way/66138581`
+- 12:51pm Kayserburg: castle, score 3.0, `way/146352343`
+- 1:57pm Monatsflohmarkt Kleingmainerhof (lunch): market, score 1.3, `node/14417741195`
+- 3:13pm Evangelische Pfarrgemeinde A. u. H. B. Salzburg-Süd: church, score 2.8, `way/56476532`
+- 6pm Cicchetti Salzburg (dinner): restaurant, score 1.0, `node/7070079386`
+
+## salzburg-food-offbeat
+
+Food, cafés and markets, off the beaten path, no chains
+
+**Day 1 (Thu)**, 22 min walking
+
+- 10:22am Grünmarkt am Universitätsplatz: market, score 5.5, `way/1568581790`
+- 11:12am Café Sacher: cafe, score 3.5, `node/4830900687`
+- noon Schranne (lunch): market, score 5.5, `relation/22051002`
+- 1:02pm Andrä-Flohmarkt: market, score 4.3, `node/14417787713`
+- 1:52pm San Marco: cafe, score 2.5, `node/824249751`
+- 6pm Casa Napoli (dinner): restaurant, score 4.5, `node/268056333`
+
+**Day 2 (Fri)**, 63 min walking
+
+- 10:50am Antiquariat Kunsthandlung Johannes Müller: vintage, score 1.0, `node/5381643056`
+- 11:36am Franziskischlössl: viewpoint, score 1.5, `node/1575992395`
+- 12:14pm mittelpunkt - Café Bistro: cafe, score 3.3, `node/6469537871`
+- 1:08pm Soul Space: cafe, score 2.5, `node/10998378564`
+- 2pm Bio-Markt Borromäuspoint (lunch): market, score 5.5, `node/7274044826`
+- 6pm Shiso (dinner): restaurant, score 4.5, `node/818635313`
+
+## salzburg-pins
+
+Two landmarks pinned on a three-day trip
+
+**Day 1 (Wed)**, 38 min walking
+
+- 10am Herz Jesu Heim Kirche: church, score 1.5, `way/65085291`
+- 10:39am Richterhöhe: viewpoint, score 3.5, `node/3809979231`
+- 11:02am Skulpturen Park Kupelwieserplatzl: park, score 2.0, `way/778500982`
+- 11:48am Wasserversorgung Salzburg: monument, score 0.5, `node/3998852423`
+- 12:05pm Franz-Josefs-Höhe: viewpoint, score 2.5, `node/8062240410`
+- 12:33pm Festung Hohensalzburg: castle, score 6.8, `way/58379993`
+- 1:39pm Sankt Peter Stiftskulinarium (lunch): restaurant, score 3.0, `node/2246803501`
+- 2:40pm Stiftskirche Sankt Peter: attraction, score 4.8, `way/80652874`
+- 3:11pm Katakomben: historic, score 2.0, `node/1396344740`
+- 6pm Restaurant Stiegl-Keller (dinner): restaurant, score 1.0, `node/880353992`
+
+**Day 2 (Thu)**, 34 min walking
+
+- 10:06am Schloss Mirabell: castle, score 6.0, `relation/324384`
+- 11:09am Mirabellgarten: park, score 6.3, `way/23045464`
+- noon Cafe Bazar (lunch): cafe, score 3.0, `node/268243640`
+- 1:04pm Mönchsbergblick: viewpoint, score 3.5, `node/268056374`
+- 1:25pm Hettwerbastei: viewpoint, score 2.5, `node/268056390`
+- 1:50pm Café Tomaselli: cafe, score 3.0, `node/1678153193`
+- 2:34pm Salzburger Dom: attraction, score 4.8, `way/239345806`
+- 3:08pm Franziskaner Kirche: church, score 4.8, `way/64204812`
+- 3:36pm Kollegienkirche: church, score 3.5, `way/100437127`
+- 6pm Sternbräu (dinner): restaurant, score 3.0, `node/3556986055`
+
+**Day 3 (Fri)**, 106 min walking
+
+- 9:30am Watzmannblick: viewpoint, score 3.5, `node/6378848965`
+- 10:19am Waldspielplatz: park, score 2.3, `node/11978154077`
+- 11:27am Monatsflohmarkt Kleingmainerhof: market, score 1.3, `node/14417741195`
+- 12:29pm Schloss Emsburg: castle, score 2.5, `way/190697512`
+- 1:40pm Limiti (lunch): cafe, score 0.5, `node/479370934`
+- 6pm Everest (dinner): restaurant, score 1.0, `node/473877984`
+- 7:38pm Schloss Hellbrunn: attraction, score 3.8, `way/255591474`
+
+## munich-first-timer-weekend
+
+No interests set, a Sat–Sun weekend
+
+**Day 1 (Sat)**, 40 min walking
+
+- 10am Allerheiligen Hofkirche: church, score 3.3, `way/388187792`
+- 10:29am Residenz: castle, score 5.8, `relation/7456359`
+- 11:32am Theatinerkirche St. Kajetan: attraction, score 5.5, `way/25514390`
+- 12:04pm Feldherrnhalle: attraction, score 4.3, `way/25505402`
+- 12:39pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
+- 1:03pm Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
+- 2:08pm Isartor: historic, score 2.5, `relation/6035286`
+- 2:46pm St. Peter: attraction, score 3.3, `way/228534603`
+- 3:19pm Viktualienmarkt: market, score 4.5, `way/240014249`
+- 6pm Deutsche Eiche (dinner): restaurant, score 4.0, `node/886117299`
+
+**Day 2 (Sun)**, 94 min walking
+
+- 9:30am Königsplatz: park, score 4.0, `relation/5640807`
+- 10:22am Alte Pinakothek: gallery, score 6.0, `way/4647135`
+- 11:29am St. Markus: church, score 3.3, `way/28851253`
+- 12:04pm St. Ludwig: church, score 2.0, `way/25440202`
+- 12:36pm Siegestor: monument, score 3.8, `way/22727580`
+- 1:04pm Chinesischer Turm: attraction, score 5.0, `way/18961351`
+- 1:51pm Seehaus im Englischen Garten (lunch): restaurant, score 3.0, `way/72272766`
+- 6pm Biergarten Hirschau (dinner): restaurant, score 3.0, `way/72272787`
+- 7:40pm Steinerne Bank: memorial, score 1.5, `node/292679767`
+
+## munich-history-monday
+
+History and museums, starting Monday (many museums close)
+
+**Day 1 (Mon)**, 50 min walking
+
+- 9:30am Kriegerdenkmal: memorial, score 4.5, `way/918347239`
+- 9:51am Residenz: castle, score 8.8, `relation/7456359`
+- 10:54am Allerheiligen Hofkirche: church, score 6.3, `way/388187792`
+- 11:25am Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
+- 11:48am Alter Hof: castle, score 5.5, `node/5418220511`
+- 12:51pm Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
+- 2:02pm St. Lukas: church, score 5.3, `way/19330628`
+- 2:34pm Isartor: historic, score 5.5, `relation/6035286`
+- 3:11pm Klosterkirche Herz Jesu: church, score 4.0, `way/108338025`
+- 6pm Deutsche Eiche (dinner): restaurant, score 4.0, `node/886117299`
+
+**Day 2 (Tue)**, 78 min walking
+
+- 9:30am Siegestor: monument, score 6.8, `way/22727580`
+- 10:01am St. Markus: church, score 6.3, `way/28851253`
+- 10:35am Palais Preysing: castle, score 6.5, `relation/52740`
+- 11:41am Friedrich von Schiller: memorial, score 4.5, `node/658947409`
+- 12:06pm Karlstor: historic, score 6.5, `way/52103816`
+- 12:45pm Frauenkirche: attraction, score 5.3, `way/225698612`
+- 1:22pm Viktualienmarkt (lunch): market, score 4.5, `way/240014249`
+- 2:33pm Sendlinger Tor: historic, score 4.5, `way/337782843`
+- 3:07pm St. Willibrord: church, score 5.3, `way/400412297`
+- 6pm Gaststätte Fraunhofer (dinner): restaurant, score 3.0, `node/605007386`
+
+## munich-food-offbeat
+
+Food, cafés and markets, off the beaten path, no chains
+
+**Day 1 (Thu)**, 30 min walking
+
+- noon Bauernmarkt Lehel (lunch): market, score 5.5, `node/3929292578`
+- 1:01pm La Stanza: cafe, score 3.5, `node/291642173`
+- 1:52pm Bar Centrale: cafe, score 2.5, `node/844503789`
+- 2:37pm Viktualienmarkt: market, score 4.5, `way/240014249`
+- 3:28pm Ooh Baby: cafe, score 1.5, `node/3721458926`
+- 6pm Monti Monaco (dinner): restaurant, score 4.5, `node/263705407`
+
+**Day 2 (Fri)**, 52 min walking
+
+- 10am Om Nom Nom Café: cafe, score 3.5, `node/678046339`
+- 10:49am Flower: cafe, score 2.5, `node/8176199560`
+- 11:41am Ziegler: cafe, score 1.5, `node/5176729718`
+- 12:35pm Tollwood Sommerfestival: market, score 5.0, `node/13957343283`
+- 1:37pm Flohmarkt auf der Parkharfe (lunch): market, score 5.5, `node/3929290143`
+
+## munich-pins
+
+Two landmarks pinned on a three-day trip
+
+**Day 1 (Wed)**, 0 min walking
+
+- 9:30am Schloss Nymphenburg: castle, score 6.8, `node/3189375851`
+
+**Day 2 (Thu)**, 33 min walking
+
+- 11:06am Allerheiligen Hofkirche: church, score 3.3, `way/388187792`
+- 11:36am Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
+- noon Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
+- 1:05pm Bier- und Oktoberfestmuseum: museum, score 4.0, `node/656253064`
+- 2:41pm St. Peter: attraction, score 5.3, `way/228534603`
+- 3:13pm Turm des Rathauses: viewpoint, score 3.5, `node/596134014`
+- 3:34pm Neues Rathaus: attraction, score 4.0, `relation/147095`
+- 4:06pm Alter Peter - Aussichtsturm: viewpoint, score 2.8, `node/12867058771`
+- 4:28pm Viktualienmarkt: market, score 4.5, `way/240014249`
+- 6pm Deutsche Eiche (dinner): restaurant, score 4.0, `node/886117299`
+
+**Day 3 (Fri)**, 49 min walking
+
+- 11:06am Südturm: viewpoint, score 3.5, `node/9899954511`
+- 11:27am Frauenkirche: attraction, score 5.3, `way/225698612`
+- noon Conditorei und Café Kreutzkamm (lunch): cafe, score 3.0, `node/4217521094`
+- 1:05pm Feldherrnhalle: attraction, score 4.3, `way/25505402`
+- 1:37pm Theatinerkirche St. Kajetan: attraction, score 3.5, `way/25514390`
+- 2:15pm St. Markus: church, score 3.3, `way/28851253`
+- 2:47pm Alte Pinakothek: gallery, score 6.0, `way/4647135`
+- 3:54pm Karolinenplatz: monument, score 2.0, `way/215291417`
+- 4:15pm Königsplatz: park, score 5.0, `relation/5640807`
+- 6pm Löwenbräukeller (dinner): restaurant, score 3.0, `way/98064749`
+
+## new-york-first-timer-weekend
+
+No interests set, a Sat–Sun weekend
+
+**Day 1 (Sat)**, 74 min walking
+
+- 10:22am The High Line: park, score 6.5, `relation/7141751`
+- 11:29am Cathedral of St. Sava: church, score 2.8, `relation/9489179`
+- noon Eleven Madison Park (lunch): restaurant, score 3.0, `node/3932353662`
+- 1:05pm Rizzoli: bookshop, score 3.0, `node/4552991504`
+- 1:46pm Empire State Building: attraction, score 5.5, `way/34633854`
+- 2:26pm Bryant Park: park, score 4.0, `way/22727025`
+- 3:14pm Stephen A. Schwarzman Building: attraction, score 4.5, `way/265302076`
+- 3:51pm Grand Central Terminal: attraction, score 3.0, `way/265947358`
+- 6pm Smith & Wollensky (dinner): restaurant, score 3.0, `node/1346386984`
+
+**Day 2 (Sun)**, 76 min walking
+
+- 10:36am Cathedral of Saint John the Divine: attraction, score 2.8, `relation/3624833`
+- 11:23am Masjid Malcolm Shabazz: church, score 2.8, `way/271290369`
+- noon La Marqueta (lunch): market, score 2.3, `way/271585434`
+- 1:15pm El Museo Del Barrio: museum, score 3.8, `way/271274003`
+- 2:48pm Burnett Memorial Fountain: memorial, score 2.3, `node/600524075`
+- 3:12pm Saint Cecilia Catholic Church: church, score 1.8, `way/271225625`
+- 3:55pm Thomas Jefferson Park: park, score 2.3, `way/108159407`
+- 6pm Rao’s (dinner): restaurant, score 1.8, `node/2765449317`
+
+## new-york-history-monday
+
+History and museums, starting Monday (many museums close)
+
+**Day 1 (Mon)**, 63 min walking
+
+- 10am St. Bartholomew's: church, score 6.3, `relation/3573490`
+- 10:30am Saint Patrick’s Cathedral: attraction, score 4.8, `way/266010379`
+- 11:07am MoMA: museum, score 7.8, `way/278346578`
+- 12:55pm Balto: memorial, score 5.3, `node/2727025839`
+- 1:10pm Sled dogs memorial plaque: memorial, score 4.3, `node/3126149298`
+- 1:36pm Tavern on the Green (lunch): restaurant, score 2.8, `relation/7459068`
+- 2:48pm Church of Saint Paul the Apostle: church, score 5.3, `way/265355138`
+- 3:19pm Christopher Columbus Monument: monument, score 4.5, `way/608947452`
+- 3:35pm USS Maine Monument: monument, score 3.8, `way/608965023`
+- 6pm Jean-Georges (dinner): restaurant, score 3.0, `node/2226852197`
+
+**Day 2 (Tue)**, 103 min walking
+
+- 11:03am The Sundial: monument, score 3.5, `node/6831699315`
+- 11:19am Alma Mater: monument, score 2.5, `node/3835410688`
+- noon Sylvia's Restaurant (lunch): restaurant, score 3.0, `node/4231923696`
+- 1:15pm Masjid Malcolm Shabazz: church, score 5.8, `way/271290369`
+- 1:52pm Frederick Douglass Memorial: memorial, score 4.3, `node/5764181388`
+- 2:24pm Burnett Memorial Fountain: memorial, score 4.3, `node/600524075`
+- 2:42pm El Museo Del Barrio: museum, score 5.8, `way/271274003`
+- 4:21pm Saint Cecilia Catholic Church: church, score 4.8, `way/271225625`
+- 6pm Patsy's Pizzeria (dinner): restaurant, score 2.8, `node/5123007829`
+
+## new-york-food-offbeat
+
+Food, cafés and markets, off the beaten path, no chains
+
+**Day 1 (Thu)**, 24 min walking
+
+- 10am Robusta Espresso Bar: cafe, score 3.5, `node/6030389800`
+- 10:41am Exchange 58: market, score 5.3, `way/1214204189`
+- 11:28am IGT Jewelry Shopping Mall: market, score 4.3, `way/1162840391`
+- 12:24pm Grand Central Market (lunch): market, score 5.5, `node/3842837139`
+- 6pm Little Alley (dinner): restaurant, score 4.5, `node/419359995`
+
+**Day 2 (Fri)**, 16 min walking
+
+- 10am Essex Market: market, score 5.5, `way/690624940`
+- 10:47am The Market Line: market, score 4.3, `node/9371206961`
+- 11:36am Russ & Daughters Cafe: cafe, score 3.5, `node/2555126595`
+- 12:19pm Ludlow Flea Market (lunch): market, score 5.5, `node/10172649478`
+- 1:25pm Pause Cafe: cafe, score 2.5, `node/2178336350`
+- 6pm Clinton St. Baking Company (dinner): restaurant, score 4.5, `node/1362703566`
+
+## new-york-pins
+
+Two landmarks pinned on a three-day trip
+
+**Day 1 (Wed)**, 69 min walking
+
+- 9:30am Cleopatra's Needle: monument, score 2.8, `way/179685272`
+- 9:50am Central Park: park, score 7.0, `way/427818536`
+- 10:44am Metropolitan Museum of Art: museum, score 5.8, `relation/3698894`
+- 12:36pm Sled dogs memorial plaque: memorial, score 2.3, `node/3126149298`
+- 12:51pm Balto: memorial, score 1.3, `node/2727025839`
+- 1:12pm Skate Circle: viewpoint, score 3.8, `node/5349369721`
+- 1:39pm Tavern on the Green (lunch): restaurant, score 2.8, `relation/7459068`
+- 2:48pm The Dakota: attraction, score 2.5, `relation/1341944`
+- 6pm Atlantic Grill (dinner): restaurant, score 2.8, `node/2744875804`
+
+**Day 2 (Thu)**, 51 min walking
+
+- 10am MoMA: museum, score 5.8, `way/278346578`
+- 11:36am Top of the Rock: viewpoint, score 3.8, `node/5844051585`
+- 12:06pm St. Bartholomew's: church, score 3.3, `relation/3573490`
+- 12:35pm Smith & Wollensky (lunch): restaurant, score 3.0, `node/1346386984`
+- 1:46pm Grand Central Terminal: attraction, score 5.0, `way/265947358`
+- 2:18pm Summit One Vanderbilt: viewpoint, score 2.5, `node/10202468617`
+- 2:44pm Stephen A. Schwarzman Building: attraction, score 4.5, `way/265302076`
+- 3:16pm Bryant Park: park, score 6.0, `way/22727025`
+- 6pm Sardi's (dinner): restaurant, score 3.0, `way/266149332`
+
+**Day 3 (Fri)**, 96 min walking
+
+- 9:30am The High Line: park, score 7.5, `relation/7141751`
+- 10:29am Northwest Overlook: viewpoint, score 3.5, `node/8860297468`
+- 10:56am Free Public Stargazing: viewpoint, score 2.8, `node/5213998223`
+- 11:35am Saint Joseph Catholic Church: church, score 2.8, `way/249664033`
+- 12:06pm Washington Square Arch: monument, score 3.8, `way/248166269`
+- 12:22pm Washington Square Park: park, score 4.3, `way/22899302`
+- 1:09pm Judson Memorial Church: church, score 2.0, `way/248166298`
+- 1:53pm Grotta Azzurra (lunch): restaurant, score 2.8, `node/6980177370`
+- 3:21pm Brooklyn Bridge: attraction, score 4.8, `way/375157262`

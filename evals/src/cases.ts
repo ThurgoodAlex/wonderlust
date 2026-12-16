@@ -43,10 +43,10 @@ const RIEGER_GARDENS = 'relation/7455148';
 const VYSEHRAD_CASEMATES = 'node/292756808';
 
 /**
- * The fixed test set (PRD §6). Only Prague has a pack so far; add other cities as their packs
- * land. Ids are stable: change a case's inputs only together with a new id.
+ * The fixed test set (PRD §6): the full set on Prague, plus `cityCases` on every other pack.
+ * Ids are stable: change a case's inputs only together with a new id.
  */
-export const CASES: readonly EvalCase[] = [
+const PRAGUE_CASES: readonly EvalCase[] = [
   {
     id: 'first-timer-weekend',
     about: 'No interests set, a Sat–Sun weekend',
@@ -328,4 +328,67 @@ export const CASES: readonly EvalCase[] = [
     interests: {},
     budget: 'splurge',
   },
+];
+
+/**
+ * The same few trips on each newer city: a first-timer weekend, a Monday (closures) of history
+ * and museums, food off the beaten path, and two of the city's landmarks pinned.
+ */
+function cityCases(city: string, pack: string, landmarks: readonly [string, string]): EvalCase[] {
+  return [
+    {
+      id: `${city}-first-timer-weekend`,
+      about: 'No interests set, a Sat–Sun weekend',
+      pack,
+      days: 2,
+      firstWeekday: SAT,
+      pace: 'normal',
+      interests: {},
+    },
+    {
+      id: `${city}-history-monday`,
+      about: 'History and museums, starting Monday (many museums close)',
+      pack,
+      days: 2,
+      firstWeekday: MON,
+      pace: 'normal',
+      interests: { history: 3, museums: 2 },
+    },
+    {
+      id: `${city}-food-offbeat`,
+      about: 'Food, cafés and markets, off the beaten path, no chains',
+      pack,
+      days: 2,
+      firstWeekday: THU,
+      pace: 'relaxed',
+      interests: { food: 3, cafes: 2, markets: 1 },
+      noChains: true,
+      offBeatenPath: true,
+    },
+    {
+      id: `${city}-pins`,
+      about: 'Two landmarks pinned on a three-day trip',
+      pack,
+      days: 3,
+      firstWeekday: WED,
+      pace: 'normal',
+      interests: { viewpoints: 2, parks: 1 },
+      pins: [
+        { osmId: landmarks[0], dayIndex: 0 },
+        { osmId: landmarks[1], dayIndex: 2 },
+      ],
+    },
+  ];
+}
+
+export const CASES: readonly EvalCase[] = [
+  ...PRAGUE_CASES,
+  // Schönbrunn Palace, Stephansdom
+  ...cityCases('vienna', 'vienna.v1', ['way/8756754', 'way/212496461']),
+  // Festung Hohensalzburg, Schloss Hellbrunn
+  ...cityCases('salzburg', 'salzburg.v1', ['way/58379993', 'way/255591474']),
+  // Schloss Nymphenburg, Frauenkirche
+  ...cityCases('munich', 'munich.v1', ['node/3189375851', 'way/225698612']),
+  // Metropolitan Museum of Art, Brooklyn Bridge
+  ...cityCases('new-york', 'new-york.v1', ['relation/3698894', 'way/375157262']),
 ];

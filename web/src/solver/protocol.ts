@@ -1,7 +1,7 @@
 import type { Plan, PlanRequest, RestOfDayAdjust } from '@wonderlust/engine';
 
 /** Where a city pack comes from. Real packs are static files built by `packs/`. */
-export type PackSource = 'prague' | 'demo';
+export type PackSource = 'prague' | 'vienna' | 'salzburg' | 'munich' | 'new-york' | 'demo';
 
 export interface PackInfo {
   readonly source: PackSource;

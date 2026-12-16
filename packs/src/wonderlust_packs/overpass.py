@@ -22,7 +22,8 @@ USER_AGENT = "wonderlust-packs (+https://github.com/ThurgoodAlex/wonderlust)"
 
 def places_query(city: City) -> str:
     """Named candidate places plus suburb/quarter nodes for neighborhood names."""
-    area = f"area(id:{city.overpass_area_id})->.city;"
+    areas = "".join(f"area(id:{area_id});" for area_id in city.overpass_area_ids)
+    area = f"({areas})->.city;"
     return f"""[out:json][timeout:300];
 {area}
 (

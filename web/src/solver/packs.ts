@@ -5,6 +5,10 @@ import type { PackSource } from './protocol';
 
 export const PACK_SOURCES: readonly { readonly source: PackSource; readonly label: string }[] = [
   { source: 'prague', label: 'Prague' },
+  { source: 'vienna', label: 'Vienna' },
+  { source: 'salzburg', label: 'Salzburg' },
+  { source: 'munich', label: 'Munich' },
+  { source: 'new-york', label: 'New York (Manhattan and Brooklyn)' },
   { source: 'demo', label: 'Demo city (fictional)' },
 ];
 

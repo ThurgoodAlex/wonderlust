@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-15T04:45:45.127Z",
-  "commit": "b87d6f4-dirty",
-  "packs": ["prague@v1"],
+  "ranAt": "2026-12-15T07:05:20.150Z",
+  "commit": "df07a8d-dirty",
+  "packs": ["prague@v1", "vienna@v1", "salzburg@v1", "munich@v1", "new-york@v1"],
   "cases": [
     {
       "id": "first-timer-weekend",
       "about": "No interests set, a Sat–Sun weekend",
       "packId": "prague@v1",
-      "solveMs": 83,
+      "solveMs": 85,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -29,7 +29,7 @@
       "id": "history-3d",
       "about": "History and museums, starting Monday",
       "packId": "prague@v1",
-      "solveMs": 112,
+      "solveMs": 116,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -51,7 +51,7 @@
       "id": "museums-monday",
       "about": "Museum day on a Monday (many museums close)",
       "packId": "prague@v1",
-      "solveMs": 36,
+      "solveMs": 42,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -73,7 +73,7 @@
       "id": "museums-tuesday",
       "about": "Same as museums-monday on a Tuesday, for comparison",
       "packId": "prague@v1",
-      "solveMs": 39,
+      "solveMs": 50,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -95,7 +95,7 @@
       "id": "art-relaxed",
       "about": "Galleries at a relaxed pace",
       "packId": "prague@v1",
-      "solveMs": 34,
+      "solveMs": 42,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -117,7 +117,7 @@
       "id": "views-and-parks",
       "about": "Viewpoints and parks",
       "packId": "prague@v1",
-      "solveMs": 65,
+      "solveMs": 82,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -139,7 +139,7 @@
       "id": "bookish-offbeat",
       "about": "Bookshops and vintage, off the beaten path, no chains",
       "packId": "prague@v1",
-      "solveMs": 78,
+      "solveMs": 101,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -161,7 +161,7 @@
       "id": "cafe-hopper",
       "about": "Cafés, relaxed, off the beaten path, starting Sunday",
       "packId": "prague@v1",
-      "solveMs": 39,
+      "solveMs": 49,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -183,7 +183,7 @@
       "id": "foodie",
       "about": "Food and markets, no chains",
       "packId": "prague@v1",
-      "solveMs": 58,
+      "solveMs": 73,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -205,7 +205,7 @@
       "id": "nightlife-friday",
       "about": "Nightlife on a packed Friday",
       "packId": "prague@v1",
-      "solveMs": 45,
+      "solveMs": 64,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -227,7 +227,7 @@
       "id": "offbeat-explorer",
       "about": "Off the beaten path with mixed interests",
       "packId": "prague@v1",
-      "solveMs": 88,
+      "solveMs": 140,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -249,7 +249,7 @@
       "id": "packed-5d",
       "about": "Five packed days, broad interests",
       "packId": "prague@v1",
-      "solveMs": 346,
+      "solveMs": 450,
       "failures": [],
       "metrics": {
         "days": 5,
@@ -271,7 +271,7 @@
       "id": "relaxed-5d",
       "about": "Five relaxed days, broad interests",
       "packId": "prague@v1",
-      "solveMs": 84,
+      "solveMs": 88,
       "failures": [],
       "metrics": {
         "days": 5,
@@ -293,7 +293,7 @@
       "id": "week-long",
       "about": "Seven days: does quality hold up late in a long trip?",
       "packId": "prague@v1",
-      "solveMs": 359,
+      "solveMs": 454,
       "failures": [],
       "metrics": {
         "days": 7,
@@ -315,7 +315,7 @@
       "id": "sunday-only",
       "about": "A single Sunday",
       "packId": "prague@v1",
-      "solveMs": 32,
+      "solveMs": 39,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -337,7 +337,7 @@
       "id": "sparse-markets",
       "about": "Markets only: a sparse category (16 in Prague)",
       "packId": "prague@v1",
-      "solveMs": 67,
+      "solveMs": 86,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -359,7 +359,7 @@
       "id": "sparse-vinyl",
       "about": "Vintage and records only, off the beaten path: sparse categories",
       "packId": "prague@v1",
-      "solveMs": 20,
+      "solveMs": 33,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -381,7 +381,7 @@
       "id": "defaults-3d",
       "about": "Default preferences, three days",
       "packId": "prague@v1",
-      "solveMs": 98,
+      "solveMs": 138,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -403,7 +403,7 @@
       "id": "classic-pins",
       "about": "Landmarks pinned across three days",
       "packId": "prague@v1",
-      "solveMs": 96,
+      "solveMs": 117,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -425,7 +425,7 @@
       "id": "many-pins-one-day",
       "about": "Six far-apart pins on one packed day",
       "packId": "prague@v1",
-      "solveMs": 70,
+      "solveMs": 84,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -447,7 +447,7 @@
       "id": "pin-always-closed",
       "about": "Pin on a place whose hours say always closed",
       "packId": "prague@v1",
-      "solveMs": 34,
+      "solveMs": 41,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -469,7 +469,7 @@
       "id": "exclude-landmarks",
       "about": "History lover who removed the castle and Charles Bridge",
       "packId": "prague@v1",
-      "solveMs": 71,
+      "solveMs": 75,
       "failures": [],
       "metrics": {
         "days": 2,
@@ -491,7 +491,7 @@
       "id": "independent-food",
       "about": "Food and cafés, relaxed, no chains",
       "packId": "prague@v1",
-      "solveMs": 28,
+      "solveMs": 32,
       "failures": [],
       "metrics": {
         "days": 1,
@@ -513,7 +513,7 @@
       "id": "every-interest",
       "about": "Every interest at weight 1",
       "packId": "prague@v1",
-      "solveMs": 117,
+      "solveMs": 142,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -535,7 +535,7 @@
       "id": "budget-free-3d",
       "about": "defaults-3d on a free-leaning budget: fewer paid sights",
       "packId": "prague@v1",
-      "solveMs": 112,
+      "solveMs": 132,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -557,7 +557,7 @@
       "id": "budget-free-museums",
       "about": "history-3d on a free-leaning budget: interests still win",
       "packId": "prague@v1",
-      "solveMs": 127,
+      "solveMs": 131,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -579,7 +579,7 @@
       "id": "budget-splurge-3d",
       "about": "defaults-3d on a splurge budget: a nudge towards paid sights",
       "packId": "prague@v1",
-      "solveMs": 120,
+      "solveMs": 122,
       "failures": [],
       "metrics": {
         "days": 3,
@@ -594,6 +594,358 @@
         "maxWalkMinutesDay": 47.18359905807372,
         "emptyDays": 0,
         "hoursAssumedShare": 0.5862068965517241,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "vienna-first-timer-weekend",
+      "about": "No interests set, a Sat–Sun weekend",
+      "packId": "vienna@v1",
+      "solveMs": 73,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 16,
+        "meals": 3,
+        "totalScore": 76.25,
+        "scorePerStop": 4.0131578947368425,
+        "variety": 0.875,
+        "offBeatenRatio": 0.05263157894736842,
+        "paidEntryShare": 0.1875,
+        "walkMinutesPerDay": 50.13992844307369,
+        "maxWalkMinutesDay": 52.78112179297173,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.5789473684210527,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "vienna-history-monday",
+      "about": "History and museums, starting Monday (many museums close)",
+      "packId": "vienna@v1",
+      "solveMs": 78,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 16,
+        "meals": 4,
+        "totalScore": 110.25,
+        "scorePerStop": 5.5125,
+        "variety": 0.6875,
+        "offBeatenRatio": 0.05,
+        "paidEntryShare": 0.125,
+        "walkMinutesPerDay": 57.71272083941557,
+        "maxWalkMinutesDay": 58.19116034217209,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.75,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "vienna-food-offbeat",
+      "about": "Food, cafés and markets, off the beaten path, no chains",
+      "packId": "vienna@v1",
+      "solveMs": 39,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 6,
+        "meals": 4,
+        "totalScore": 45.5,
+        "scorePerStop": 4.55,
+        "variety": 0.6666666666666666,
+        "offBeatenRatio": 1,
+        "paidEntryShare": 0,
+        "walkMinutesPerDay": 32.20056152888326,
+        "maxWalkMinutesDay": 35.571522376911496,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.5,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "vienna-pins",
+      "about": "Two landmarks pinned on a three-day trip",
+      "packId": "vienna@v1",
+      "solveMs": 100,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 16,
+        "meals": 3,
+        "totalScore": 83.75,
+        "scorePerStop": 4.407894736842105,
+        "variety": 0.9107142857142857,
+        "offBeatenRatio": 0.05263157894736842,
+        "paidEntryShare": 0.3125,
+        "walkMinutesPerDay": 30.121147989712824,
+        "maxWalkMinutesDay": 47.1712364231906,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.631578947368421,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "salzburg-first-timer-weekend",
+      "about": "No interests set, a Sat–Sun weekend",
+      "packId": "salzburg@v1",
+      "solveMs": 40,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 13,
+        "meals": 4,
+        "totalScore": 61,
+        "scorePerStop": 3.588235294117647,
+        "variety": 0.9166666666666667,
+        "offBeatenRatio": 0.17647058823529413,
+        "paidEntryShare": 0.3076923076923077,
+        "walkMinutesPerDay": 34.04823985417599,
+        "maxWalkMinutesDay": 35.88839630601839,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.6470588235294118,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "salzburg-history-monday",
+      "about": "History and museums, starting Monday (many museums close)",
+      "packId": "salzburg@v1",
+      "solveMs": 40,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 13,
+        "meals": 4,
+        "totalScore": 76.75,
+        "scorePerStop": 4.514705882352941,
+        "variety": 0.575,
+        "offBeatenRatio": 0.17647058823529413,
+        "paidEntryShare": 0.15384615384615385,
+        "walkMinutesPerDay": 48.63782920915647,
+        "maxWalkMinutesDay": 54.57333333333334,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.8235294117647058,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "salzburg-food-offbeat",
+      "about": "Food, cafés and markets, off the beaten path, no chains",
+      "packId": "salzburg@v1",
+      "solveMs": 18,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 8,
+        "meals": 4,
+        "totalScore": 44,
+        "scorePerStop": 3.6666666666666665,
+        "variety": 0.625,
+        "offBeatenRatio": 1,
+        "paidEntryShare": 0,
+        "walkMinutesPerDay": 42.68940451175321,
+        "maxWalkMinutesDay": 63.482228461357494,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.3333333333333333,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "salzburg-pins",
+      "about": "Two landmarks pinned on a three-day trip",
+      "packId": "salzburg@v1",
+      "solveMs": 51,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 21,
+        "meals": 6,
+        "totalScore": 82.5,
+        "scorePerStop": 3.0555555555555554,
+        "variety": 0.875,
+        "offBeatenRatio": 0.4444444444444444,
+        "paidEntryShare": 0.09523809523809523,
+        "walkMinutesPerDay": 59.748798422222514,
+        "maxWalkMinutesDay": 106.48273565668613,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.7037037037037037,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "munich-first-timer-weekend",
+      "about": "No interests set, a Sat–Sun weekend",
+      "packId": "munich@v1",
+      "solveMs": 55,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 15,
+        "meals": 4,
+        "totalScore": 73.25,
+        "scorePerStop": 3.8552631578947367,
+        "variety": 0.8035714285714286,
+        "offBeatenRatio": 0,
+        "paidEntryShare": 0.06666666666666667,
+        "walkMinutesPerDay": 66.68381499060507,
+        "maxWalkMinutesDay": 93.639013793092,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.631578947368421,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "munich-history-monday",
+      "about": "History and museums, starting Monday (many museums close)",
+      "packId": "munich@v1",
+      "solveMs": 69,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 16,
+        "meals": 4,
+        "totalScore": 105.5,
+        "scorePerStop": 5.275,
+        "variety": 0.6875,
+        "offBeatenRatio": 0,
+        "paidEntryShare": 0,
+        "walkMinutesPerDay": 63.650623354498876,
+        "maxWalkMinutesDay": 77.53171859199017,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.8,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "munich-food-offbeat",
+      "about": "Food, cafés and markets, off the beaten path, no chains",
+      "packId": "munich@v1",
+      "solveMs": 35,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 8,
+        "meals": 3,
+        "totalScore": 40,
+        "scorePerStop": 3.6363636363636362,
+        "variety": 0.5,
+        "offBeatenRatio": 0.8181818181818182,
+        "paidEntryShare": 0,
+        "walkMinutesPerDay": 40.68481849820404,
+        "maxWalkMinutesDay": 51.6728059973403,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.09090909090909091,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "munich-pins",
+      "about": "Two landmarks pinned on a three-day trip",
+      "packId": "munich@v1",
+      "solveMs": 70,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 17,
+        "meals": 4,
+        "totalScore": 85.5,
+        "scorePerStop": 4.071428571428571,
+        "variety": 0.8333333333333334,
+        "offBeatenRatio": 0.14285714285714285,
+        "paidEntryShare": 0.35294117647058826,
+        "walkMinutesPerDay": 27.430508867809476,
+        "maxWalkMinutesDay": 49.33400862382704,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.6190476190476191,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "new-york-first-timer-weekend",
+      "about": "No interests set, a Sat–Sun weekend",
+      "packId": "new-york@v1",
+      "solveMs": 82,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 13,
+        "meals": 4,
+        "totalScore": 54.75,
+        "scorePerStop": 3.2205882352941178,
+        "variety": 0.7023809523809523,
+        "offBeatenRatio": 0,
+        "paidEntryShare": 0.07692307692307693,
+        "walkMinutesPerDay": 75.0281563017669,
+        "maxWalkMinutesDay": 75.65729106633441,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.5294117647058824,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "new-york-history-monday",
+      "about": "History and museums, starting Monday (many museums close)",
+      "packId": "new-york@v1",
+      "solveMs": 103,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 15,
+        "meals": 4,
+        "totalScore": 84,
+        "scorePerStop": 4.421052631578948,
+        "variety": 0.5982142857142857,
+        "offBeatenRatio": 0.05263157894736842,
+        "paidEntryShare": 0.13333333333333333,
+        "walkMinutesPerDay": 82.54065361883914,
+        "maxWalkMinutesDay": 102.50882528887287,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.8421052631578947,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "new-york-food-offbeat",
+      "about": "Food, cafés and markets, off the beaten path, no chains",
+      "packId": "new-york@v1",
+      "solveMs": 84,
+      "failures": [],
+      "metrics": {
+        "days": 2,
+        "visits": 7,
+        "meals": 4,
+        "totalScore": 48.75,
+        "scorePerStop": 4.431818181818182,
+        "variety": 0.5833333333333333,
+        "offBeatenRatio": 1,
+        "paidEntryShare": 0,
+        "walkMinutesPerDay": 19.812395092638376,
+        "maxWalkMinutesDay": 24.090612323822597,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.18181818181818182,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "new-york-pins",
+      "about": "Two landmarks pinned on a three-day trip",
+      "packId": "new-york@v1",
+      "solveMs": 115,
+      "failures": [],
+      "metrics": {
+        "days": 3,
+        "visits": 22,
+        "meals": 5,
+        "totalScore": 101.5,
+        "scorePerStop": 3.759259259259259,
+        "variety": 0.7321428571428571,
+        "offBeatenRatio": 0.14814814814814814,
+        "paidEntryShare": 0.09090909090909091,
+        "walkMinutesPerDay": 72.01332231211336,
+        "maxWalkMinutesDay": 95.9775748969345,
+        "emptyDays": 0,
+        "hoursAssumedShare": 0.7037037037037037,
         "warnings": 0
       }
     }

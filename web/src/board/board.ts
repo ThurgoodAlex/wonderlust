@@ -11,6 +11,10 @@ import type { PackSource } from '../solver/protocol';
 /** Where each pack's city is. The demo pack is fictional, so it never counts. */
 export const PACK_PLACES: Readonly<Record<PackSource, { city: string; country: string } | null>> = {
   prague: { city: 'Prague', country: 'Czechia' },
+  vienna: { city: 'Vienna', country: 'Austria' },
+  salzburg: { city: 'Salzburg', country: 'Austria' },
+  munich: { city: 'Munich', country: 'Germany' },
+  'new-york': { city: 'New York', country: 'United States' },
   demo: null,
 };
 

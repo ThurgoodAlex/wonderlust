@@ -37,6 +37,93 @@ MUST_SEE: dict[str, frozenset[str]] = {
             "relation/85291",  # Národní muzeum (National Museum)
         }
     ),
+    "vienna": frozenset(
+        {
+            "way/212496461",  # Stephansdom (St Stephen's Cathedral)
+            "way/8756754",  # Schloss Schönbrunn
+            "way/22893165",  # Gloriette
+            "relation/3898175",  # Hofburg
+            "way/5887599",  # Oberes Belvedere (Upper Belvedere)
+            "node/60438337",  # Albertina
+            "relation/20165",  # Kunsthistorisches Museum
+            "relation/11187",  # Naturhistorisches Museum
+            "way/8097595",  # Wiener Staatsoper (State Opera)
+            "way/97979331",  # Riesenrad (Giant Ferris Wheel)
+            "way/8097149",  # Karlskirche
+            "way/134545546",  # Hundertwasserhaus
+            "way/29320733",  # Naschmarkt
+            "way/25371168",  # Secession
+            "way/335982323",  # MuseumsQuartier
+            "relation/11101",  # Rathaus (City Hall)
+            "node/62626088",  # Spanische Hofreitschule (Spanish Riding School)
+            "node/250063134",  # Kaisergruft (Imperial Crypt)
+        }
+    ),
+    "salzburg": frozenset(
+        {
+            "way/58379993",  # Festung Hohensalzburg
+            "way/239345806",  # Salzburger Dom (Salzburg Cathedral)
+            "node/3751663549",  # DomQuartier
+            "relation/324384",  # Schloss Mirabell
+            "way/23045464",  # Mirabellgarten (Mirabell Gardens)
+            "way/64132876",  # Mozarts Geburtshaus (Mozart's Birthplace)
+            "node/268243633",  # Mozart Wohnhaus (Mozart Residence)
+            "way/80652874",  # Stiftskirche Sankt Peter (St Peter's Abbey church)
+            "way/255591474",  # Schloss Hellbrunn
+            "node/321989753",  # Wasserspiele Hellbrunn (trick fountains)
+            "way/23193071",  # Museum der Moderne (Mönchsberg)
+            "way/100437127",  # Kollegienkirche
+            "way/64204812",  # Franziskanerkirche
+            "way/64942877",  # Stiftskirche Nonnberg (Nonnberg Abbey)
+            "relation/9108485",  # Salzburg Museum, Neue Residenz
+        }
+    ),
+    "munich": frozenset(
+        {
+            "relation/147095",  # Neues Rathaus (New Town Hall, Marienplatz)
+            "way/225698612",  # Frauenkirche
+            "way/228534603",  # St. Peter (Alter Peter)
+            "relation/7456359",  # Residenz
+            "way/159075298",  # Englischer Garten
+            "node/292913056",  # Eisbachwelle (Eisbach surf wave)
+            "way/18961351",  # Chinesischer Turm (Chinese Tower)
+            "node/3189375851",  # Schloss Nymphenburg
+            "way/240014249",  # Viktualienmarkt
+            "node/11829267544",  # Hofbräuhaus
+            "way/4647135",  # Alte Pinakothek
+            "relation/3866522",  # Deutsches Museum
+            "way/47515468",  # Sankt Johann Nepomuk (Asamkirche)
+            "way/10053878",  # Olympiapark
+            "way/15804929",  # BMW Welt
+            "relation/5640807",  # Königsplatz
+            "way/25505402",  # Feldherrnhalle
+            "way/25514390",  # Theatinerkirche
+        }
+    ),
+    "new-york": frozenset(
+        {
+            "way/32965412",  # Statue of Liberty
+            "way/95161971",  # Ellis Island Immigration Museum
+            "way/129835611",  # National September 11 Memorial & Museum
+            "node/4097207416",  # One World Observatory
+            "way/375157262",  # Brooklyn Bridge
+            "way/56469108",  # Brooklyn Bridge Park
+            "way/427818536",  # Central Park
+            "relation/3698894",  # Metropolitan Museum of Art
+            "way/388436810",  # American Museum of Natural History
+            "way/170149134",  # Guggenheim Museum
+            "way/278346578",  # MoMA
+            "way/34633854",  # Empire State Building
+            "relation/18351439",  # Rockefeller Center
+            "way/266010379",  # Saint Patrick's Cathedral
+            "way/265947358",  # Grand Central Terminal
+            "way/265302076",  # New York Public Library (Stephen A. Schwarzman Building)
+            "way/702540318",  # Times Square
+            "relation/7141751",  # The High Line
+            "way/264768896",  # Flatiron Building
+            "way/22899302",  # Washington Square Park
+        }
+    ),
 }
 
 

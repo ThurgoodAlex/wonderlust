@@ -12,9 +12,17 @@ describe('eval cases', () => {
     expect(new Set(CASES.map((c) => c.id)).size).toBe(CASES.length);
   });
 
-  it('number 20–30 (PRD §6)', () => {
-    expect(CASES.length).toBeGreaterThanOrEqual(20);
-    expect(CASES.length).toBeLessThanOrEqual(30);
+  // PRD §6 asks for 20–30 cases; that full set runs on Prague, the reference pack. Each newer
+  // city adds a few of the same trips rather than another 20.
+  it('number 20–30 on Prague (PRD §6), and at least 4 on every other pack', () => {
+    const perPack = new Map<string, number>();
+    for (const c of CASES) perPack.set(c.pack, (perPack.get(c.pack) ?? 0) + 1);
+    const prague = perPack.get('prague.v1') ?? 0;
+    expect(prague).toBeGreaterThanOrEqual(20);
+    expect(prague).toBeLessThanOrEqual(30);
+    for (const [pack, count] of perPack) {
+      if (pack !== 'prague.v1') expect(count, pack).toBeGreaterThanOrEqual(4);
+    }
   });
 
   it.each(CASES.map((c) => [c.id, c] as const))('%s passes the hard checks', (_, c) => {
