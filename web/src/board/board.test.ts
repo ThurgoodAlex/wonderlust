@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan, PlannedStop } from '@wonderlust/engine';
 import { newTrip, toggleVisited, upgradeTrip, type Trip } from '../plan/trip';
+import type { PackSource } from '../solver/protocol';
 import { buildBoard, tripRoute } from './board';
 
 const places = {
@@ -45,15 +46,16 @@ const plan: Plan = {
   ],
 };
 
-function trip(id: string, startDate: string, source: Trip['source'] = 'prague'): Trip {
-  return { ...newTrip(source, id, new Date(2027, 0, 1)), startDate, plan, places };
+function trip(id: string, startDate: string, source: PackSource = 'prague'): Trip {
+  const fresh = newTrip(source, id, new Date(2027, 0, 1));
+  return { ...fresh, startDate, legs: fresh.legs.map((l) => ({ ...l, days: 2, plan, places })) };
 }
 
 /** Mark stops visited in the order given, like a user tapping through the trip. */
 function visit(t: Trip, ...stops: [dayIndex: number, place: number][]): Trip {
   return stops.reduce((acc, [dayIndex, place]) => {
     const s = plan.days[dayIndex]?.stops.find((x) => x.place === place);
-    return s ? toggleVisited(acc, s, dayIndex, places[place as 1 | 2 | 3]) : acc;
+    return s ? toggleVisited(acc, s, { leg: 0, dayIndex }, places[place as 1 | 2 | 3]) : acc;
   }, t);
 }
 

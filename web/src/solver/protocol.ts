@@ -1,4 +1,10 @@
-import type { Plan, PlaceDescription, PlanRequest, RestOfDayAdjust } from '@wonderlust/engine';
+import type {
+  Plan,
+  PlaceDescription,
+  PlanRequest,
+  RestOfDayAdjust,
+  Station,
+} from '@wonderlust/engine';
 
 /** Where a city pack comes from. Real packs are static files built by `packs/`. */
 export type PackSource = 'prague' | 'vienna' | 'salzburg' | 'munich' | 'new-york' | 'demo';
@@ -12,6 +18,10 @@ export interface PackInfo {
   readonly osmTimestamp: string;
   readonly center: readonly [lng: number, lat: number];
   readonly demo: boolean;
+  /** Main stations, main one first: where travel days start and end. */
+  readonly stations: readonly Station[];
+  /** ISO country code; null for packs built before it. */
+  readonly country: string | null;
   /** The city's curated must-see sights, for picking the ones to plan days around. */
   readonly mustSees: readonly MustSeeInfo[];
 }
@@ -45,16 +55,18 @@ export interface Solved {
 export type SolverCall =
   | { readonly type: 'load'; readonly source: PackSource }
   /** Fresh place details for a saved plan, e.g. after the pack gained descriptions. */
-  | { readonly type: 'places'; readonly plan: Plan }
-  | { readonly type: 'solve'; readonly request: PlanRequest }
+  | { readonly type: 'places'; readonly source: PackSource; readonly plan: Plan }
+  | { readonly type: 'solve'; readonly source: PackSource; readonly request: PlanRequest }
   | {
       readonly type: 'replanDay';
+      readonly source: PackSource;
       readonly request: PlanRequest;
       readonly plan: Plan;
       readonly dayIndex: number;
     }
   | {
       readonly type: 'replanRestOfDay';
+      readonly source: PackSource;
       readonly request: PlanRequest;
       readonly plan: Plan;
       readonly dayIndex: number;

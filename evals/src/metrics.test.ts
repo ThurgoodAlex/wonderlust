@@ -50,6 +50,8 @@ const pack: CityPack = {
     place('park', { touristAttraction: true }),
     place('restaurant'),
   ],
+  stations: [],
+  country: null,
 };
 
 function stop(

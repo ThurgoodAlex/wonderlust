@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan, PlannedStop } from '@wonderlust/engine';
-import { newTrip, type Trip } from '../plan/trip';
+import { newTrip, withLeg, type Trip } from '../plan/trip';
 import { buildCardModel, dateRange } from './model';
 
 const context = { city: 'Prague', attribution: '© OpenStreetMap contributors', demo: false };
@@ -26,15 +26,16 @@ function stop(place: number, extra: Partial<PlannedStop> = {}): PlannedStop {
   };
 }
 
-function tripWith(plan: Plan): Trip {
+function tripWith(plan: Plan | null): Trip {
+  const fresh = newTrip('prague', 't1', new Date(2027, 8, 14, 10));
+  const places = {
+    1: { lat: 50.08, lng: 14.42, neighborhood: 'Staré Město', openingHours: null },
+    2: { lat: 50.09, lng: 14.4, neighborhood: 'Staré Město', openingHours: null },
+    3: { lat: 50.1, lng: 14.41, neighborhood: 'Letná', openingHours: null },
+  };
   return {
-    ...newTrip('prague', 't1', new Date(2027, 8, 14, 10)),
-    plan,
-    places: {
-      1: { lat: 50.08, lng: 14.42, neighborhood: 'Staré Město', openingHours: null },
-      2: { lat: 50.09, lng: 14.4, neighborhood: 'Staré Město', openingHours: null },
-      3: { lat: 50.1, lng: 14.41, neighborhood: 'Letná', openingHours: null },
-    },
+    ...fresh,
+    legs: fresh.legs.map((leg) => ({ ...leg, plan, places })),
     notes: { 'node/2': '  Ask for the rooftop  ' },
   };
 }
@@ -58,10 +59,10 @@ const plan: Plan = {
 describe('buildCardModel', () => {
   it('shows what each place is, and credits Wikipedia when its text is used', () => {
     const trip = tripWith(plan);
-    const described: Trip = {
-      ...trip,
+    const described = withLeg(trip, 0, (leg) => ({
+      ...leg,
       places: {
-        ...trip.places,
+        ...leg.places,
         1: {
           lat: 50.08,
           lng: 14.42,
@@ -75,7 +76,7 @@ describe('buildCardModel', () => {
           },
         },
       },
-    };
+    }));
     const model = buildCardModel(described, context);
     expect(model?.days[0]?.stops[0]).toMatchObject({
       kind: 'Art museum · Hradčany',
@@ -89,7 +90,7 @@ describe('buildCardModel', () => {
   });
 
   it('returns null until the trip has a plan', () => {
-    expect(buildCardModel({ ...tripWith(plan), plan: null }, context)).toBeNull();
+    expect(buildCardModel(tripWith(null), context)).toBeNull();
   });
 
   it("uses the plan's own stops, times and whys", () => {

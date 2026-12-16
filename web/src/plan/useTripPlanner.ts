@@ -2,7 +2,6 @@ import {
   describeShift,
   PLANNER_VERSION,
   type LatLng,
-  type Plan,
   type PlanRequest,
   type RestOfDayAdjust,
 } from '@wonderlust/engine';
@@ -10,14 +9,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SolverClient, SolverError } from '../solver/client';
 import type { PackInfo, PackSource, Solved } from '../solver/protocol';
 import { deleteTrip, listTrips, saveTrip } from '../storage/trips';
+import { legRequest, type PackInfos } from './route';
 import {
   fasterDay,
   isoDate,
+  isPlanned,
+  newLeg,
   newPlaces,
-  planRequest,
   removePlace,
   togglePin,
   tripDayIndex,
+  withLeg,
+  withTransfer,
+  type LegDay,
+  type Transfer,
   type Trip,
 } from './trip';
 
@@ -35,28 +40,34 @@ export interface Notice {
   readonly source: PackSource;
 }
 
-/**
- * The plan view's state: the open trip, its pack, solving in the worker, and saving to
- * IndexedDB. Components get plain data and intent callbacks.
- */
 /** The last change to the rest of today: what it did, and the trip before it, for Undo. */
 export interface Shift {
   readonly before: Trip;
   readonly text: string;
 }
 
+/** A stop's key across a whole trip: place indexes repeat between cities' packs. */
+export function stopKey(leg: number, place: number): string {
+  return `${leg}:${place}`;
+}
+
+/**
+ * The plan view's state: the open trip, its cities' packs, solving in the worker leg by leg,
+ * and saving to IndexedDB. Components get plain data and intent callbacks.
+ */
 export function useTripPlanner() {
   const solver = useRef<SolverClient | null>(null);
-  const loaded = useRef<PackInfo | null>(null);
   const latestCall = useRef(0);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [trip, setTrip] = useState<Trip | null>(null);
-  const [pack, setPack] = useState<PackInfo | null>(null);
+  const [packs, setPacks] = useState<PackInfos>({});
+  const known = useRef<Partial<Record<PackSource, PackInfo>>>({});
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [notice, setNotice] = useState<Notice | null>(null);
   /** The saved trips have been read. */
   const [listed, setListed] = useState(false);
-  const [changed, setChanged] = useState<ReadonlySet<number>>(new Set());
+  /** Stops a re-solve added, by `stopKey`. */
+  const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
   const [shift, setShift] = useState<Shift | null>(null);
   /** Set when the trip's inputs change and the plan must be re-solved. */
   const [stale, setStale] = useState(false);
@@ -67,45 +78,19 @@ export function useTripPlanner() {
     return () => {
       client.terminate();
       solver.current = null;
-      loaded.current = null;
     };
   }, []);
 
-  /** Apply a solver result, unless a newer call has started since. */
-  const apply = useCallback(
-    (call: number, base: Trip, solved: Solved, previous: Plan | null, whole: boolean) => {
-      if (call !== latestCall.current) return;
-      setTrip({
-        ...base,
-        plan: solved.plan,
-        // Re-planning one day leaves the others as an older planner made them.
-        plannerVersion: whole ? PLANNER_VERSION : base.plannerVersion,
-        places: solved.places,
-        packId: solved.plan.packId,
-        updatedAt: new Date().toISOString(),
-      });
-      setChanged(newPlaces(previous, solved.plan));
-      // Undo covers the last change to today only, so any newer plan replaces it.
-      setShift(null);
-      setStatus({ kind: 'ready', milliseconds: solved.milliseconds });
-    },
-    [],
-  );
-
-  const fail = useCallback((call: number, error: unknown) => {
-    if (call !== latestCall.current) return;
-    setStatus({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
-  }, []);
-
-  /** Make sure the worker holds this trip's pack. Falls back to the demo if it isn't built. */
+  /** Load a city's pack details once; null when its pack isn't published. */
   const ensurePack = useCallback(async (source: PackSource): Promise<PackInfo | null> => {
     const client = solver.current;
     if (!client) return null;
-    if (loaded.current?.source === source) return loaded.current;
+    const cached = known.current[source];
+    if (cached) return cached;
     try {
       const info = await client.call({ type: 'load', source });
-      loaded.current = info;
-      setPack(info);
+      known.current = { ...known.current, [source]: info };
+      setPacks(known.current);
       return info;
     } catch (error) {
       if (error instanceof SolverError && error.missing) {
@@ -116,86 +101,154 @@ export function useTripPlanner() {
     }
   }, []);
 
+  /** Apply new plans for some legs, unless a newer call has started since. */
+  const apply = useCallback(
+    (
+      call: number,
+      base: Trip,
+      solved: ReadonlyMap<number, Solved>,
+      previous: Trip | null,
+      whole: boolean,
+      milliseconds: number,
+    ) => {
+      if (call !== latestCall.current) return;
+      const fresh = new Set<string>();
+      const legs = base.legs.map((leg, i) => {
+        const result = solved.get(i);
+        if (!result) return leg;
+        const before = previous?.legs[i];
+        const kept = before?.packId === result.plan.packId ? (before.plan ?? null) : null;
+        for (const place of newPlaces(kept, result.plan)) fresh.add(stopKey(i, place));
+        return {
+          ...leg,
+          plan: result.plan,
+          // Re-planning one day leaves the others as an older planner made them.
+          plannerVersion: whole ? PLANNER_VERSION : leg.plannerVersion,
+          places: result.places,
+          packId: result.plan.packId,
+        };
+      });
+      setTrip({ ...base, legs, updatedAt: new Date().toISOString() });
+      setChanged(fresh);
+      // Undo covers the last change to today only, so any newer plan replaces it.
+      setShift(null);
+      setStatus({ kind: 'ready', milliseconds });
+    },
+    [],
+  );
+
+  const fail = useCallback((call: number, error: unknown) => {
+    if (call !== latestCall.current) return;
+    setStatus({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+  }, []);
+
+  /** Every city's pack details, falling back to the demo city where a pack isn't built. */
+  const preparePacks = useCallback(
+    async (base: Trip): Promise<Trip> => {
+      let current = base;
+      for (const [i, leg] of base.legs.entries()) {
+        let info = await ensurePack(leg.source);
+        if (!info) {
+          current = withLeg(current, i, (l) => ({ ...newLeg('demo', l.days) }));
+          info = await ensurePack('demo');
+        }
+        // Place indexes only mean something within one pack version.
+        if (info && leg.packId !== null && leg.packId !== info.id) {
+          current = withLeg(current, i, (l) => ({ ...newLeg(l.source, l.days) }));
+        }
+      }
+      return current;
+    },
+    [ensurePack],
+  );
+
+  /** Solve every city of the trip, one after another (ADR-017). */
   const solveFull = useCallback(
     async (base: Trip) => {
       const call = ++latestCall.current;
       setStatus({ kind: 'solving' });
       try {
-        let current = base;
-        let info = await ensurePack(current.source);
-        if (!info) {
-          current = {
-            ...current,
-            source: 'demo',
-            pins: [],
-            exclude: [],
-            mustSees: [],
-            plan: null,
-            places: {},
-          };
-          info = await ensurePack('demo');
+        const current = await preparePacks(base);
+        const client = solver.current;
+        if (!client || call !== latestCall.current) return;
+        const solved = new Map<number, Solved>();
+        let milliseconds = 0;
+        for (const [i, leg] of current.legs.entries()) {
+          const result = await client.call({
+            type: 'solve',
+            source: leg.source,
+            request: legRequest(current, i, known.current),
+          });
+          solved.set(i, result);
+          milliseconds += result.milliseconds;
         }
-        if (!info || !solver.current) return;
-        // Place indexes only mean something within one pack version.
-        if (current.packId !== null && current.packId !== info.id) {
-          current = { ...current, pins: [], exclude: [], mustSees: [], plan: null, places: {} };
-        }
-        const solved = await solver.current.call({ type: 'solve', request: planRequest(current) });
-        apply(call, current, solved, base.packId === info.id ? base.plan : null, true);
+        apply(call, current, solved, base, true, milliseconds);
       } catch (error) {
         fail(call, error);
       }
     },
-    [apply, ensurePack, fail],
+    [apply, fail, preparePacks],
   );
 
-  const replan = useCallback(
-    async (next: Trip, dayIndex: number) => {
+  /** Re-plan some days in place (a pin, a removal, a changed train), other days untouched. */
+  const replanDays = useCallback(
+    async (next: Trip, parts: readonly LegDay[]) => {
       const client = solver.current;
-      if (!client || !next.plan) return;
+      if (!client || !isPlanned(next)) return;
       const call = ++latestCall.current;
       setTrip(next);
       setStatus({ kind: 'solving' });
       try {
-        // New trip's sample days may have loaded another city since this plan was made.
-        await ensurePack(next.source);
-        const solved = await client.call({
-          type: 'replanDay',
-          request: planRequest(next),
-          plan: next.plan,
-          dayIndex,
-        });
-        apply(call, next, solved, next.plan, false);
+        const solved = new Map<number, Solved>();
+        let milliseconds = 0;
+        for (const part of parts) {
+          const leg = next.legs[part.leg];
+          const plan = solved.get(part.leg)?.plan ?? leg?.plan;
+          if (!leg || !plan) continue;
+          const result = await client.call({
+            type: 'replanDay',
+            source: leg.source,
+            request: legRequest(next, part.leg, known.current),
+            plan,
+            dayIndex: part.dayIndex,
+          });
+          const before = solved.get(part.leg);
+          // Keep the place details of days re-planned earlier in this same call.
+          solved.set(part.leg, { ...result, places: { ...before?.places, ...result.places } });
+          milliseconds += result.milliseconds;
+        }
+        apply(call, next, solved, next, false, milliseconds);
       } catch (error) {
         fail(call, error);
       }
     },
-    [apply, ensurePack, fail],
+    [apply, fail],
   );
 
   const replanRest = useCallback(
-    async (before: Trip, dayIndex: number, adjust: RestOfDayAdjust, from: LatLng | null) => {
+    async (before: Trip, part: LegDay, adjust: RestOfDayAdjust, from: LatLng | null) => {
       const client = solver.current;
-      if (!client || !before.plan) return;
+      const leg = before.legs[part.leg];
+      if (!client || !leg?.plan) return;
       const call = ++latestCall.current;
       const clock = new Date();
       const now = clock.getHours() * 60 + clock.getMinutes();
-      const base = adjust === 'more' ? fasterDay(before, dayIndex) : before;
+      const base = adjust === 'more' ? fasterDay(before, part) : before;
       setStatus({ kind: 'solving' });
       try {
-        await ensurePack(base.source);
         const solved = await client.call({
           type: 'replanRestOfDay',
-          request: planRequest(base),
-          plan: base.plan ?? before.plan,
-          dayIndex,
+          source: leg.source,
+          request: legRequest(base, part.leg, known.current),
+          plan: leg.plan,
+          dayIndex: part.dayIndex,
           now,
           adjust,
           from,
         });
-        apply(call, base, solved, before.plan, false);
-        const was = before.plan.days[dayIndex];
-        const is = solved.plan.days[dayIndex];
+        apply(call, base, new Map([[part.leg, solved]]), before, false, solved.milliseconds);
+        const was = leg.plan.days[part.dayIndex];
+        const is = solved.plan.days[part.dayIndex];
         if (call === latestCall.current && was && is) {
           setShift({ before, text: describeShift(was, is, { now, adjust }) });
         }
@@ -203,7 +256,7 @@ export function useTripPlanner() {
         fail(call, error);
       }
     },
-    [apply, ensurePack, fail],
+    [apply, fail],
   );
 
   // First load: open the trip that's on today, else the most recent one. With no trips yet,
@@ -232,7 +285,7 @@ export function useTripPlanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Re-solve shortly after the user stops changing preferences.
+  // Re-solve shortly after the user stops changing preferences or the route.
   useEffect(() => {
     if (!stale || !trip) return;
     const timer = setTimeout(() => {
@@ -244,7 +297,7 @@ export function useTripPlanner() {
 
   // Save the open trip shortly after it changes.
   useEffect(() => {
-    if (!trip?.plan) return;
+    if (!trip || !isPlanned(trip)) return;
     const timer = setTimeout(() => {
       saveTrip(trip)
         .then(() => setTrips((all) => [trip, ...all.filter((t) => t.id !== trip.id)]))
@@ -259,12 +312,13 @@ export function useTripPlanner() {
     listed,
     trips,
     trip,
-    pack,
+    /** Pack details of the trip's cities, by city. */
+    packs,
     status,
     notice,
     changed,
     dismissNotice: () => setNotice(null),
-    /** Change what the plan is solved from (preferences, dates, days, city). */
+    /** Change what the plan is solved from (preferences, dates, cities, nights). */
     updateInputs: (change: (t: Trip) => Trip) => {
       if (!trip) return;
       setTrip(change(trip));
@@ -274,15 +328,29 @@ export function useTripPlanner() {
     updateDetails: (change: (t: Trip) => Trip) => {
       if (trip) setTrip({ ...change(trip), updatedAt: new Date().toISOString() });
     },
-    removeStop: (place: number, dayIndex: number) => {
-      if (trip) void replan(removePlace(trip, place), dayIndex);
+    /** Change a train: only the travel day's two halves are planned again. */
+    updateTransfer: (index: number, change: Partial<Transfer>) => {
+      if (!trip) return;
+      const next = withTransfer(trip, index, change);
+      const old = next.legs[index];
+      const parts: LegDay[] = old
+        ? [
+            { leg: index, dayIndex: old.days - 1 },
+            { leg: index + 1, dayIndex: 0 },
+          ]
+        : [];
+      if (isPlanned(next)) void replanDays(next, parts);
+      else setTrip(next);
+    },
+    removeStop: (part: LegDay, place: number) => {
+      if (trip) void replanDays(removePlace(trip, part.leg, place), [part]);
     },
     /**
      * Re-plan what's left of today (PRD US-022): tired, raining, running late, more time,
      * hungry, a coffee break, or from where the traveler is (`from`).
      */
-    restOfToday: (dayIndex: number, adjust: RestOfDayAdjust, from: LatLng | null = null) => {
-      if (trip) void replanRest(trip, dayIndex, adjust, from);
+    restOfToday: (part: LegDay, adjust: RestOfDayAdjust, from: LatLng | null = null) => {
+      if (trip) void replanRest(trip, part, adjust, from);
     },
     /** What the last change to today did, with the trip as it was before, for Undo. */
     shift,
@@ -294,8 +362,8 @@ export function useTripPlanner() {
       setShift(null);
     },
     dismissShift: () => setShift(null),
-    togglePin: (place: number, dayIndex: number) => {
-      if (trip) void replan(togglePin(trip, place, dayIndex), dayIndex);
+    togglePin: (part: LegDay, place: number) => {
+      if (trip) void replanDays(togglePin(trip, part, place), [part]);
     },
     openTrip: (id: string) => {
       const saved = trips.find((t) => t.id === id);
@@ -318,7 +386,7 @@ export function useTripPlanner() {
     solveSample: async (source: PackSource, request: PlanRequest): Promise<Solved | null> => {
       const info = await ensurePack(source);
       if (!info || !solver.current) return null;
-      return solver.current.call({ type: 'solve', request });
+      return solver.current.call({ type: 'solve', source, request });
     },
     /** Re-plan the whole trip with the current planner; pins, removals, notes and visits stay. */
     refreshPlan: () => {
@@ -357,20 +425,45 @@ export function useTripPlanner() {
   };
 
   async function solveIfNeeded(saved: Trip) {
-    const info = await ensurePack(saved.source).catch(() => null);
-    if (saved.plan && info?.id === saved.packId) {
-      setStatus({ kind: 'ready', milliseconds: null });
-      await refreshPlaces(saved, saved.plan);
-    } else void solveFull(saved);
+    const infos = await Promise.all(saved.legs.map((l) => ensurePack(l.source).catch(() => null)));
+    const current = saved.legs.every((leg, i) => leg.plan && infos[i]?.id === leg.packId);
+    if (!current) {
+      void solveFull(saved);
+      return;
+    }
+    setStatus({ kind: 'ready', milliseconds: null });
+    await refreshPlaces(saved);
   }
 
   /**
-   * A pack can gain details (like descriptions) without a new version, so read a saved plan's
-   * place details from the pack again; the plan itself stays as it is.
+   * A pack can gain details (like descriptions) without a new version, so read each city's
+   * saved plan's place details from its pack again; the plans themselves stay as they are.
    */
-  async function refreshPlaces(saved: Trip, plan: Plan) {
-    const places = await solver.current?.call({ type: 'places', plan }).catch(() => null);
-    if (!places || JSON.stringify(places) === JSON.stringify(saved.places)) return;
-    setTrip((open) => (open?.id === saved.id && open.plan === plan ? { ...open, places } : open));
+  async function refreshPlaces(saved: Trip) {
+    const fresh = await Promise.all(
+      saved.legs.map(async (leg) =>
+        leg.plan
+          ? solver.current
+              ?.call({ type: 'places', source: leg.source, plan: leg.plan })
+              .catch(() => null)
+          : null,
+      ),
+    );
+    const changed = saved.legs.some(
+      (leg, i) => fresh[i] && JSON.stringify(fresh[i]) !== JSON.stringify(leg.places),
+    );
+    if (!changed) return;
+    setTrip((open) =>
+      open?.id === saved.id
+        ? {
+            ...open,
+            legs: open.legs.map((leg, i) => {
+              const places = fresh[i];
+              // Only for a plan still as it was; a newer plan brought its own details.
+              return places && leg.plan === saved.legs[i]?.plan ? { ...leg, places } : leg;
+            }),
+          }
+        : open,
+    );
   }
 }

@@ -1,6 +1,7 @@
 import { INTERESTS, type Budget, type Interest, type Pace } from '@wonderlust/engine';
 import { PACK_SOURCES } from '../solver/packs';
-import { dateOfDay, type Trip } from './trip';
+import type { PackSource } from '../solver/protocol';
+import { dateOfDay, tripDays, type Trip } from './trip';
 
 /** Words the app shows for trips and preferences. Pure, so it is unit-tested. */
 
@@ -33,19 +34,32 @@ export const BUDGET_OPTIONS: readonly { budget: Budget; label: string; hint: str
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const YEAR = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'UTC' });
 
-export function cityName(trip: Pick<Trip, 'source'>): string {
-  return trip.source === 'demo'
-    ? 'Demo city'
-    : (PACK_SOURCES.find((p) => p.source === trip.source)?.label ?? trip.source);
+/** A city's short name, e.g. `New York` (the pack list's label can say more). */
+export function cityName(source: PackSource): string {
+  if (source === 'demo') return 'Demo city';
+  const label = PACK_SOURCES.find((p) => p.source === source)?.label ?? source;
+  return label.replace(/ \(.*\)$/, '');
+}
+
+/** The trip's cities in order, e.g. `Prague → Vienna → Munich`. */
+export function routeName(trip: Pick<Trip, 'legs'>): string {
+  return trip.legs.map((leg) => cityName(leg.source)).join(' → ');
+}
+
+/** Nights in a city of a multi-city trip, e.g. `3 nights`. */
+export function nightsLabel(days: number): string {
+  const nights = Math.max(days - 1, 0);
+  return `${nights} ${nights === 1 ? 'night' : 'nights'}`;
 }
 
 /** e.g. `Sep 14 – 16, 2027`, or `Sep 30 – Oct 2, 2027`. */
-export function dateRange(trip: Pick<Trip, 'startDate' | 'days'>): string {
+export function dateRange(trip: Pick<Trip, 'startDate' | 'legs'>): string {
+  const days = tripDays(trip);
   const first = dateOfDay(trip.startDate, 0);
-  const last = dateOfDay(trip.startDate, trip.days - 1);
+  const last = dateOfDay(trip.startDate, days - 1);
   const end = SHORT.format(last);
   const sameMonth = first.getUTCMonth() === last.getUTCMonth();
-  const tail = trip.days === 1 ? '' : ` – ${sameMonth ? end.split(' ')[1] : end}`;
+  const tail = days === 1 ? '' : ` – ${sameMonth ? end.split(' ')[1] : end}`;
   return `${SHORT.format(first)}${tail}, ${YEAR.format(last)}`;
 }
 
@@ -63,6 +77,15 @@ export function tasteSummary(trip: Trip): string {
     prefs.offBeatenPath && 'off the beaten path',
   ];
   return [`${pace} pace`, ...liked.slice(0, 3), ...extras.filter(Boolean)].join(' · ');
+}
+
+/** A ride's length, e.g. `4 h 15 min`, `2 h` or `50 min`. */
+export function rideLength(minutes: number): string {
+  const total = Math.max(Math.round(minutes), 0);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
 /** Shorter waits read as a slow walk or a long look, not as time to fill. */

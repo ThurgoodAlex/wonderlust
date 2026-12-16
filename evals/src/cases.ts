@@ -24,7 +24,21 @@ export interface EvalCase {
   /** Must-sees the traveler picked, by OSM id; the planner chooses their days. */
   readonly mustSees?: readonly string[];
   readonly exclude?: readonly string[];
+  /** One city of a multi-city trip (ADR-017): the ride that brings the traveler in. */
+  readonly arrives?: Ride;
+  /** The ride out, at the end of the city's last day. */
+  readonly departs?: Ride;
 }
+
+/** A ride with typed times, minutes from midnight, at one of this pack's stations. */
+export interface Ride {
+  readonly depart: number;
+  readonly arrive: number;
+  /** OSM id of a station in this pack; null: its main station. */
+  readonly station: string | null;
+}
+
+const at = (hours: number, minutes = 0) => hours * 60 + minutes;
 
 export const MON = 0;
 export const TUE = 1;
@@ -394,8 +408,70 @@ function cityCases(city: string, pack: string, landmarks: readonly [string, stri
   ];
 }
 
+/**
+ * Cities of the Prague → Vienna → Salzburg → Munich trip with real train times typed in
+ * (ADR-017). Each checks the travel day's halves: a ride of 3 to 6 hours leaves no morning; a
+ * short one leaves both; a late one leaves no arrival evening. Stops must end in time to walk to
+ * the departure station and start after the walk from the arrival station.
+ */
+const ROUTE_CASES: readonly EvalCase[] = [
+  {
+    id: 'route-prague-early-train-out',
+    about: 'Prague, 3 days; 8:12 train to Vienna on day 3 (4 h: no morning stops)',
+    pack: 'prague.v1',
+    days: 3,
+    firstWeekday: MON,
+    pace: 'normal',
+    interests: { history: 2, museums: 1 },
+    departs: { depart: at(8, 12), arrive: at(12, 10), station: null },
+  },
+  {
+    id: 'route-vienna-early-train-in',
+    about: 'Vienna, 3 days; in from Prague at 12:10, out to Salzburg at 12:55 (both halves)',
+    pack: 'vienna.v1',
+    days: 3,
+    firstWeekday: WED,
+    pace: 'normal',
+    interests: { art: 2, cafes: 2 },
+    arrives: { depart: at(8, 12), arrive: at(12, 10), station: null },
+    departs: { depart: at(12, 55), arrive: at(15, 17), station: null },
+  },
+  {
+    id: 'route-vienna-late-train-in',
+    about: 'Vienna, 2 days; in from Prague at 20:20 (late: no arrival stops)',
+    pack: 'vienna.v1',
+    days: 2,
+    firstWeekday: WED,
+    pace: 'normal',
+    interests: { art: 2, cafes: 2 },
+    arrives: { depart: at(16, 22), arrive: at(20, 20), station: null },
+  },
+  {
+    id: 'route-salzburg-short-trains',
+    about: 'Salzburg, 3 days; in from Vienna at 15:17, out to Munich at 14:02 (both halves)',
+    pack: 'salzburg.v1',
+    days: 3,
+    firstWeekday: SAT,
+    pace: 'relaxed',
+    interests: { history: 2, viewpoints: 2 },
+    arrives: { depart: at(12, 55), arrive: at(15, 17), station: null },
+    departs: { depart: at(14, 2), arrive: at(15, 30), station: null },
+  },
+  {
+    id: 'route-munich-afternoon-in',
+    about: 'Munich, 3 days; in from Salzburg at 15:30, at München Ost',
+    pack: 'munich.v1',
+    days: 3,
+    firstWeekday: TUE,
+    pace: 'packed',
+    interests: { food: 2, parks: 1 },
+    arrives: { depart: at(14, 2), arrive: at(15, 30), station: 'node/2465304880' },
+  },
+];
+
 export const CASES: readonly EvalCase[] = [
   ...PRAGUE_CASES,
+  ...ROUTE_CASES,
   // Schönbrunn Palace, Stephansdom
   ...cityCases('vienna', 'vienna.v1', ['way/8756754', 'way/212496461']),
   // Festung Hohensalzburg, Schloss Hellbrunn

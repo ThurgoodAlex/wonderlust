@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
-import { cityName, dateRange } from '../plan/labels';
-import { isoDate, tripTiming, tripTitle, type Trip } from '../plan/trip';
+import { Fragment, type CSSProperties } from 'react';
+import { cityName, dateRange, routeName } from '../plan/labels';
+import { isoDate, tripDays, tripTiming, tripTitle, type Trip } from '../plan/trip';
 import { dayColor } from './dayColors';
 import { PlusIcon, TrashIcon } from './icons';
 import { BUTTON, LABEL } from './styles';
@@ -38,8 +38,11 @@ export function TripsView({ trips, openId, onOpen, onNew, onDelete }: Props) {
         <ul className="space-y-2">
           {trips.map((trip, i) => {
             const timing = TIMING[tripTiming(trip, today)];
-            const city = cityName(trip);
-            const stops = trip.plan?.days.reduce((n, d) => n + d.stops.length, 0) ?? 0;
+            const city = routeName(trip);
+            const stops = trip.legs.reduce(
+              (n, leg) => n + (leg.plan?.days.reduce((m, d) => m + d.stops.length, 0) ?? 0),
+              0,
+            );
             const visited = Object.keys(trip.visited).length;
             return (
               <li
@@ -68,11 +71,13 @@ export function TripsView({ trips, openId, onOpen, onNew, onDelete }: Props) {
                       </span>
                     </span>
                     <span className="mt-0.5 block text-sm font-medium text-muted">
-                      {city} · {dateRange(trip)}
+                      {trip.legs.length > 1 ? `${trip.legs.length} cities` : city} ·{' '}
+                      {dateRange(trip)}
                     </span>
+                    {trip.legs.length > 1 && <MiniRoute trip={trip} />}
                     <span className="mt-2.5 flex items-center gap-1.5">
                       <span className="flex flex-1 gap-1" aria-hidden="true">
-                        {Array.from({ length: trip.days }, (_, d) => (
+                        {Array.from({ length: tripDays(trip) }, (_, d) => (
                           <span
                             key={d}
                             className="h-1.5 flex-1 rounded-full"
@@ -101,5 +106,28 @@ export function TripsView({ trips, openId, onOpen, onNew, onDelete }: Props) {
         </ul>
       )}
     </section>
+  );
+}
+
+/** A multi-city trip drawn as its route: a stop per city on a dashed line. */
+function MiniRoute({ trip }: { trip: Trip }) {
+  return (
+    <span className="mt-2.5 block" aria-label={routeName(trip)}>
+      <span className="flex items-center" aria-hidden="true">
+        {trip.legs.map((_, i) => (
+          <Fragment key={i}>
+            {i > 0 && (
+              <span className="h-[3px] flex-1 [background:repeating-linear-gradient(90deg,var(--color-muted)_0_4px,transparent_4px_7px)]" />
+            )}
+            <span className="h-3 w-3 shrink-0 rounded-full border-[3px] border-ink bg-sheet" />
+          </Fragment>
+        ))}
+      </span>
+      <span className="mt-1 flex justify-between text-xs font-bold text-muted" aria-hidden="true">
+        {trip.legs.map((leg, i) => (
+          <span key={i}>{cityName(leg.source)}</span>
+        ))}
+      </span>
+    </span>
   );
 }

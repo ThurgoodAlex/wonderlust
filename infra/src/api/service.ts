@@ -267,6 +267,11 @@ export function makeSnapshot(
       ...trip,
       notes: options.includeNotes ? (trip.notes ?? {}) : {},
       visited: options.includeVisits ? (trip.visited ?? {}) : {},
+      // A multi-city trip's transfer notes hold booking numbers (ADR-017).
+      ...(Array.isArray(trip.transfers) &&
+        !options.includeNotes && {
+          transfers: trip.transfers.map((t: unknown) => (isRecord(t) ? { ...t, note: '' } : t)),
+        }),
     },
   };
 }

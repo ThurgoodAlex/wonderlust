@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newTrip, type Trip, type VisitedStop } from '../plan/trip';
+import { newTrip, tripDays, type Trip, type VisitedStop } from '../plan/trip';
 import { mergeConflict } from './merge';
 
 const base: Trip = {
@@ -52,27 +52,27 @@ describe('mergeConflict', () => {
 
   it('takes the plan from whichever side changed it, with no copy', () => {
     const local = edit(base, { notes: { ...base.notes, c: 'phone' } }, LATER);
-    const server = edit(base, { title: 'Laptop title', days: 4 }, EARLIER);
+    const server = edit(base, { title: 'Laptop title', legs: legDays(4) }, EARLIER);
     const { keep, copy } = mergeConflict(local, server, base);
-    expect(keep).toMatchObject({ title: 'Laptop title', days: 4 });
+    expect(keep).toMatchObject({ title: 'Laptop title', legs: legDays(4) });
     expect(keep.notes.c).toBe('phone');
     expect(keep.updatedAt).toBe(LATER);
     expect(copy).toBeNull();
   });
 
   it('keeps the newer trip and saves the other as a copy when both changed the plan', () => {
-    const local = edit(base, { title: 'Phone', days: 2 }, EARLIER);
-    const server = edit(base, { title: 'Laptop', days: 5 }, LATER);
+    const local = edit(base, { title: 'Phone', legs: legDays(2) }, EARLIER);
+    const server = edit(base, { title: 'Laptop', legs: legDays(5) }, LATER);
     const { keep, copy } = mergeConflict(local, server, base, () => 'new-id');
-    expect(keep).toMatchObject({ id: 't1', title: 'Laptop', days: 5 });
-    expect(copy).toMatchObject({ id: 'new-id', title: 'Phone (copy)', days: 2 });
+    expect(keep).toMatchObject({ id: 't1', title: 'Laptop', legs: legDays(5) });
+    expect(copy).toMatchObject({ id: 'new-id', title: 'Phone (copy)', legs: legDays(2) });
   });
 
   it('names the copy after the city when the trip has no title', () => {
-    const local = edit(base, { title: '', days: 2 }, LATER);
-    const server = edit(base, { title: '', days: 5 }, EARLIER);
+    const local = edit(base, { title: '', legs: legDays(2) }, LATER);
+    const server = edit(base, { title: '', legs: legDays(5) }, EARLIER);
     const { keep, copy } = mergeConflict(local, server, base, () => 'new-id');
-    expect(keep.days).toBe(2);
+    expect(tripDays(keep)).toBe(2);
     expect(copy?.title).toBe('Demo city, 5 days (copy)');
   });
 
@@ -84,3 +84,8 @@ describe('mergeConflict', () => {
     expect(copy?.title).toBe('Laptop (copy)');
   });
 });
+
+/** A one-city trip's city with `days` days: a change to the plan's inputs. */
+function legDays(days: number): Trip['legs'] {
+  return newTrip('demo', 'x', new Date(2027, 0, 1)).legs.map((leg) => ({ ...leg, days }));
+}

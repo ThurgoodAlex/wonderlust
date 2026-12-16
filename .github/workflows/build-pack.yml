@@ -21,8 +21,9 @@ on:
         required: true
         default: both
         type: choice
+        # stations: only add the curated stations and country to the committed pack (ADR-017).
         # descriptions: only add kinds and descriptions to the committed pack.
-        options: [both, pack, tiles, descriptions]
+        options: [both, pack, tiles, stations, descriptions]
 
 permissions:
   contents: write
@@ -49,9 +50,14 @@ jobs:
           enable-cache: true
           cache-dependency-glob: packs/uv.lock
       - run: uv sync --locked
+      - name: Add stations to the committed pack
+        if: inputs.build == 'stations'
+        run: uv run add-stations "$CITY" "../web/public/packs/${CITY}.v1.json" 2>&1 | tee build.log
       - name: Install osmium
+        if: inputs.build != 'stations'
         run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - name: Extract the walking network
+        if: inputs.build != 'stations'
         run: |
           curl -fsSL --retry 3 --max-time 1800 -o country.osm.pbf "$EXTRACT_URL"
           bbox=$(uv run build-pack "$CITY" --print-bbox)
@@ -64,7 +70,7 @@ jobs:
         if: inputs.build == 'both' || inputs.build == 'pack'
         run: uv run build-pack "$CITY" --refresh --out ../web/public/packs 2>&1 | tee build.log
       - name: Add descriptions
-        if: inputs.build != 'tiles'
+        if: inputs.build != 'tiles' && inputs.build != 'stations'
         run: |
           pack="../web/public/packs/${CITY}.v1.json"
           uv run add-descriptions "$CITY" "$pack" --print-ids > place-ids.txt

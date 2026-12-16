@@ -1046,6 +1046,172 @@ defaults-3d on a splurge budget: a nudge towards paid sights
 - 3:02pm Španělská synagoga: museum, score 4.8, `way/28517451`
 - 6pm La Degustation Bohême Bourgeoise (dinner): restaurant, score 2.0, `node/3394024949`
 
+## route-prague-early-train-out
+
+Prague, 3 days; 8:12 train to Vienna on day 3 (4 h: no morning stops)
+
+**Day 1 (Mon)**, 55 min walking
+
+- 9:30am Starbucks (breakfast): cafe, score 1.0, `node/303443355`
+- 10:02am svatý Mikuláš: attraction, score 5.0, `way/7645355`
+- 10:37am Pražský hrad: castle, score 7.3, `way/1568419131`
+- 11:41am Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 4.3, `way/1568419039`
+- 12:15pm Panna Marie Matka ustavičné pomoci: church, score 5.3, `way/34639878`
+- 12:44pm Lobkovický palác: castle, score 4.5, `way/30324625`
+- 1:54pm Restaurant Nebozízek (lunch): restaurant, score 1.8, `node/13970697368`
+- 3:01pm Petřínská rozhledna: viewpoint, score 5.8, `way/7645353`
+- 3:32pm Panna Maria Vítězná: church, score 4.3, `way/30027491`
+- 4pm České muzeum hudby: museum, score 5.0, `way/28921026`
+- 6pm Pivnice U Švejků (dinner): restaurant, score 1.0, `node/305079222`
+
+**Day 2 (Tue)**, 96 min walking
+
+- 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
+- 10:39am Staroměstská mostecká věž: viewpoint, score 6.3, `way/839278890`
+- 11:10am Valdštejnská zahrada: park, score 5.8, `relation/19469326`
+- 12:06pm Uměleckoprůmyslové muzeum v Praze: museum, score 5.0, `way/30825119`
+- 1:42pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 2:49pm Staronová synagoga: church, score 7.3, `way/27376006`
+- 3:19pm svatý Mikuláš: church, score 4.3, `way/27859115`
+- 3:46pm Staroměstská radnice: attraction, score 5.3, `way/255771323`
+- 4:26pm Franz Kafka: memorial, score 4.5, `node/3166450188`
+- 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
+- 7:44pm Vyšehrad: castle, score 7.5, `relation/8001448`
+
+**Day 3 (Wed)**, 0 min walking
+
+- (no stops)
+
+## route-vienna-early-train-in
+
+Vienna, 3 days; in from Prague at 12:10, out to Salzburg at 12:55 (both halves)
+
+**Day 1 (Wed)**, 48 min walking
+
+- 1:04pm Café Goldegg (lunch): cafe, score 4.0, `node/1711057804`
+- 2:06pm St. Elisabeth: church, score 3.3, `relation/2439710`
+- 2:33pm Burn-In: gallery, score 3.5, `node/2709854498`
+- 3:45pm Belvedere 21: museum, score 4.0, `way/165759321`
+- 6pm Art Corner (dinner): restaurant, score 1.0, `node/307433233`
+- 7:26pm Palais Schwarzenberg: castle, score 4.5, `relation/5541555`
+
+**Day 2 (Thu)**, 67 min walking
+
+- 9:30am Café Landtmann (breakfast): cafe, score 5.5, `node/339910920`
+- 10:12am Naturhistorisches Museum: museum, score 6.5, `relation/11187`
+- 11:44am Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 12:12pm Café Central (lunch): cafe, score 6.0, `node/319734659`
+- 1:20pm Hofburg: castle, score 6.0, `relation/3898175`
+- 3:12pm Café Bräunerhof: cafe, score 5.0, `node/567066360`
+- 3:56pm Kaisergruft: attraction, score 5.5, `node/250063134`
+- 4:29pm Albertina: museum, score 5.5, `node/60438337`
+- 6:02pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 6:33pm Stephansdom: attraction, score 4.5, `way/212496461`
+- 7:10pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
+
+**Day 3 (Fri)**, 27 min walking
+
+- 9:30am Schönbergers Naber Kaffee (breakfast): cafe, score 3.5, `node/1439094467`
+- 10:18am Belvedere: park, score 3.3, `way/546340540`
+- 11:12am Kathedrale zum heiligen Nikolaus: church, score 3.3, `way/252718387`
+
+## route-vienna-late-train-in
+
+Vienna, 2 days; in from Prague at 20:20 (late: no arrival stops)
+
+**Day 1 (Wed)**, 0 min walking
+
+- (no stops)
+
+**Day 2 (Thu)**, 88 min walking
+
+- 9:30am Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 9:54am Café Sperl (breakfast): cafe, score 5.0, `node/317815743`
+- 10:48am Secession: museum, score 6.5, `way/25371168`
+- 12:24pm Naschmarkt (lunch): market, score 5.8, `way/29320733`
+- 3:24pm Café Savoy: cafe, score 5.0, `node/637822653`
+- 4:19pm Karlskirche: attraction, score 5.5, `way/8097149`
+- 5:04pm Kaisergruft: attraction, score 4.5, `node/250063134`
+- 5:39pm Spanische Hofreitschule: attraction, score 2.8, `node/62626088`
+- 6:12pm Hofburg: castle, score 6.0, `relation/3898175`
+- 7:20pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 7:57pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
+
+## route-salzburg-short-trains
+
+Salzburg, 3 days; in from Vienna at 15:17, out to Munich at 14:02 (both halves)
+
+**Day 1 (Sat)**, 34 min walking
+
+- 4:14pm Israelitische Kultusgemeinde Salzburg: church, score 4.0, `way/54825108`
+- 4:50pm Schloss Mirabell: castle, score 8.3, `relation/324384`
+- 5:53pm Mirabellgarten: park, score 5.3, `way/23045464`
+- 6:46pm Sternbräu (dinner): restaurant, score 3.0, `node/3556986055`
+
+**Day 2 (Sun)**, 24 min walking
+
+- 10am Café Tomaselli (breakfast): cafe, score 3.0, `node/1678153193`
+- 12:30pm Cafe Bazar (lunch): cafe, score 3.0, `node/268243640`
+- 1:35pm Kollegienkirche: church, score 6.5, `way/100437127`
+- 2:04pm Franziskaner Kirche: church, score 6.0, `way/64204812`
+- 2:32pm Stiftskirche Sankt Peter: attraction, score 4.8, `way/80652874`
+- 6pm Sankt Peter Stiftskulinarium (dinner): restaurant, score 3.0, `node/2246803501`
+- 7:21pm Festung Hohensalzburg: castle, score 8.8, `way/58379993`
+
+**Day 3 (Mon)**, 16 min walking
+
+- 10am Beyond Recall: memorial, score 3.3, `node/4142834464`
+- 10:18am Hettwerbastei: viewpoint, score 3.5, `node/268056390`
+- 10:40am Mönchsbergblick: viewpoint, score 2.5, `node/268056374`
+- 11:03am Sebastianskirche: church, score 3.8, `way/55227935`
+- 11:34am Sankt Andrä Kirche: church, score 2.8, `way/150571108`
+- 12:01pm Andrä-Flohmarkt (lunch): market, score 1.3, `node/14417787713`
+
+## route-munich-afternoon-in
+
+Munich, 3 days; in from Salzburg at 15:30, at München Ost
+
+**Day 1 (Tue)**, 59 min walking
+
+- 4:26pm Kriechbaumhof: attraction, score 3.5, `way/37521863`
+- 5pm Haidhausen Museum: museum, score 3.0, `way/118673950`
+- 6:42pm Prinzregententheater: theatre, score 2.8, `way/664886022`
+- 7:06pm Richard Wagner: memorial, score 1.5, `node/259828094`
+- 7:31pm Jazzclub Unterfahrt (dinner): restaurant, score 4.0, `node/335729783`
+- 9:04pm Auf der Insel: park, score 3.0, `way/17952908`
+
+**Day 2 (Wed)**, 95 min walking
+
+- 9am Frauenkirche: attraction, score 5.3, `way/225698612`
+- 9:33am Conditorei und Café Kreutzkamm (breakfast): cafe, score 3.0, `node/4217521094`
+- 10:08am Feldherrnhalle: attraction, score 4.3, `way/25505402`
+- 10:41am Residenz: castle, score 5.8, `relation/7456359`
+- 11:44am Allerheiligen Hofkirche: church, score 3.3, `way/388187792`
+- 12:15pm Hofbräuhaus (lunch): restaurant, score 7.0, `node/11829267544`
+- 1:20pm St. Peter: attraction, score 3.3, `way/228534603`
+- 1:53pm Viktualienmarkt: market, score 6.5, `way/240014249`
+- 2:53pm St. Lukas: church, score 2.3, `way/19330628`
+- 3:29pm Deutsches Museum: museum, score 6.0, `relation/3866522`
+- 6pm Deutsche Eiche (dinner): restaurant, score 6.0, `node/886117299`
+- 7:29pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
+- 8:05pm Karlstor: historic, score 3.5, `way/52103816`
+
+**Day 3 (Thu)**, 155 min walking
+
+- 9am Coffee Fellows (breakfast): cafe, score 1.0, `node/315972795`
+- 9:35am Schloss Suresnes: castle, score 2.0, `way/98822698`
+- 10:40am Wochenmarkt Münchner Freiheit: market, score 3.3, `node/7791576100`
+- 11:30am Erlöserkirche: church, score 3.3, `way/31358710`
+- 12:05pm Tantris (lunch): restaurant, score 5.0, `node/338920695`
+- 1:35pm Elisabethmarkt: market, score 2.3, `way/1448291398`
+- 2:41pm St. Markus: church, score 2.3, `way/28851253`
+- 3:14pm Theatinerkirche St. Kajetan: attraction, score 5.5, `way/25514390`
+- 4:01pm Königsplatz: park, score 5.0, `relation/5640807`
+- 4:53pm Alte Pinakothek: gallery, score 6.0, `way/4647135`
+- 6:10pm Siegestor: monument, score 3.8, `way/22727580`
+- 6:38pm Chinesischer Turm: attraction, score 4.0, `way/18961351`
+- 7:25pm Seehaus im Englischen Garten (dinner): restaurant, score 5.0, `way/72272766`
+
 ## vienna-first-timer-weekend
 
 No interests set, a Sat–Sun weekend

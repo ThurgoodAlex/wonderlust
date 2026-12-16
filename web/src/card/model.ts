@@ -1,5 +1,5 @@
 import { CATEGORY_LABELS, formatTime, MEAL_LABELS } from '@wonderlust/engine';
-import { dateOfDay, tripTitle, type Trip } from '../plan/trip';
+import { calendarDays, dateOfDay, isPlanned, tripTitle, type Trip } from '../plan/trip';
 import { dayColor } from '../components/dayColors';
 
 /** What a trip card shows (PRD US-017): the plan's own stops, what they are and why, nothing added. */
@@ -64,40 +64,50 @@ const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
 
 /** The card content for a planned trip, or null if it has no plan yet. */
 export function buildCardModel(trip: Trip, context: CardContext): CardModel | null {
-  const plan = trip.plan;
-  if (!plan) return null;
-  const days = plan.days.map((day): CardDay => {
-    const stops = day.stops.map((stop, i): CardStop => {
-      const info = trip.places[stop.place];
-      return {
-        number: i + 1,
-        time: `${formatTime(stop.start)}–${formatTime(stop.end)}`,
-        name: stop.name,
-        kind: [info?.description?.kind ?? CATEGORY_LABELS[stop.category], info?.neighborhood]
-          .filter(Boolean)
-          .join(' · '),
-        about: info?.description?.text ?? '',
-        meal: stop.role === 'visit' ? null : MEAL_LABELS[stop.role],
-        why: stop.why,
-        note: trip.notes[stop.osmId]?.trim() ?? '',
-        lat: info?.lat ?? null,
-        lng: info?.lng ?? null,
-      };
+  if (!isPlanned(trip)) return null;
+  const days = calendarDays(trip).flatMap((day): CardDay[] => {
+    // A travel day's card holds the morning in the old city, then the new city's stops.
+    const parts = day.parts.flatMap(({ leg, dayIndex }) => {
+      const city = trip.legs[leg];
+      const plan = city?.plan?.days[dayIndex];
+      return city && plan ? [{ city, plan }] : [];
     });
-    return {
-      dayIndex: day.dayIndex,
-      date: DAY_DATE.format(dateOfDay(trip.startDate, day.dayIndex)),
-      color: dayColor(day.dayIndex),
-      area: mostCommon(day.stops.map((s) => trip.places[s.place]?.neighborhood ?? '')),
-      walkMinutes: Math.round(day.walkMinutes),
-      busyMinutes: Math.round(day.walkMinutes + day.visitMinutes),
-      stops,
-    };
+    if (parts.length === 0) return [];
+    const planned = parts.flatMap(({ city, plan }) =>
+      plan.stops.map((stop) => ({ stop, info: city.places[stop.place] })),
+    );
+    const stops = planned.map(({ stop, info }, i): CardStop => ({
+      number: i + 1,
+      time: `${formatTime(stop.start)}–${formatTime(stop.end)}`,
+      name: stop.name,
+      kind: [info?.description?.kind ?? CATEGORY_LABELS[stop.category], info?.neighborhood]
+        .filter(Boolean)
+        .join(' · '),
+      about: info?.description?.text ?? '',
+      meal: stop.role === 'visit' ? null : MEAL_LABELS[stop.role],
+      why: stop.why,
+      note: trip.notes[stop.osmId]?.trim() ?? '',
+      lat: info?.lat ?? null,
+      lng: info?.lng ?? null,
+    }));
+    const walk = parts.reduce((n, p) => n + p.plan.walkMinutes, 0);
+    const visit = parts.reduce((n, p) => n + p.plan.visitMinutes, 0);
+    return [
+      {
+        dayIndex: day.index,
+        date: DAY_DATE.format(dateOfDay(trip.startDate, day.index)),
+        color: dayColor(day.index),
+        area: mostCommon(planned.map(({ info }) => info?.neighborhood ?? '')),
+        walkMinutes: Math.round(walk),
+        busyMinutes: Math.round(walk + visit),
+        stops,
+      },
+    ];
   });
   return {
     title: tripTitle(trip, context.city),
     city: context.city,
-    dates: dateRange(trip.startDate, plan.days.length),
+    dates: dateRange(trip.startDate, days.length),
     days,
     totalStops: days.reduce((n, d) => n + d.stops.length, 0),
     totalWalkMinutes: days.reduce((n, d) => n + d.walkMinutes, 0),
@@ -109,7 +119,9 @@ export function buildCardModel(trip: Trip, context: CardContext): CardModel | nu
 }
 
 function usesWikipedia(trip: Trip): boolean {
-  return Object.values(trip.places).some((p) => p.description?.wikipediaTitle);
+  return trip.legs.some((leg) =>
+    Object.values(leg.places).some((p) => p.description?.wikipediaTitle),
+  );
 }
 
 /** `Sep 14 – 16, 2027`, `Sep 30 – Oct 2, 2027` or `Sep 14, 2027`. */

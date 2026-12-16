@@ -162,5 +162,8 @@ export function buildDemoPack(): CityPack {
       lng: CENTRE.lng + n.x / METERS_PER_DEG,
     })),
     places,
+    // The demo city is fictional, so it has no stations: travel days start at its centre.
+    stations: [],
+    country: null,
   };
 }

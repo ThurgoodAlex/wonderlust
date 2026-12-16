@@ -1,5 +1,6 @@
 import { wikipediaUrl } from '@wonderlust/engine';
-import type { Trip } from '../plan/trip';
+import { cityName } from '../plan/labels';
+import { legStart, type Trip } from '../plan/trip';
 import type { MustSeeInfo } from '../solver/protocol';
 import { CheckIcon, StarIcon } from './icons';
 import { LABEL } from './styles';
@@ -7,9 +8,12 @@ import { DayBadge } from './ui';
 
 interface Props {
   readonly trip: Trip;
-  readonly city: string;
+  /** The city whose list is showing: the one on screen. */
+  readonly legIndex: number;
   readonly mustSees: readonly MustSeeInfo[];
   readonly busy: boolean;
+  /** Show another city of the trip (and its list). */
+  readonly onCity: (legIndex: number) => void;
   readonly onToggle: (place: number) => void;
   readonly onDone: () => void;
 }
@@ -18,16 +22,44 @@ interface Props {
  * The city's must-see list: pick the ones you came for and the planner builds the days around
  * them, each on a day it's open, with nearby stops around it.
  */
-export function MustSeesPanel({ trip, city, mustSees, busy, onToggle, onDone }: Props) {
+export function MustSeesPanel(props: Props) {
+  const { trip, legIndex, mustSees, busy, onCity, onToggle, onDone } = props;
+  const leg = trip.legs[legIndex];
+  const city = cityName(leg?.source ?? 'demo');
+  const offset = legStart(trip, legIndex);
+  // Calendar days, so a city's days are numbered as in the rest of the trip.
   const dayOf = new Map(
-    (trip.plan?.days ?? []).flatMap((d) => d.stops.map((s) => [s.place, d.dayIndex] as const)),
+    (leg?.plan?.days ?? []).flatMap((d) =>
+      d.stops.map((s) => [s.place, d.dayIndex + offset] as const),
+    ),
   );
-  const picked = mustSees.filter((m) => trip.mustSees.includes(m.place)).length;
+  const chosen = new Set(leg?.mustSees ?? []);
+  const picked = mustSees.filter((m) => chosen.has(m.place)).length;
   return (
     <div className="px-5 pt-5 pb-8">
       <h2 className="pr-12 text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
         Must-sees
       </h2>
+      {trip.legs.length > 1 && (
+        <div role="group" aria-label="City" className="mt-3 flex flex-wrap gap-1.5">
+          {trip.legs.map((l, i) => (
+            <button
+              key={l.source}
+              type="button"
+              aria-pressed={i === legIndex}
+              className={`rounded-full px-3 py-1.5 text-sm font-extrabold transition active:scale-95 ${
+                i === legIndex
+                  ? 'bg-ink text-white'
+                  : 'bg-sheet text-ink ring-1 ring-rail hover:bg-steel'
+              }`}
+              onClick={() => onCity(i)}
+            >
+              {cityName(l.source)}
+              {l.mustSees.length > 0 && ` · ${l.mustSees.length}`}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="mt-2 text-sm text-muted">
         {mustSees.length === 0
           ? `There's no must-see list for ${city} yet.`
@@ -35,7 +67,7 @@ export function MustSeesPanel({ trip, city, mustSees, busy, onToggle, onDone }: 
       </p>
       <ul className="mt-4 space-y-2.5">
         {mustSees.map((m) => {
-          const on = trip.mustSees.includes(m.place);
+          const on = chosen.has(m.place);
           const day = dayOf.get(m.place);
           return (
             <li key={m.place}>

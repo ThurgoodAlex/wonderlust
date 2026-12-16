@@ -12,6 +12,7 @@ export type {
   Place,
   PlaceAbout,
   PlaceSignals,
+  Station,
   WalkLeg,
   WalkingParams,
   Weekday,
@@ -37,6 +38,7 @@ export type {
   PlannedStop,
   PlanRequest,
   PlanWarning,
+  DayWindow,
   StopFactor,
 } from './solver/solve';
 export { checkPlan } from './solver/check';
@@ -59,6 +61,20 @@ export {
 export type { Daypart, Meal } from './solver/rules';
 export { PLANNER_VERSION } from './solver/version';
 
+export {
+  DEFAULT_DEPARTURE,
+  estimateRideMinutes,
+  LATE_ARRIVAL,
+  LONG_RIDE_MINUTES,
+  NO_STOPS,
+  rideTimes,
+  SHORT_RIDE_MINUTES,
+  TRANSFER_BUFFER_MINUTES,
+  TRANSFER_MODES,
+  travelDayWindows,
+  travelHalves,
+} from './trip/travel';
+export type { RideTimes, TransferMode, TransferTimes } from './trip/travel';
 export { explainStop, formatTime, MEAL_LABELS } from './explain/why';
 export { CATEGORY_LABELS, describePlace, wikipediaUrl } from './explain/about';
 export type { PlaceDescription } from './explain/about';

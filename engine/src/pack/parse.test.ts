@@ -135,6 +135,21 @@ describe('parsePack', () => {
     expect(pack.places[1]?.hours).toBeNull();
   });
 
+  it('reads stations and country, defaulting to none', () => {
+    const raw = rawPack();
+    expect(parsePack(raw).stations).toEqual([]);
+    expect(parsePack(raw).country).toBeNull();
+    raw['country'] = 'CZ';
+    raw['stations'] = [{ osmId: 'node/9000000100', name: 'Central', lat: 50.08, lng: 14.43 }];
+    const pack = parsePack(raw);
+    expect(pack.country).toBe('CZ');
+    expect(pack.stations).toEqual([
+      { osmId: 'node/9000000100', name: 'Central', lat: 50.08, lng: 14.43 },
+    ]);
+    raw['stations'] = [{ osmId: '', name: 'Central', lat: 50.08, lng: 14.43 }];
+    expect(() => parsePack(raw)).toThrow(/stations\[0\]\.osmId/);
+  });
+
   it('rejects input that is not an object', () => {
     expect(() => parsePack('nope')).toThrow(PackFormatError);
     expect(() => parsePack(null)).toThrow(PackFormatError);

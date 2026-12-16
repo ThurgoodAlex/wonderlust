@@ -204,6 +204,25 @@ describe('shares', () => {
     expect(snapshot.trip.title).toBe('Prague, 3 days');
   });
 
+  it('drops transfer notes (booking numbers) with the other notes (ADR-017)', () => {
+    const transfers = [{ mode: 'train', note: 'RJ 73, seat 45' }];
+    const withTransfers = { ...trip('t1'), transfers };
+    const hidden = makeSnapshot(
+      withTransfers,
+      { includeNotes: false, includeVisits: false },
+      'id',
+      clock,
+    );
+    expect(hidden.trip['transfers']).toEqual([{ mode: 'train', note: '' }]);
+    const shown = makeSnapshot(
+      withTransfers,
+      { includeNotes: true, includeVisits: false },
+      'id',
+      clock,
+    );
+    expect(shown.trip['transfers']).toEqual(transfers);
+  });
+
   it('keeps notes and visits when the owner chooses to', () => {
     const snapshot = makeSnapshot(
       trip('t1'),

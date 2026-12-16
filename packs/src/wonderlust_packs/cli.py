@@ -25,6 +25,7 @@ from .pack import (
     serialize,
 )
 from .places import extract_places
+from .stations import add_stations, fetch_stations
 from .walking import DEFAULT_NEIGHBORS, WalkGraph, walking_neighbors
 
 BUILD_DIR = Path(__file__).resolve().parents[2] / "build"
@@ -84,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
     if missing := mark_must_see(pack, MUST_SEE.get(city.slug, frozenset())):
         # OSM ids change over time; the pack is still usable, but the list needs a look.
         log(f"Warning: must-see places not in this pack: {', '.join(missing)}")
+    stations, missing_stations = fetch_stations(city, raw_dir, refresh=args.refresh)
+    if missing_stations:
+        log(f"Warning: stations not found: {', '.join(missing_stations)}")
+    add_stations(pack, city, stations)
     data = serialize(pack)
     size = compressed_size(data)
     report(pack, len(data), size)

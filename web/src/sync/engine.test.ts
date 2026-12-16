@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { newTrip, type Trip } from '../plan/trip';
+import { newTrip, tripDays, type Trip } from '../plan/trip';
 import {
   syncOnce,
   type PutResult,
@@ -181,14 +181,14 @@ describe('syncOnce', () => {
     await sync(laptop);
     await sync(phone);
 
-    laptop.save(edit(t, { days: 2 }));
-    phone.save(edit(t, { days: 5 }));
+    laptop.save(edit(t, { legs: legDays(2) }));
+    phone.save(edit(t, { legs: legDays(5) }));
     await sync(laptop);
     await sync(phone);
     await sync(laptop);
 
     for (const device of [laptop, phone]) {
-      const titles = [...device.trips.values()].map((x) => `${x.title}:${x.days}`).sort();
+      const titles = [...device.trips.values()].map((x) => `${x.title}:${tripDays(x)}`).sort();
       expect(titles).toEqual(['Prague (copy):2', 'Prague:5']);
     }
   });
@@ -263,3 +263,8 @@ describe('a remote trip that is only an echo', () => {
     expect(phone.trips.get('t1')?.title).toBe('local edit');
   });
 });
+
+/** A one-city trip's city with `days` days: a change to the plan's inputs. */
+function legDays(days: number): Trip['legs'] {
+  return newTrip('demo', 'x', new Date(2027, 0, 1)).legs.map((leg) => ({ ...leg, days }));
+}

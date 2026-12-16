@@ -52,6 +52,7 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
     let previousPlace: number | undefined;
     let busy = 0;
     let visits = 0;
+    const window = request.windows?.[dayIndex];
     let lastFoodEnd: number | undefined;
 
     day.stops.forEach((stop, i) => {
@@ -71,9 +72,11 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
       const restart = day.restart?.stop === i ? day.restart : undefined;
       const walk = restart
         ? walkMinutesFromPoint(pack, restart, stop.place)
-        : previousPlace === undefined
-          ? 0
-          : walkMinutes(previousPlace, stop.place);
+        : previousPlace !== undefined
+          ? walkMinutes(previousPlace, stop.place)
+          : window?.startAt
+            ? walkMinutesFromPoint(pack, window.startAt, stop.place)
+            : 0;
       // The first stop may start later than the day does; every later one is walked to, after
       // a break if the rest of the day was re-planned later on, or from where the traveler was.
       const arriveOk = restart
@@ -81,8 +84,15 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
         : previousEnd === undefined
           ? stop.arrive >= pace.dayStart - TOLERANCE
           : stop.arrive >= previousEnd + walk - TOLERANCE;
+      // A day that sets off from a station walks there first, so it can't arrive before the walk.
+      const fromStationOk =
+        previousEnd !== undefined ||
+        restart !== undefined ||
+        !window?.startAt ||
+        stop.arrive >= pace.dayStart + walk - TOLERANCE;
       if (
         !arriveOk ||
+        !fromStationOk ||
         Math.abs(stop.walkMinutesFromPrevious - walk) > TOLERANCE ||
         stop.start < stop.arrive - TOLERANCE ||
         Math.abs(stop.end - stop.start - duration) > TOLERANCE
@@ -131,6 +141,18 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
       previousPlace = stop.place;
     });
 
+    const last = day.stops.at(-1);
+    if (window?.endAt && last && pack.places[last.place]) {
+      const walk = walkMinutesFromPoint(pack, window.endAt, last.place);
+      if (last.end + walk > pace.dayEnd + TOLERANCE) {
+        add({
+          dayIndex,
+          stop: day.stops.length - 1,
+          rule: 'dayWindow',
+          detail: `${last.name}: no time to walk to the station by ${pace.dayEnd}`,
+        });
+      }
+    }
     if (busy > pace.budgetMinutes + TOLERANCE) {
       add({ dayIndex, rule: 'budget', detail: `${Math.round(busy)} min > ${pace.budgetMinutes}` });
     }

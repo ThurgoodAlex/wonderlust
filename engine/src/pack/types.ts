@@ -111,4 +111,16 @@ export interface CityPack {
   readonly walking: WalkingParams;
   readonly neighborhoods: readonly Neighborhood[];
   readonly places: readonly Place[];
+  /** The main rail and coach stations, main one first: where travel days start and end. */
+  readonly stations: readonly Station[];
+  /** ISO 3166-1 alpha-2 code of the city's country; null in packs built before it. */
+  readonly country: string | null;
+}
+
+/** A real OSM station. Not a place: never planned as a stop. */
+export interface Station {
+  readonly osmId: string;
+  readonly name: string;
+  readonly lat: number;
+  readonly lng: number;
 }

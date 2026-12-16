@@ -2,28 +2,30 @@ import {
   CATEGORY_LABELS,
   formatTime,
   wikipediaUrl,
-  type DayPlan,
   type PlannedStop,
   type RestOfDayAdjust,
 } from '@wonderlust/engine';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { Trip } from '../plan/trip';
-import type { PlaceInfo } from '../solver/protocol';
+import type { DayItem, DayView } from '../plan/dayView';
+import type { PackInfos } from '../plan/route';
+import { calendarIndex, type LegDay, type Transfer, type Trip } from '../plan/trip';
 import { dayColor } from './dayColors';
 import { CheckIcon, CloseIcon, NoteIcon, PinIcon, PlayIcon } from './icons';
 import { LABEL } from './styles';
+import { TransferCard } from './TransferCard';
 import { freeTimeBefore } from '../plan/labels';
 
 interface Props {
   readonly trip: Trip;
-  readonly day: DayPlan | null;
-  readonly places: Readonly<Record<number, PlaceInfo>>;
-  readonly changed: ReadonlySet<number>;
-  /** The stop whose card is in the middle. */
-  readonly current: number | null;
-  /** The stop to go to next, when the trip is on today. */
-  readonly next: number | null;
+  readonly view: DayView | null;
+  readonly packs: PackInfos;
+  /** Stops a re-solve added, by key. */
+  readonly changed: ReadonlySet<string>;
+  /** The key of the card in the middle. */
+  readonly current: string | null;
+  /** The key of the stop to go to next, when the trip is on today. */
+  readonly next: string | null;
   readonly busy: boolean;
   readonly playing: boolean;
   readonly onPlay: () => void;
@@ -35,33 +37,36 @@ interface Props {
     readonly onUndo: (() => void) | null;
     readonly onClose: () => void;
   } | null;
-  readonly onCurrent: (place: number) => void;
+  readonly onCurrent: (key: string) => void;
   /** Room taken on the left by an open panel, in pixels. */
   readonly left: number;
   /** Reports how tall the card tray is, so the map keeps the route above it. */
   readonly onHeight: (height: number) => void;
-  readonly onPin: (place: number, dayIndex: number) => void;
-  readonly onRemove: (place: number, dayIndex: number) => void;
+  readonly onPin: (part: LegDay, place: number) => void;
+  readonly onRemove: (part: LegDay, place: number) => void;
   readonly onNote: (osmId: string, note: string) => void;
-  readonly onVisited: (stop: PlannedStop, dayIndex: number) => void;
+  readonly onVisited: (stop: PlannedStop, part: LegDay) => void;
+  readonly onTransfer: (index: number, change: Partial<Transfer>) => void;
 }
 
 /**
- * The day as a row of stop cards over the map (PRD US-005, US-010 to US-012). Swipe or scroll
- * through them and the map follows; tap a station on the map and its card slides in.
+ * The day as a row of cards over the map (PRD US-005, US-010 to US-012). Swipe or scroll
+ * through them and the map follows; tap a station on the map and its card slides in. A travel
+ * day's row runs from the morning's stops through the ride to the new city's stops (ADR-017).
  */
 export function StopCards(props: Props) {
-  const { day, current, playing } = props;
+  const { view, current, playing } = props;
   const row = useRef<HTMLDivElement>(null);
-  const cards = useRef(new Map<number, HTMLElement>());
+  const cards = useRef(new Map<string, HTMLElement>());
   /** Until when scrolling is ours (bringing a card in), not the user's. */
   const ownScroll = useRef(0);
-  const stops = day?.stops ?? [];
+  const items = view?.items ?? [];
+  const stopCount = items.filter((i) => i.kind === 'stop').length;
   const index = Math.max(
-    stops.findIndex((s) => s.place === current),
+    items.findIndex((s) => s.key === current),
     0,
   );
-  const stop = stops[index];
+  const item = items[index];
   const tray = useRef<HTMLDivElement>(null);
   const { onHeight } = props;
   useEffect(() => {
@@ -70,7 +75,7 @@ export function StopCards(props: Props) {
     const observer = new ResizeObserver(() => onHeight(el.offsetHeight));
     observer.observe(el);
     return () => observer.disconnect();
-  }, [onHeight, day]);
+  }, [onHeight, view]);
 
   // Bring the current card to the middle when it changes from elsewhere (map, play, day).
   useEffect(() => {
@@ -81,7 +86,7 @@ export function StopCards(props: Props) {
     const target = card.offsetLeft - (row.current.clientWidth - card.clientWidth) / 2;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     row.current.scrollTo({ left: target, behavior: reduced ? 'auto' : 'smooth' });
-  }, [current, day]);
+  }, [current, view]);
 
   // When the user stops swiping, the card nearest the middle becomes current.
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,17 +96,21 @@ export function StopCards(props: Props) {
       const el = row.current;
       if (!el || performance.now() < ownScroll.current) return;
       const middle = el.scrollLeft + el.clientWidth / 2;
-      let best: number | null = null;
+      let best: string | null = null;
       let distance = Infinity;
-      for (const [place, card] of cards.current) {
+      for (const [key, card] of cards.current) {
         const d = Math.abs(card.offsetLeft + card.clientWidth / 2 - middle);
-        if (d < distance) [best, distance] = [place, d];
+        if (d < distance) [best, distance] = [key, d];
       }
       if (best !== null && best !== current) props.onCurrent(best);
     }, 120);
   };
 
-  if (!day) return null;
+  if (!view) return null;
+  const setRef = (key: string) => (el: HTMLElement | null) => {
+    if (el) cards.current.set(key, el);
+    else cards.current.delete(key);
+  };
   return (
     <div
       ref={tray}
@@ -109,42 +118,46 @@ export function StopCards(props: Props) {
       style={{ left: props.left }}
     >
       {props.shift && <ShiftNote {...props.shift} />}
-      {stops.length > 0 && stop && (
+      {items.length > 0 && item && (
         <div className="wl-rise-in pointer-events-auto mx-auto mb-2.5 flex max-w-[44rem] items-center gap-2 px-3">
-          <button
-            type="button"
-            aria-pressed={playing}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-extrabold whitespace-nowrap shadow-[0_3px_0_#000] transition active:translate-y-0.5 active:shadow-[0_1px_0_#000] ${
-              playing ? 'bg-fresh text-ink' : 'bg-ink text-white'
-            }`}
-            onClick={props.onPlay}
-          >
-            {playing ? (
-              <span className="flex gap-0.5" aria-hidden="true">
-                <span className="h-3 w-1 rounded-sm bg-current" />
-                <span className="h-3 w-1 rounded-sm bg-current" />
-              </span>
-            ) : (
-              <PlayIcon className="h-3.5 w-3.5" />
-            )}
-            {playing ? 'Pause' : 'Play the day'}
-          </button>
+          {stopCount > 0 && (
+            <button
+              type="button"
+              aria-pressed={playing}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-extrabold whitespace-nowrap shadow-[0_3px_0_#000] transition active:translate-y-0.5 active:shadow-[0_1px_0_#000] ${
+                playing ? 'bg-fresh text-ink' : 'bg-ink text-white'
+              }`}
+              onClick={props.onPlay}
+            >
+              {playing ? (
+                <span className="flex gap-0.5" aria-hidden="true">
+                  <span className="h-3 w-1 rounded-sm bg-current" />
+                  <span className="h-3 w-1 rounded-sm bg-current" />
+                </span>
+              ) : (
+                <PlayIcon className="h-3.5 w-3.5" />
+              )}
+              {playing ? 'Pause' : 'Play the day'}
+            </button>
+          )}
           {props.onRestOfToday && <ChangeToday busy={props.busy} onAdjust={props.onRestOfToday} />}
           <span className="truncate rounded-full bg-sheet px-3 py-2 text-xs font-bold shadow-[0_3px_0_var(--color-rail)]">
-            {index + 1} of {stops.length}
-            {index > 0 &&
-              ` · ${Math.max(1, Math.round(stop.walkMinutesFromPrevious))} min walk from ${index}`}
+            {position(items, index)}
           </span>
           <span className="ml-auto hidden items-center gap-1 rounded-full bg-sheet px-3 py-2.5 shadow-[0_3px_0_var(--color-rail)] sm:flex">
-            {stops.map((s, i) => (
+            {items.map((s, i) => (
               <button
-                key={s.place}
+                key={s.key}
                 type="button"
-                aria-label={`Stop ${i + 1}`}
+                aria-label={s.kind === 'stop' ? `Stop ${s.number}` : 'The ride'}
                 className={`h-2 rounded-full transition-all duration-300 ease-[var(--ease-spring)] ${
-                  i === index ? 'w-5 bg-ink' : 'w-2 bg-rail hover:bg-muted'
+                  i === index
+                    ? 'w-5 bg-ink'
+                    : s.kind === 'transfer'
+                      ? 'w-3 bg-muted'
+                      : 'w-2 bg-rail hover:bg-muted'
                 }`}
-                onClick={() => props.onCurrent(s.place)}
+                onClick={() => props.onCurrent(s.key)}
               />
             ))}
           </span>
@@ -157,39 +170,62 @@ export function StopCards(props: Props) {
         onScroll={onScroll}
         onKeyDown={(e) => {
           const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-          const target = stops[index + step];
+          const target = items[index + step];
           if (step && target) {
             e.preventDefault();
-            props.onCurrent(target.place);
+            props.onCurrent(target.key);
           }
         }}
       >
-        {stops.length === 0 ? (
+        {items.length === 0 ? (
           <Card>
             <p className="text-sm font-semibold">
               Nothing open fits this day with these preferences. Try another pace or more interests.
             </p>
           </Card>
         ) : (
-          stops.map((s, i) => (
-            <StopCard
-              key={s.place}
-              {...props}
-              day={day}
-              stop={s}
-              number={i + 1}
-              on={i === index}
-              delay={Math.min(i, 6) * 60}
-              setRef={(el) => {
-                if (el) cards.current.set(s.place, el);
-                else cards.current.delete(s.place);
-              }}
-            />
-          ))
+          items.map((it, i) =>
+            it.kind === 'transfer' ? (
+              <TransferCard
+                key={it.key}
+                trip={props.trip}
+                index={it.index}
+                travel={it.travel}
+                packs={props.packs}
+                on={i === index}
+                busy={props.busy}
+                setRef={setRef(it.key)}
+                onCurrent={() => props.onCurrent(it.key)}
+                onChange={(change) => props.onTransfer(it.index, change)}
+              />
+            ) : (
+              <StopCard
+                key={it.key}
+                {...props}
+                item={it}
+                on={i === index}
+                delay={Math.min(i, 6) * 60}
+                setRef={setRef(it.key)}
+              />
+            ),
+          )
         )}
       </div>
     </div>
   );
+}
+
+/** e.g. `3 of 5 · 9 min walk from 2`, or `The ride`. */
+function position(items: readonly DayItem[], index: number): string {
+  const item = items[index];
+  const stops = items.filter((i) => i.kind === 'stop').length;
+  if (!item) return '';
+  if (item.kind === 'transfer') return stops ? `The ride · ${stops} stops today` : 'Travel day';
+  const walk =
+    item.number > 1 && items[index - 1]?.kind === 'stop'
+      ? ` · ${Math.max(1, Math.round(item.stop.walkMinutesFromPrevious))} min walk from ${item.number - 1}`
+      : '';
+  return `${item.number} of ${stops}${walk}`;
 }
 
 function Card({ children }: { children: ReactNode }) {
@@ -202,12 +238,9 @@ function Card({ children }: { children: ReactNode }) {
 
 function StopCard({
   trip,
-  day,
-  stop,
-  number,
+  item,
   on,
   delay,
-  places,
   changed,
   next,
   busy,
@@ -218,19 +251,18 @@ function StopCard({
   onNote,
   onVisited,
 }: Props & {
-  day: DayPlan;
-  stop: PlannedStop;
-  number: number;
+  item: Extract<DayItem, { kind: 'stop' }>;
   on: boolean;
   delay: number;
   setRef: (el: HTMLElement | null) => void;
 }) {
+  const { stop, info, part, number, key } = item;
   const note = trip.notes[stop.osmId] ?? '';
   const visited = stop.osmId in trip.visited;
   const [editing, setEditing] = useState(false);
-  const info = places[stop.place];
-  const color = dayColor(day.dayIndex);
+  const color = dayColor(calendarIndex(trip, part));
   const hours = info?.openingHours && info.openingHours !== 'demo' ? info.openingHours : null;
+  const fresh = changed.has(key);
   const description = info?.description;
   const kind = description?.kind ?? CATEGORY_LABELS[stop.category];
   const why = stop.why.replace(/^Picked because: /, '');
@@ -246,9 +278,9 @@ function StopCard({
         on
           ? '-translate-y-1.5 shadow-[0_0_0_3px_var(--color-ink),0_6px_0_var(--color-ink),0_18px_34px_-14px_rgb(0_0_0/0.55)]'
           : 'cursor-pointer shadow-[0_4px_0_var(--color-rail),0_14px_30px_-16px_rgb(0_0_0/0.45)]'
-      } ${changed.has(stop.place) ? 'wl-fresh' : ''}`}
+      } ${fresh ? 'wl-fresh' : ''}`}
       style={{ '--wl-delay': `${delay}ms` } as CSSProperties}
-      onClick={() => !on && onCurrent(stop.place)}
+      onClick={() => !on && onCurrent(key)}
     >
       <div className="flex items-center gap-2">
         <span
@@ -274,14 +306,14 @@ function StopCard({
         {stop.name}
       </h3>
       <div className="mt-1 flex flex-wrap gap-1">
-        {next === stop.place && <Tag tone="next">Next up</Tag>}
+        {next === key && <Tag tone="next">Next up</Tag>}
         {info?.mustSee && (
           <Tag tone="star">
-            {trip.mustSees.includes(stop.place) ? '★ Your must-see' : '★ Must-see'}
+            {trip.legs[part.leg]?.mustSees.includes(stop.place) ? '★ Your must-see' : '★ Must-see'}
           </Tag>
         )}
         {stop.pinned && <Tag>Kept</Tag>}
-        {changed.has(stop.place) && <Tag tone="fresh">New</Tag>}
+        {fresh && <Tag tone="fresh">New</Tag>}
         {visited && <Tag tone="done">Been here</Tag>}
         {freeTime && <Tag>{freeTime}</Tag>}
       </div>
@@ -335,7 +367,7 @@ function StopCard({
             label="Been here"
             active={visited}
             title={visited ? 'Take it off your travel board' : 'Add it to your travel board'}
-            onClick={() => onVisited(stop, day.dayIndex)}
+            onClick={() => onVisited(stop, part)}
           />
           <Action
             icon={<PinIcon />}
@@ -343,7 +375,7 @@ function StopCard({
             active={stop.pinned}
             title={stop.pinned ? 'Let the planner move or drop it' : 'Keep it on this day'}
             disabled={busy}
-            onClick={() => onPin(stop.place, day.dayIndex)}
+            onClick={() => onPin(part, stop.place)}
           />
           <Action
             icon={<NoteIcon />}
@@ -356,7 +388,7 @@ function StopCard({
             label="Not for me"
             title="Never plan this place; re-plan the rest of the day"
             disabled={busy}
-            onClick={() => onRemove(stop.place, day.dayIndex)}
+            onClick={() => onRemove(part, stop.place)}
           />
         </div>
       )}

@@ -76,6 +76,8 @@ export function fixturePack(places: readonly FixturePlace[]): CityPack {
       { name: 'Hillside', lat: CENTRE.lat + 0.02, lng: CENTRE.lng + 0.02 },
     ],
     places: places.map(fixturePlace),
+    stations: [],
+    country: null,
   };
 }
 

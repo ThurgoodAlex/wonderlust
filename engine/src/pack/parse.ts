@@ -8,6 +8,7 @@ import {
   type Place,
   type PlaceAbout,
   type PlaceSignals,
+  type Station,
   type WalkLeg,
   type WalkingParams,
   type Weekday,
@@ -42,7 +43,22 @@ export function parsePack(input: unknown): CityPack {
     walking: parseWalking(root['walking']),
     neighborhoods,
     places,
+    stations: root['stations'] === undefined ? [] : parseStations(root['stations']),
+    country: root['country'] == null ? null : nonEmptyString(root['country'], 'country'),
   };
+}
+
+function parseStations(input: unknown): Station[] {
+  return array(input, 'stations').map((s, i) => {
+    const path = `stations[${i}]`;
+    const station = object(s, path);
+    return {
+      osmId: nonEmptyString(station['osmId'], `${path}.osmId`),
+      name: nonEmptyString(station['name'], `${path}.name`),
+      lat: number(station['lat'], `${path}.lat`),
+      lng: number(station['lng'], `${path}.lng`),
+    };
+  });
 }
 
 function parseWalking(input: unknown): WalkingParams {

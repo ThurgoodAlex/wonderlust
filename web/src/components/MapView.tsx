@@ -25,8 +25,12 @@ interface Props {
   readonly plan: Plan | null;
   readonly places: Readonly<Record<number, PlaceInfo>>;
   readonly center: readonly [number, number] | null;
-  /** The day being looked at: drawn as a bold line, the others faded. */
+  /** The day being looked at, of this city's plan: drawn as a bold line, the others faded. */
   readonly activeDay: number;
+  /** Calendar day of the plan's first day, so each day keeps its trip-wide colour. */
+  readonly dayOffset: number;
+  /** On a travel day, the station the day starts or ends at. */
+  readonly station: { readonly name: string; readonly lat: number; readonly lng: number } | null;
   /** The stop whose card is open. */
   readonly current: number | null;
   /** Play the day: a walker strolls from stop to stop. */
@@ -45,7 +49,9 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
  * open in the list drawn bold. In sync with the list both ways.
  */
 export function MapView(props: Props) {
-  const { city, plan, places, center, activeDay, current, walking, insets, onSelect } = props;
+  const { city, plan, places, center, activeDay, dayOffset, station, current, walking, insets } =
+    props;
+  const { onSelect } = props;
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const markers = useRef<Marker[]>([]);
@@ -103,7 +109,7 @@ export function MapView(props: Props) {
       if (coordinates.length > 1) {
         features.push({
           type: 'Feature',
-          properties: { day: day.dayIndex, color: dayColor(day.dayIndex) },
+          properties: { day: day.dayIndex, color: dayColor(day.dayIndex + dayOffset) },
           geometry: { type: 'LineString', coordinates },
         });
       }
@@ -113,7 +119,25 @@ export function MapView(props: Props) {
     if (features.length === 0 && markers.current.length === 0 && center) {
       instance.jumpTo({ center: [center[0], center[1]], zoom: 12 });
     }
-  }, [plan, places, center]);
+  }, [plan, places, center, dayOffset]);
+
+  // The station of a travel day: a dark train sign, part of the day's fit.
+  const stationMarker = useRef<Marker | null>(null);
+  useEffect(() => {
+    const instance = map.current;
+    stationMarker.current?.remove();
+    stationMarker.current = null;
+    if (!instance || !station) return;
+    const element = document.createElement('div');
+    element.className = 'wl-train';
+    element.title = station.name;
+    element.innerHTML = `<span class="wl-train__sign" aria-hidden="true"></span><span class="wl-train__name"></span>`;
+    const name = element.querySelector('.wl-train__name');
+    if (name) name.textContent = station.name;
+    stationMarker.current = new Marker({ element })
+      .setLngLat([station.lng, station.lat])
+      .addTo(instance);
+  }, [station]);
 
   /** Set when a day fit has just started, so the current stop doesn't cut it short. */
   const fitting = useRef(false);
@@ -134,6 +158,7 @@ export function MapView(props: Props) {
     }
 
     const bounds = new LngLatBounds();
+    if (stationMarker.current) bounds.extend(stationMarker.current.getLngLat());
     for (const marker of markers.current) {
       const element = marker.getElement();
       const button = element.firstElementChild as HTMLElement | null;
@@ -155,10 +180,10 @@ export function MapView(props: Props) {
       instance.fitBounds(bounds, { padding: pad(insets), maxZoom: 15.5, duration: 800 });
       fitting.current = true;
     }
-    return drawLine(instance, dayColor(activeDay));
+    return drawLine(instance, dayColor(activeDay + dayOffset));
     // Insets only matter for the next fit; changing them alone shouldn't refit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDay, plan, places]);
+  }, [activeDay, plan, places, station, dayOffset]);
 
   // The current stop: bigger, inked, bouncing, and brought into view above the cards.
   const lastCurrent = useRef<Marker | null>(null);

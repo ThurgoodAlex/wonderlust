@@ -2,6 +2,7 @@
  * The eval cases as a CI gate: every case must pass the hard checks on the real packs. Solver
  * time is left to `npm run eval`, since CI machine speed varies.
  */
+import { TRANSFER_BUFFER_MINUTES } from '@wonderlust/engine';
 import { describe, expect, it } from 'vitest';
 import { CASES } from './cases';
 import { loadPack } from './packs';
@@ -29,6 +30,41 @@ describe('eval cases', () => {
     const result = runCase(loadPack(c.pack), c);
     expect(result.failures).toEqual([]);
     expect(result.plan.days).toHaveLength(c.days);
+  });
+
+  it.each(CASES.filter((c) => c.arrives || c.departs).map((c) => [c.id, c] as const))(
+    '%s plans no stop during the ride',
+    (_, c) => {
+      const { plan } = runCase(loadPack(c.pack), c);
+      const last = plan.days[c.days - 1]?.stops ?? [];
+      const first = plan.days[0]?.stops ?? [];
+      if (c.departs) {
+        expect(last.every((s) => s.end <= (c.departs?.depart ?? 0) - TRANSFER_BUFFER_MINUTES)).toBe(
+          true,
+        );
+      }
+      if (c.arrives) {
+        expect(
+          first.every((s) => s.start >= (c.arrives?.arrive ?? 0) + TRANSFER_BUFFER_MINUTES),
+        ).toBe(true);
+      }
+    },
+  );
+
+  it('leaves the morning of a 3 to 6 hour ride, and the evening of a late arrival, empty', () => {
+    const early = CASES.find((x) => x.id === 'route-prague-early-train-out');
+    const late = CASES.find((x) => x.id === 'route-vienna-late-train-in');
+    if (!early || !late) throw new Error('case missing');
+    expect(runCase(loadPack(early.pack), early).plan.days.at(-1)?.stops).toEqual([]);
+    expect(runCase(loadPack(late.pack), late).plan.days[0]?.stops).toEqual([]);
+  });
+
+  it('plans both halves of a short ride', () => {
+    const c = CASES.find((x) => x.id === 'route-salzburg-short-trains');
+    if (!c) throw new Error('case missing');
+    const { plan } = runCase(loadPack(c.pack), c);
+    expect(plan.days[0]?.stops.length).toBeGreaterThan(0);
+    expect(plan.days.at(-1)?.stops.length).toBeGreaterThan(0);
   });
 
   it('reports a pin on an always-closed place as a warning, not a silent drop', () => {

@@ -41,7 +41,21 @@ describe('share links', () => {
   it('rejects anything that is not a snapshot', () => {
     expect(parseSnapshot(null)).toBeNull();
     expect(parseSnapshot({ ...snapshot, version: 2 })).toBeNull();
-    expect(parseSnapshot({ ...snapshot, trip: { ...trip, days: '3' } })).toBeNull();
+    expect(parseSnapshot({ ...snapshot, trip: { ...trip, legs: [] } })).toBeNull();
+    const badLeg = { ...trip.legs[0], days: '3' };
+    expect(parseSnapshot({ ...snapshot, trip: { ...trip, legs: [badLeg] } })).toBeNull();
+    expect(parseSnapshot({ ...snapshot, trip: { ...trip, schemaVersion: 3 } })).toBeNull();
+  });
+
+  it('opens a one-city snapshot shared before multi-city trips', () => {
+    const rest: Record<string, unknown> = { ...trip };
+    delete rest.legs;
+    delete rest.transfers;
+    delete rest.schemaVersion;
+    const old = { ...rest, ...trip.legs[0] };
+    const parsed = parseSnapshot({ ...snapshot, trip: old });
+    expect(parsed?.trip.legs).toEqual(trip.legs);
+    expect(parsed?.trip.transfers).toEqual([]);
   });
 
   it('forks into a new trip that remembers its link', () => {

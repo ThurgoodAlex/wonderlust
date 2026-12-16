@@ -9,7 +9,7 @@ import { FloatingPanel } from './components/FloatingPanel';
 import { RefreshIcon } from './components/icons';
 import { MapView } from './components/MapView';
 import { MustSeesPanel } from './components/MustSeesPanel';
-import { NewTrip } from './components/NewTrip';
+import { NewTrip, type Preview } from './components/NewTrip';
 import { ShareLinks } from './components/ShareLinks';
 import { SharedTripView } from './components/SharedTripView';
 import { CityPicker, DatesPicker, TastePicker } from './components/PreferencesPanel';
@@ -19,20 +19,25 @@ import { TopBar, type Panel } from './components/TopBar';
 import { TripCardDialog } from './components/TripCardDialog';
 import { TripsView } from './components/TripsView';
 import { useOfflineCity } from './offline/useOfflineCity';
-import { cityName } from './plan/labels';
+import { dayView, itemLeg, transferKey } from './plan/dayView';
+import { routeName } from './plan/labels';
+import { travelDay } from './plan/route';
 import {
+  calendarIndex,
   isOutdated,
   isoDate,
-  nextStop,
+  isPlanned,
+  legStart,
   setNote,
   toggleMustSee,
   toggleVisited,
   tripDayIndex,
+  tripDays,
   tripTitle,
   type Trip,
 } from './plan/trip';
-import { useTripPlanner, type Status } from './plan/useTripPlanner';
-import type { PackInfo, Solved } from './solver/protocol';
+import { stopKey, useTripPlanner, type Status } from './plan/useTripPlanner';
+import type { PackInfo } from './solver/protocol';
 import { forkTrip, loadShared, ShareGoneError, shareIdFrom, type SharedTrip } from './sync/share';
 import { useAccount, type Account } from './sync/useAccount';
 
@@ -41,18 +46,19 @@ const PLAY_STEP_MS = 2200;
 
 export function App() {
   const planner = useTripPlanner();
-  const { trip, pack, status, notice } = planner;
+  const { trip, packs, status, notice } = planner;
   const account = useAccount(planner.syncedChanges);
   const shared = useSharedTrip();
   const [panel, setPanel] = useState<Panel>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const replay = useReplay();
-  const offline = useOfflineCity(trip?.source ?? null);
   const wide = useWide();
   const [trayHeight, setTrayHeight] = useState(320);
+  // Where the top bar ends; it grows with a multi-city trip's route and days rows.
+  const [topBarBottom, setTopBarBottom] = useState(124);
   /** New trip's sample day in front, shown on the map while picking. */
-  const [preview, setPreview] = useState<Solved | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
 
   const today = isoDate(new Date());
@@ -60,7 +66,7 @@ export function App() {
 
   // The day on screen: today's while the trip is on, else the first. Reset per trip.
   const [activeDay, setActiveDay] = useState(0);
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [dayFor, setDayFor] = useState<string | null>(null);
   if (trip && trip.id !== dayFor) {
     setDayFor(trip.id);
@@ -68,32 +74,72 @@ export function App() {
     setChosen(null);
     setPlaying(false);
   }
-  const days = trip?.plan?.days ?? [];
-  const day = days[Math.min(activeDay, Math.max(days.length - 1, 0))] ?? null;
+  const dayCount = trip ? tripDays(trip) : 0;
+  const shownDay = Math.min(activeDay, Math.max(dayCount - 1, 0));
+  const view = useMemo(
+    () => (trip && isPlanned(trip) ? dayView(trip, shownDay, packs) : null),
+    [trip, shownDay, packs],
+  );
+  const items = useMemo(() => view?.items ?? [], [view]);
   const now = new Date();
-  const todayPlan = todayIndex !== null ? days[todayIndex] : undefined;
+  const minutes = now.getHours() * 60 + now.getMinutes();
   const next =
-    todayPlan && trip
-      ? (nextStop(todayPlan, now.getHours() * 60 + now.getMinutes(), trip.visited)?.place ?? null)
+    trip && view && todayIndex === shownDay
+      ? (items.find(
+          (i) => i.kind === 'stop' && i.stop.end > minutes && !(i.stop.osmId in trip.visited),
+        )?.key ?? null)
       : null;
-  // The open card: the one chosen on this day, else what's next, else the first stop.
+  // The open card: the one chosen on this day, else what's next, else the first.
   const current =
-    (day?.stops.some((s) => s.place === chosen) ? chosen : null) ??
-    (day?.stops.some((s) => s.place === next) ? next : null) ??
-    day?.stops[0]?.place ??
+    (items.some((i) => i.key === chosen) ? chosen : null) ??
+    (items.some((i) => i.key === next) ? next : null) ??
+    items[0]?.key ??
     null;
+  const currentItem = items.find((i) => i.key === current) ?? null;
+  const firstPart = view?.day.parts[0] ?? null;
+  // The city on screen: the current card's, or the day's first.
+  const activeLeg = currentItem ? itemLeg(currentItem) : (firstPart?.leg ?? 0);
+  const leg = trip?.legs[activeLeg] ?? null;
+  const part = view?.day.parts.find((p) => p.leg === activeLeg) ?? firstPart;
+  const pack = leg ? (packs[leg.source] ?? null) : null;
+  const offline = useOfflineCity(leg?.source ?? null);
+  // A travel day's station in the city on screen, for the map.
+  const travel =
+    trip && view?.day.transfer != null ? travelDay(trip, view.day.transfer, packs) : null;
+  const stationPoint = travel ? (activeLeg === view?.day.transfer ? travel.from : travel.to) : null;
+  const station = useMemo(
+    () =>
+      stationPoint
+        ? { name: stationPoint.name, lat: stationPoint.lat, lng: stationPoint.lng }
+        : null,
+    // Rebuilt only when the station itself changes, so the map doesn't refit on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stationPoint?.name, stationPoint?.lat, stationPoint?.lng],
+  );
 
-  // Play the day: step through the stops, then stop at the last one.
+  // Play the day: step through the cards, then stop at the last one.
   useEffect(() => {
-    if (!playing || !day) return;
-    const index = day.stops.findIndex((s) => s.place === current);
-    const following = day.stops[index + 1];
+    if (!playing) return;
+    const index = items.findIndex((i) => i.key === current);
+    const following = items[index + 1];
     const timer = setTimeout(() => {
-      if (following) setChosen(following.place);
+      if (following) setChosen(following.key);
       else setPlaying(false);
     }, PLAY_STEP_MS);
     return () => clearTimeout(timer);
-  }, [playing, day, current]);
+  }, [playing, items, current]);
+
+  const goToDay = (d: number) => {
+    setActiveDay(d);
+    setChosen(null);
+    setPlaying(false);
+  };
+  /** Jump to a city: its first full day; its arrival day is one tap to the left. */
+  const cityFirstDay = (i: number) => {
+    if (!trip) return;
+    const start = legStart(trip, i);
+    goToDay(i > 0 && (trip.legs[i]?.days ?? 0) > 2 ? start + 1 : start);
+  };
 
   const allTrips = useMemo(
     () => (trip ? [trip, ...planner.trips.filter((t) => t.id !== trip.id)] : planner.trips),
@@ -115,7 +161,7 @@ export function App() {
   const busy = status.kind === 'solving' || status.kind === 'loading';
   const panelOpen = shown !== null;
   const insets = {
-    top: wide ? 90 : 124,
+    top: topBarBottom,
     bottom: panelOpen && !wide ? 0 : trayHeight,
     left: panelOpen && wide ? 440 : 0,
     right: 0,
@@ -128,17 +174,20 @@ export function App() {
           <BoardMap trips={board.trips} replay={replay.state} />
         ) : (
           <MapView
-            city={previewing ? (pack?.source ?? null) : (trip?.source ?? null)}
-            plan={previewing ? preview.plan : (trip?.plan ?? null)}
-            places={previewing ? preview.places : (trip?.places ?? {})}
-            center={pack?.center ?? null}
-            activeDay={previewing ? 0 : (day?.dayIndex ?? 0)}
-            current={previewing ? null : current}
+            city={previewing ? preview.source : (leg?.source ?? null)}
+            plan={previewing ? preview.solved.plan : (leg?.plan ?? null)}
+            places={previewing ? preview.solved.places : (leg?.places ?? {})}
+            center={(previewing ? packs[preview.source] : pack)?.center ?? null}
+            activeDay={previewing ? 0 : (part?.dayIndex ?? 0)}
+            dayOffset={previewing || !trip ? 0 : legStart(trip, activeLeg)}
+            station={previewing ? null : station}
+            current={previewing || currentItem?.kind !== 'stop' ? null : currentItem.stop.place}
             walking={playing}
             insets={insets}
             onSelect={(selection) => {
-              setActiveDay(selection.dayIndex);
-              setChosen(selection.place);
+              if (!trip) return;
+              setActiveDay(calendarIndex(trip, { leg: activeLeg, dayIndex: selection.dayIndex }));
+              setChosen(stopKey(activeLeg, selection.place));
               setPlaying(false);
               if (!wide) setPanel(null);
             }}
@@ -149,23 +198,27 @@ export function App() {
       <div className="pointer-events-none absolute inset-0">
         <TopBar
           trip={trip}
+          packs={packs}
           panel={shown}
-          activeDay={day?.dayIndex ?? 0}
+          activeDay={shownDay}
+          activeLeg={activeLeg}
           today={todayIndex}
-          canShare={Boolean(trip?.plan && pack && !busy)}
+          canShare={Boolean(trip && isPlanned(trip) && !busy)}
           offline={offline}
-          onDay={(d) => {
-            setActiveDay(d);
-            setChosen(null);
-            setPlaying(false);
+          onDay={goToDay}
+          onCity={cityFirstDay}
+          onTransfer={(i) => {
+            if (!trip) return;
+            goToDay(legStart(trip, i + 1));
+            setChosen(transferKey(i));
           }}
           onPanel={(p) => (firstRun ? undefined : open(p))}
+          onBottom={setTopBarBottom}
           onShare={() => setCardOpen(true)}
-          onTitle={(title) => planner.updateDetails((t) => ({ ...t, title }))}
         />
 
         {!boardMode && (
-          <Notices>
+          <Notices top={topBarBottom}>
             {notice && (
               <Notice onDismiss={planner.dismissNotice}>
                 That city&apos;s pack isn&apos;t published yet, so this trip uses the fictional demo
@@ -189,13 +242,13 @@ export function App() {
                 stay.
               </Notice>
             )}
-            {trip?.plan?.warnings.some((w) => w.kind === 'pickUnplaced') && (
+            {trip?.legs.some((l) => l.plan?.warnings.some((w) => w.kind === 'pickUnplaced')) && (
               <Notice>
                 One of your must-sees couldn&apos;t fit (closed on the trip&apos;s days, or too much
                 in one day). Try another pace or more days.
               </Notice>
             )}
-            {trip?.plan?.warnings.some((w) => w.kind === 'pinUnplaced') && (
+            {trip?.legs.some((l) => l.plan?.warnings.some((w) => w.kind === 'pinUnplaced')) && (
               <Notice>
                 A kept stop couldn&apos;t fit its day (closed that day, or the day is full). Let one
                 go or try another pace.
@@ -211,32 +264,32 @@ export function App() {
             left={insets.left}
             onHeight={setTrayHeight}
             trip={trip}
-            day={day}
-            places={trip.places}
+            view={view}
+            packs={packs}
             changed={planner.changed}
             current={current}
             next={next}
             busy={busy}
             playing={playing}
             onPlay={() => {
-              if (!playing && day && current === day.stops[day.stops.length - 1]?.place) {
-                setChosen(day.stops[0]?.place ?? null);
+              if (!playing && current === items[items.length - 1]?.key) {
+                setChosen(items[0]?.key ?? null);
               }
               setPlaying(!playing);
             }}
             onRestOfToday={
-              day && day.dayIndex === todayIndex
+              shownDay === todayIndex && part && currentItem?.kind !== 'transfer'
                 ? (adjust) => {
                     setPlaying(false);
                     setLocationError(null);
                     if (adjust !== 'here') {
-                      planner.restOfToday(day.dayIndex, adjust);
+                      planner.restOfToday(part, adjust);
                       return;
                     }
                     // GPS works with no signal, so this stays offline too.
                     navigator.geolocation.getCurrentPosition(
                       ({ coords }) =>
-                        planner.restOfToday(day.dayIndex, 'here', {
+                        planner.restOfToday(part, 'here', {
                           lat: coords.latitude,
                           lng: coords.longitude,
                         }),
@@ -257,16 +310,19 @@ export function App() {
                     }
                   : null
             }
-            onCurrent={(place) => {
-              setChosen(place);
+            onCurrent={(key) => {
+              setChosen(key);
               setPlaying(false);
             }}
             onPin={planner.togglePin}
-            onRemove={(place, dayIndex) => planner.removeStop(place, dayIndex)}
+            onRemove={planner.removeStop}
             onNote={(osmId, note) => planner.updateDetails((t) => setNote(t, osmId, note))}
-            onVisited={(stop, dayIndex) =>
-              planner.updateDetails((t) => toggleVisited(t, stop, dayIndex, t.places[stop.place]))
+            onVisited={(stop, at) =>
+              planner.updateDetails((t) =>
+                toggleVisited(t, stop, at, t.legs[at.leg]?.places[stop.place]),
+              )
             }
+            onTransfer={planner.updateTransfer}
           />
         )}
 
@@ -281,7 +337,7 @@ export function App() {
                 open(null);
               }}
               onDelete={(t) => {
-                const title = tripTitle(t, cityName(t));
+                const title = tripTitle(t, routeName(t));
                 const where = account.session ? 'from all your devices' : 'from this device';
                 if (window.confirm(`Delete “${title}” ${where}?`)) {
                   void planner.removeTrip(t.id);
@@ -310,10 +366,11 @@ export function App() {
           <FloatingPanel title="Must-sees" onClose={() => open(null)}>
             <MustSeesPanel
               trip={trip}
-              city={cityName(trip)}
-              mustSees={pack?.source === trip.source ? pack.mustSees : []}
+              legIndex={activeLeg}
+              mustSees={leg ? (packs[leg.source]?.mustSees ?? []) : []}
               busy={busy}
-              onToggle={(place) => planner.updateInputs((t) => toggleMustSee(t, place))}
+              onCity={cityFirstDay}
+              onToggle={(place) => planner.updateInputs((t) => toggleMustSee(t, activeLeg, place))}
               onDone={() => open(null)}
             />
           </FloatingPanel>
@@ -325,6 +382,15 @@ export function App() {
                 Adjust
               </h2>
               <p className="-mt-3 text-sm text-muted">The plan updates as you change things.</p>
+              <label className={`${LABEL} block text-muted`}>
+                Name
+                <input
+                  className="mt-1.5 block w-full rounded border-2 border-ink bg-sheet px-3 py-2 text-base font-semibold tracking-normal text-ink normal-case"
+                  placeholder={tripTitle({ ...trip, title: '' }, routeName(trip))}
+                  value={trip.title}
+                  onChange={(e) => planner.updateDetails((t) => ({ ...t, title: e.target.value }))}
+                />
+              </label>
               <section>
                 <h3 className={`${LABEL} mb-2 text-muted`}>Where</h3>
                 <CityPicker trip={trip} onChange={planner.updateInputs} />
@@ -378,9 +444,12 @@ export function App() {
 }
 
 /** Small messages floating under the top bar. */
-function Notices({ children }: { children: ReactNode }) {
+function Notices({ top, children }: { top: number; children: ReactNode }) {
   return (
-    <div className="absolute inset-x-2.5 top-[124px] z-10 mx-auto flex max-w-md flex-col gap-2 sm:top-[96px]">
+    <div
+      className="absolute inset-x-2.5 z-10 mx-auto flex max-w-md flex-col gap-2"
+      style={{ top: top + 8 }}
+    >
       {children}
     </div>
   );
@@ -461,7 +530,12 @@ function CardDialog({
   onClose: () => void;
 }) {
   const model = useMemo(
-    () => buildCardModel(trip, { city: pack.city, attribution: pack.attribution, demo: pack.demo }),
+    () =>
+      buildCardModel(trip, {
+        city: routeName(trip),
+        attribution: pack.attribution,
+        demo: pack.demo,
+      }),
     [trip, pack],
   );
   return model ? (

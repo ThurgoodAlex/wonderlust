@@ -14,6 +14,11 @@ export const MAX_HOURS_WITHOUT_FOOD = 7;
 export const MAX_IDLE_MINUTES = 150;
 /** A day that starts this early should have eaten before lunch. */
 const EARLY_START = 10 * 60 + 30;
+/**
+ * Breakfast, the food gap, then lunch: the shortest span that holds both meals. A shorter day
+ * (a morning before a train) has room for one meal, so lunch alone is right there.
+ */
+const BREAKFAST_AND_LUNCH_MINUTES = 30 + MIN_FOOD_GAP_MINUTES + 60;
 const FOOD_PLACES = new Set(['cafe', 'restaurant']);
 
 /**
@@ -51,7 +56,8 @@ export function daySanity(pack: CityPack, day: DayPlan, pace: Pace): string[] {
       }
     }
     const firstFood = food[0];
-    if (first.start < EARLY_START && firstFood && firstFood.role === 'lunch') {
+    const roomForBoth = last.end - first.start >= BREAKFAST_AND_LUNCH_MINUTES;
+    if (first.start < EARLY_START && roomForBoth && firstFood && firstFood.role === 'lunch') {
       problems.push(label(`noBreakfast: starts ${first.start} min, first food is lunch`));
     }
   }

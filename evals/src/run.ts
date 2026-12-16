@@ -1,11 +1,16 @@
 import {
   checkPlan,
+  PACES,
+  rideTimes,
   solvePlan,
+  travelDayWindows,
+  travelHalves,
   type CityPack,
+  type DayWindow,
   type Plan,
   type PlanRequest,
 } from '@wonderlust/engine';
-import type { EvalCase } from './cases';
+import type { EvalCase, Ride } from './cases';
 import { planMetrics, type PlanMetrics } from './metrics';
 import { daySanity } from './sanity';
 
@@ -45,7 +50,27 @@ export function toRequest(pack: CityPack, c: EvalCase): PlanRequest {
     pins: (c.pins ?? []).map((p) => ({ place: find(p.osmId), dayIndex: p.dayIndex })),
     mustInclude: (c.mustSees ?? []).map(find),
     exclude: (c.exclude ?? []).map(find),
+    ...travelWindows(pack, c),
   };
+}
+
+/** The travel days' windows of a case that is one city of a multi-city trip (ADR-017). */
+function travelWindows(pack: CityPack, c: EvalCase): Pick<PlanRequest, 'windows'> {
+  const windows: Record<number, DayWindow> = {};
+  const half = (ride: Ride, which: 'morning' | 'evening'): DayWindow => {
+    const station = ride.station
+      ? pack.stations.find((s) => s.osmId === ride.station)
+      : pack.stations[0];
+    if (!station) throw new Error(`${c.id}: no station ${ride.station ?? ''} in ${pack.id}`);
+    // Typed times, so the other city's station only matters to an estimate: not used here.
+    const transfer = { mode: 'train' as const, ...ride, morning: null, evening: null };
+    const times = rideTimes(transfer, station, station);
+    const halves = travelHalves(transfer, times);
+    return travelDayWindows(times, halves, PACES[c.pace], station, station)[which];
+  };
+  if (c.arrives) windows[0] = half(c.arrives, 'evening');
+  if (c.departs) windows[c.days - 1] = half(c.departs, 'morning');
+  return Object.keys(windows).length > 0 ? { windows } : {};
 }
 
 /**

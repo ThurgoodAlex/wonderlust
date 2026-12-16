@@ -1,4 +1,4 @@
-import { upgradeTrip, type Trip } from '../plan/trip';
+import { isFromNewerApp, upgradeTrip, type Trip } from '../plan/trip';
 import { mergeConflict } from './merge';
 
 // Outbox sync (ADR-015, "Sync and conflicts"). IndexedDB stays the source of truth: the app
@@ -108,6 +108,8 @@ async function applyRemote(remote: RemoteTrip, storage: SyncStorage, changed: Se
     return;
   }
 
+  // Written by a newer app: leave this device's copy alone rather than mangle it (ADR-017).
+  if (isFromNewerApp(remote.trip)) return;
   const server = upgradeTrip(remote.trip);
   const clean: TripSync = {
     id: remote.id,

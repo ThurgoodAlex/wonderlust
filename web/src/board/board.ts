@@ -1,6 +1,14 @@
 import { formatTime, haversineMeters } from '@wonderlust/engine';
 import { dayColor } from '../components/dayColors';
-import { dateOfDay, tripTitle, type Trip, type VisitedStop } from '../plan/trip';
+import { routeName } from '../plan/labels';
+import {
+  calendarDays,
+  dateOfDay,
+  legStart,
+  tripTitle,
+  type Trip,
+  type VisitedStop,
+} from '../plan/trip';
 import type { PackSource } from '../solver/protocol';
 
 /**
@@ -42,8 +50,9 @@ export interface RouteDay {
 export interface BoardTrip {
   readonly id: string;
   readonly title: string;
+  /** The cities, e.g. `Prague → Vienna`. */
   readonly city: string;
-  readonly source: PackSource;
+  readonly sources: readonly PackSource[];
   readonly startDate: string;
   /** Visited stops by day if there are any, else the planned days. */
   readonly route: readonly RouteDay[];
@@ -77,17 +86,14 @@ const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
 
 /** `today` is the local date, `YYYY-MM-DD`. */
 export function buildBoard(trips: readonly Trip[], today: string): Board {
-  const real = trips.filter((t) => PACK_PLACES[t.source] !== null);
+  const real = trips.filter((t) => t.legs.some((leg) => PACK_PLACES[leg.source] !== null));
   const boardTrips = real
     .map((trip) => boardTrip(trip, today))
     .filter((t) => t.visitedCount > 0 || t.upcoming)
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
   const visitedTrips = real.filter((t) => Object.keys(t.visited).length > 0);
   const places = new Set(visitedTrips.flatMap((t) => Object.keys(t.visited)));
-  const where = visitedTrips.flatMap((t) => {
-    const place = PACK_PLACES[t.source];
-    return place ? [place] : [];
-  });
+  const where = visitedTrips.flatMap(visitedPlaces);
   return {
     trips: boardTrips,
     stats: {
@@ -101,18 +107,34 @@ export function buildBoard(trips: readonly Trip[], today: string): Board {
   };
 }
 
+/** The real cities of a trip that have a visit on one of their days. */
+function visitedPlaces(trip: Trip): { city: string; country: string }[] {
+  const dates = new Set(Object.values(trip.visited).map((v) => v.date));
+  return trip.legs.flatMap((leg, i) => {
+    const place = PACK_PLACES[leg.source];
+    const start = legStart(trip, i);
+    const days = Array.from({ length: leg.days }, (_, d) =>
+      dateOfDay(trip.startDate, start + d)
+        .toISOString()
+        .slice(0, 10),
+    );
+    return place && days.some((d) => dates.has(d)) ? [place] : [];
+  });
+}
+
 function boardTrip(trip: Trip, today: string): BoardTrip {
-  const city = PACK_PLACES[trip.source]?.city ?? '';
   const visitedCount = Object.keys(trip.visited).length;
+  const city = routeName(trip);
   return {
     id: trip.id,
     title: tripTitle(trip, city),
     city,
-    source: trip.source,
+    sources: trip.legs.map((leg) => leg.source).filter((s) => PACK_PLACES[s] !== null),
     startDate: trip.startDate,
     route: tripRoute(trip),
     visitedCount,
-    upcoming: visitedCount === 0 && trip.plan !== null && trip.startDate >= today,
+    upcoming:
+      visitedCount === 0 && trip.legs.every((leg) => leg.plan !== null) && trip.startDate >= today,
   };
 }
 
@@ -134,14 +156,18 @@ export function tripRoute(trip: Trip): RouteDay[] {
       };
     });
   }
-  return (trip.plan?.days ?? []).map((day) => ({
-    label: `Day ${day.dayIndex + 1} · ${SHORT_DATE.format(dateOfDay(trip.startDate, day.dayIndex))}`,
-    color: dayColor(day.dayIndex),
-    stops: day.stops.flatMap((stop) => {
-      const info = trip.places[stop.place];
-      return info
-        ? [{ name: stop.name, lat: info.lat, lng: info.lng, time: formatTime(stop.start) }]
-        : [];
+  return calendarDays(trip).map((day) => ({
+    label: `Day ${day.index + 1} · ${SHORT_DATE.format(dateOfDay(trip.startDate, day.index))}`,
+    color: dayColor(day.index),
+    // A travel day's stops in both cities, in time order: the morning comes first.
+    stops: day.parts.flatMap(({ leg, dayIndex }) => {
+      const city = trip.legs[leg];
+      return (city?.plan?.days[dayIndex]?.stops ?? []).flatMap((stop) => {
+        const info = city?.places[stop.place];
+        return info
+          ? [{ name: stop.name, lat: info.lat, lng: info.lng, time: formatTime(stop.start) }]
+          : [];
+      });
     }),
   }));
 }

@@ -1,4 +1,4 @@
-import { upgradeTrip, type Trip } from '../plan/trip';
+import { isFromNewerApp, upgradeTrip, type Trip } from '../plan/trip';
 
 // Share links (ADR-015): a read-only snapshot of a trip at `/s/{shareId}`, opened in the app as
 // `/?s={shareId}`, with "Make it mine" to copy it into this device's trips.
@@ -44,16 +44,23 @@ export function parseSnapshot(value: unknown): SharedTrip | null {
   if (!isRecord(value) || value.format !== 'wonderlust-share' || value.version !== 1) return null;
   const { shareId, sharedAt, trip } = value;
   if (typeof shareId !== 'string' || typeof sharedAt !== 'string' || !isRecord(trip)) return null;
+  const legOk = (leg: unknown) =>
+    isRecord(leg) &&
+    typeof leg.source === 'string' &&
+    typeof leg.days === 'number' &&
+    Array.isArray(leg.pins) &&
+    Array.isArray(leg.exclude) &&
+    isRecord(leg.places) &&
+    (leg.plan === null || (isRecord(leg.plan) && Array.isArray(leg.plan.days)));
   const ok =
     typeof trip.id === 'string' &&
-    typeof trip.source === 'string' &&
     typeof trip.startDate === 'string' &&
-    typeof trip.days === 'number' &&
     isRecord(trip.preferences) &&
-    Array.isArray(trip.pins) &&
-    Array.isArray(trip.exclude) &&
-    isRecord(trip.places) &&
-    (trip.plan === null || (isRecord(trip.plan) && Array.isArray(trip.plan.days)));
+    !isFromNewerApp(trip) &&
+    // A multi-city trip (ADR-017), or a one-city trip shared before it.
+    (Array.isArray(trip.legs)
+      ? trip.legs.length > 0 && trip.legs.every(legOk) && Array.isArray(trip.transfers)
+      : legOk(trip));
   if (!ok) return null;
   return { shareId, sharedAt, trip: upgradeTrip(trip as unknown as Trip) };
 }

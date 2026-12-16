@@ -1,6 +1,6 @@
 import type { Category, CityPack, Weekday } from '../pack/types';
-import { haversineMeters } from '../geo/haversine';
-import { createWalkMinutes } from '../pack/walking';
+import { haversineMeters, type LatLng } from '../geo/haversine';
+import { createWalkMinutes, type WalkMinutes } from '../pack/walking';
 import type { Pace, Preferences } from '../scoring/preferences';
 import { scorePlace, type PlaceScore, type ScoreFactor } from '../scoring/score';
 import { anchorPins } from './anchors';
@@ -26,6 +26,8 @@ export const CANDIDATES_PER_DAY = 80;
  * far-off place can't anchor a day the rest of the area can't reach on foot.
  */
 export const AREA_RADIUS_METERS = 3000;
+/** A day tied to a station plans stops within this distance of it: a short walk with bags. */
+export const STATION_RADIUS_METERS = 1500;
 /** Same name and category closer than this is one place mapped twice. */
 export const NAMESAKE_RADIUS_METERS = 1000;
 /** Food places per area considered for each meal. */
@@ -51,11 +53,66 @@ export interface PlanRequest {
   readonly exclude?: readonly number[];
   /** A different pace for some days, by 0-based day: "more time" on the trip. */
   readonly dayPaces?: Readonly<Partial<Record<number, Pace>>>;
+  /** A narrower day for some days, by 0-based day: the halves of a travel day (ADR-017). */
+  readonly windows?: Readonly<Partial<Record<number, DayWindow>>>;
 }
 
-/** The pace rules for one day of a request. */
+/**
+ * Part of a day, for a day that starts or ends with a train. Each field narrows the day's pace;
+ * fields left out keep the pace's own value.
+ */
+export interface DayWindow {
+  /** Earliest start of the first visit, minutes from midnight. */
+  readonly dayStart?: number;
+  /** Latest time to be done, minutes from midnight: at `endAt`, when it is set. */
+  readonly dayEnd?: number;
+  readonly budgetMinutes?: number;
+  readonly maxStops?: number;
+  /** Where the day sets off from, such as the arrival station. Stops are planned near it. */
+  readonly startAt?: LatLng;
+  /** Where the day must end by `dayEnd`, such as the departure station. Stops stay near it. */
+  readonly endAt?: LatLng;
+}
+
+/** The pace rules for one day of a request, narrowed by its window. */
 export function dayPace(request: PlanRequest, dayIndex: number): PaceRules {
-  return PACES[request.dayPaces?.[dayIndex] ?? request.preferences.pace];
+  const pace = PACES[request.dayPaces?.[dayIndex] ?? request.preferences.pace];
+  const window = request.windows?.[dayIndex];
+  if (!window) return pace;
+  return {
+    ...pace,
+    dayStart: Math.max(pace.dayStart, window.dayStart ?? 0),
+    dayEnd: Math.min(pace.dayEnd, window.dayEnd ?? Infinity),
+    budgetMinutes: Math.min(pace.budgetMinutes, window.budgetMinutes ?? Infinity),
+    maxStops: Math.min(pace.maxStops, window.maxStops ?? Infinity),
+    // A window's budget is the time there is around a train, so meals have to fit in it too.
+    mealsInBudget: true,
+  };
+}
+
+/** The window's station, for a day tied to one: where its stops have to stay close to. */
+export function dayAnchor(request: PlanRequest, dayIndex: number): LatLng | undefined {
+  const window = request.windows?.[dayIndex];
+  return window?.startAt ?? window?.endAt;
+}
+
+/** Everything a day's schedule needs: its pace, window, and where it starts and ends. */
+export function dayContext(
+  pack: CityPack,
+  request: PlanRequest,
+  dayIndex: number,
+  weekday: Weekday,
+  walkMinutes: WalkMinutes,
+): DayContext {
+  const window = request.windows?.[dayIndex];
+  return {
+    pack,
+    weekday,
+    pace: dayPace(request, dayIndex),
+    walkMinutes,
+    ...(window?.startAt && { origin: window.startAt }),
+    ...(window?.endAt && { destination: window.endAt }),
+  };
 }
 
 /** A place's score factors plus the ones that depend on the rest of the day. */
@@ -134,12 +191,9 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
     { length: request.days },
     (_, d) => ((request.firstWeekday + d) % 7) as Weekday,
   );
-  const contexts: DayContext[] = weekdays.map((weekday, d) => ({
-    pack,
-    weekday,
-    pace: dayPace(request, d),
-    walkMinutes,
-  }));
+  const contexts: DayContext[] = weekdays.map((weekday, d) =>
+    dayContext(pack, request, d, weekday, walkMinutes),
+  );
 
   const warnings: PlanWarning[] = [];
   const pinsByDay: number[][] = weekdays.map(() => []);
@@ -157,8 +211,15 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
   const picks = (request.mustInclude ?? []).filter((p) => !userPinned.has(p) && !excluded.has(p));
   const perDay = Math.ceil(PACES[request.preferences.pace].maxStops / 2);
   const anchored = new Set<number>();
-  for (const pin of anchorPins(pack, picks, weekdays, perDay)) {
-    pinsByDay[pin.dayIndex]?.push(pin.place);
+  // Only full days hold picks: the halves of a travel day are too short to build around.
+  // A city with no full day (one night between two trains) uses the halves that have room.
+  const full = weekdays.map((_, d) => d).filter((d) => !request.windows?.[d]);
+  const roomy = weekdays.map((_, d) => d).filter((d) => dayPace(request, d).maxStops > 0);
+  const pickDays = full.length > 0 ? full : roomy;
+  const pickWeekdays = pickDays.map((d) => at(weekdays, d));
+  for (const pin of anchorPins(pack, picks, pickWeekdays, perDay)) {
+    const dayIndex = at(pickDays, pin.dayIndex);
+    pinsByDay[dayIndex]?.push(pin.place);
     anchored.add(pin.place);
   }
   const pinned = new Set(pinsByDay.flat());
@@ -174,32 +235,53 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
         [...tripWeekdays].some((w) => openWindows(at(pack.places, i), w).windows.length > 0),
     );
   const distinct = dropNearbyNamesakes(pack, candidates, scores);
-  const areas = clusterPlaces(
-    pack,
-    distinct,
-    distinct.map((i) => scores[i]?.total ?? 0),
-    request.days,
-    request.days * CORE_PLACES_PER_DAY,
-    AREA_RADIUS_METERS,
-  ).map((area) => {
-    return shortlist(pack, area, scores);
-  });
-
-  const buildFor = (area: number, day: number, quick: boolean) =>
+  const buildFor = (candidates: readonly number[], day: number, quick: boolean) =>
     buildDay({
       ctx: at(contexts, day),
       scores,
-      candidates: areas[area] ?? [],
+      candidates,
       pins: pinsByDay[day] ?? [],
       quick,
     });
-  // Compare areas with quick builds, then build the chosen days properly.
-  const areaOfDay = assignAreas(areas.length, request.days, (area, day) =>
-    buildFor(area, day, true),
-  );
-  const built = areaOfDay.map((area, day) => buildFor(area, day, false));
 
-  const days = built.map((day, d) => {
+  // Days tied to a station come first: they can only use what's near it. The other days then
+  // share out the rest of the city by area.
+  const built: BuiltDay[] = [];
+  const used = new Set<number>();
+  weekdays.forEach((_, day) => {
+    const anchor = dayAnchor(request, day);
+    if (!anchor) return;
+    const near = distinct.filter(
+      (i) => !used.has(i) && haversineMeters(anchor, at(pack.places, i)) <= STATION_RADIUS_METERS,
+    );
+    const result = buildFor(shortlist(pack, near, scores), day, false);
+    for (const stop of result.route) used.add(stop.place);
+    built[day] = result;
+  });
+
+  const areaDays = weekdays.map((_, d) => d).filter((d) => !built[d]);
+  const rest = distinct.filter((i) => !used.has(i));
+  const areas =
+    areaDays.length === 0
+      ? []
+      : clusterPlaces(
+          pack,
+          rest,
+          rest.map((i) => scores[i]?.total ?? 0),
+          areaDays.length,
+          areaDays.length * CORE_PLACES_PER_DAY,
+          AREA_RADIUS_METERS,
+        ).map((area) => shortlist(pack, area, scores));
+  // Compare areas with quick builds, then build the chosen days properly.
+  const areaOfDay = assignAreas(areas.length, areaDays.length, (area, k) =>
+    buildFor(areas[area] ?? [], at(areaDays, k), true),
+  );
+  areaDays.forEach((day, k) => {
+    built[day] = buildFor(areas[at(areaOfDay, k)] ?? [], day, false);
+  });
+
+  const days = weekdays.map((_, d) => {
+    const day = at(built, d);
     for (const place of day.unplacedPins) {
       const kind = anchored.has(place) ? 'pickUnplaced' : 'pinUnplaced';
       warnings.push({ kind, place, dayIndex: d });

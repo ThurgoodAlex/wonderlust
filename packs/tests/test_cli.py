@@ -26,6 +26,8 @@ def build_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         ],
     }
     (raw / "places.json").write_text(json.dumps(places))
+    stations = {"elements": [node(4, 50.001, 14.0, name="Praha hlavní nádraží", railway="station")]}
+    (raw / "stations.json").write_text(json.dumps(stations))
     (raw / "walking.opl").write_text(
         "n10 v1 dV c1 t2026-01-01T00:00:00Z i1 u T x14.0 y50.0\n"
         "n11 v1 dV c1 t2026-01-01T00:00:00Z i1 u T x14.002 y50.0\n"
@@ -42,6 +44,10 @@ def test_builds_pack_from_cache(build_dir: Path, tmp_path: Path) -> None:
     assert [p["name"] for p in pack["places"]] == ["Museum", "Café"]
     assert pack["neighborhoods"] == [{"name": "Centre", "lat": 50.0, "lng": 14.001}]
     assert pack["places"][0]["walk"] == [1, 143]
+    assert pack["country"] == "CZ"
+    assert pack["stations"] == [
+        {"osmId": "node/4", "name": "Praha hlavní nádraží", "lat": 50.001, "lng": 14.0}
+    ]
 
 
 def test_missing_walking_network_fails(build_dir: Path) -> None:

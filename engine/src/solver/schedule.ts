@@ -30,6 +30,8 @@ export interface DayContext {
   readonly walkMinutes: WalkMinutes;
   /** Where the day sets off from, when it doesn't start at its first stop (the rest of a day). */
   readonly origin?: Origin;
+  /** Where the day must end by `pace.dayEnd`, walking from its last stop (a departure station). */
+  readonly destination?: LatLng;
   /** When the traveler last ate, for the gap before the next food stop (the rest of a day). */
   readonly lastFoodEnd?: number;
 }
@@ -119,6 +121,10 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
     clock = slot.start + duration;
     if (food) lastFoodEnd = clock;
     previous = stop.place;
+  }
+  if (ctx.destination && previous !== undefined && stops.length > 0) {
+    const walk = walkMinutesFromPoint(ctx.pack, ctx.destination, previous);
+    if (walk > ctx.pace.maxLegMinutes || clock + walk > ctx.pace.dayEnd) return null;
   }
   return { stops, walkMinutes: walked, visitMinutes: visited };
 }

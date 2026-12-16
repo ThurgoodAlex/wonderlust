@@ -11,6 +11,7 @@ import { loadPack, PackMissingError } from './packs';
 import type {
   MustSeeInfo,
   PackInfo,
+  PackSource,
   PlaceInfo,
   Places,
   Solved,
@@ -18,7 +19,25 @@ import type {
   WorkerResponse,
 } from './protocol';
 
-let pack: CityPack | undefined;
+/**
+ * Packs parsed so far, most recently used last. A multi-city trip solves leg by leg, so at most
+ * two are kept: the leg being solved and the one before it (ADR-017).
+ */
+const packs = new Map<PackSource, CityPack>();
+const KEEP_PACKS = 2;
+
+async function packFor(source: PackSource): Promise<CityPack> {
+  let pack = packs.get(source);
+  if (!pack) pack = await loadPack(source, import.meta.env.BASE_URL);
+  packs.delete(source);
+  packs.set(source, pack);
+  while (packs.size > KEEP_PACKS) {
+    const oldest = packs.keys().next().value;
+    if (oldest === undefined) break;
+    packs.delete(oldest);
+  }
+  return pack;
+}
 
 function placesOf(current: CityPack, plan: Plan): Record<number, PlaceInfo> {
   const places: Record<number, PlaceInfo> = {};
@@ -67,8 +86,8 @@ function solved(current: CityPack, run: () => Plan): Solved {
 }
 
 async function handle(message: WorkerRequest): Promise<PackInfo | Places | Solved> {
+  const pack = await packFor(message.source);
   if (message.type === 'load') {
-    pack = await loadPack(message.source, import.meta.env.BASE_URL);
     return {
       source: message.source,
       id: pack.id,
@@ -77,11 +96,12 @@ async function handle(message: WorkerRequest): Promise<PackInfo | Places | Solve
       osmTimestamp: pack.osmTimestamp,
       center: center(pack),
       demo: message.source === 'demo',
+      stations: pack.stations,
+      country: pack.country,
       mustSees: mustSeesOf(pack),
     };
   }
   const current = pack;
-  if (!current) throw new Error('No city pack loaded');
   if (message.type === 'places') return placesOf(current, message.plan);
   if (message.type === 'solve') return solved(current, () => solvePlan(current, message.request));
   if (message.type === 'replanRestOfDay') {

@@ -1,9 +1,22 @@
 import { INTERESTS, type Interest } from '@wonderlust/engine';
-import { useState } from 'react';
-import { BUDGET_OPTIONS, INTEREST_LABELS, PACES } from '../plan/labels';
-import { MAX_DAYS, withDays, type Trip } from '../plan/trip';
+import { useRef, useState, type PointerEvent } from 'react';
+import { BUDGET_OPTIONS, cityName, INTEREST_LABELS, nightsLabel, PACES } from '../plan/labels';
+import {
+  dateOfDay,
+  MAX_DAYS,
+  MAX_LEGS,
+  minLegDays,
+  newLeg,
+  reorderLeg,
+  toggleCity,
+  tripDays,
+  withLegDays,
+  withLegs,
+  type Trip,
+} from '../plan/trip';
 import { PACK_SOURCES } from '../solver/packs';
-import { CheckIcon } from './icons';
+import type { PackSource } from '../solver/protocol';
+import { CheckIcon, GripIcon } from './icons';
 import { LABEL } from './styles';
 
 const MAX_WEIGHT = 3;
@@ -14,40 +27,199 @@ interface Props {
   readonly onChange: (change: (t: Trip) => Trip) => void;
 }
 
-/** Where the trip goes: one big choice per city pack. */
+/**
+ * Where the trip goes: every city as a tile. Tap cities in the order you'll visit them (tap
+ * again to drop one); with more than one, the route below sets nights and drags into order.
+ */
 export function CityPicker({ trip, onChange }: Props) {
+  const order = new Map(trip.legs.map((leg, i) => [leg.source, i]));
+  const demo = order.has('demo');
+  const tap = (source: PackSource) =>
+    onChange((t) =>
+      // The fictional demo city is a trip on its own, never a stop on a real route.
+      source === 'demo' || t.legs.some((leg) => leg.source === 'demo')
+        ? withLegs(t, [newLeg(source, t.legs[0]?.days ?? 1)])
+        : toggleCity(t, source),
+    );
+  const full = trip.legs.length >= MAX_LEGS;
   return (
-    <div role="radiogroup" aria-label="City" className="grid gap-2">
-      {PACK_SOURCES.map((p) => {
-        const on = trip.source === p.source;
-        return (
-          <button
-            key={p.source}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            className={`flex items-center gap-3 rounded-md border-2 px-4 py-3 text-left transition active:scale-[0.99] ${
-              on ? 'border-ink bg-sheet' : 'border-transparent bg-sheet/60 hover:border-rail'
-            }`}
-            onClick={() => onChange((t) => ({ ...t, source: p.source }))}
-          >
-            <span
-              className={`grid h-6 w-6 place-items-center rounded-full border-4 border-ink transition ${
-                on ? 'bg-ink text-white' : 'bg-sheet'
-              }`}
-            >
-              {on && <CheckIcon className="h-3 w-3" />}
-            </span>
-            <span className="font-extrabold">{p.label}</span>
-          </button>
-        );
-      })}
+    <div className="space-y-4">
+      <div>
+        <p className={`${LABEL} mb-2 text-muted`}>
+          {trip.legs.length > 1
+            ? 'Tap a city to add or drop it'
+            : 'Tap more cities to visit them in that order'}
+        </p>
+        <div role="group" aria-label="Cities" className="grid grid-cols-2 gap-2">
+          {PACK_SOURCES.map((p) => {
+            const at = order.get(p.source);
+            const on = at !== undefined;
+            const multi = trip.legs.length > 1;
+            return (
+              <button
+                key={p.source}
+                type="button"
+                aria-pressed={on}
+                disabled={!on && full && !demo && p.source !== 'demo'}
+                className={`flex min-h-14 items-center gap-2.5 rounded-md border-2 px-3 py-2.5 text-left transition duration-200 ease-[var(--ease-spring)] active:scale-95 disabled:opacity-40 ${
+                  on ? 'border-ink bg-ink text-white' : 'border-rail bg-sheet hover:border-ink'
+                } ${p.source === 'demo' ? 'col-span-2 border-dashed' : ''}`}
+                onClick={() => tap(p.source)}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-black ${
+                    on ? 'bg-sheet text-ink' : 'border-2 border-dashed border-muted text-muted'
+                  }`}
+                >
+                  {on ? multi ? at + 1 : <CheckIcon className="h-3.5 w-3.5" /> : '+'}
+                </span>
+                <span className="min-w-0 leading-tight">
+                  <span className="block truncate font-extrabold">{cityName(p.source)}</span>
+                  {p.label !== cityName(p.source) && (
+                    <span
+                      className={`block truncate text-xs ${on ? 'text-white/70' : 'text-muted'}`}
+                    >
+                      {p.label.replace(/^.*\((.*)\)$/, '$1')}
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {trip.legs.length > 1 && <RouteList trip={trip} onChange={onChange} />}
     </div>
   );
 }
 
-/** When: the first day and how many days. */
+/**
+ * The route in order: drag a city by its handle (or use the arrow keys on it) to reorder,
+ * and set nights in each. The order only changes on drop, so the plan re-solves once.
+ */
+function RouteList({ trip, onChange }: Props) {
+  const items = useRef<(HTMLLIElement | null)[]>([]);
+  const [drag, setDrag] = useState<{ from: number; to: number; dy: number; y0: number } | null>(
+    null,
+  );
+  // Where each city shows while dragging: the dragged one in its new slot.
+  const shown = trip.legs.map((_, i) => i);
+  if (drag) {
+    shown.splice(drag.from, 1);
+    shown.splice(drag.to, 0, drag.from);
+  }
+  const slotAt = (y: number) => {
+    const rects = items.current.map((el) => el?.getBoundingClientRect());
+    let slot = 0;
+    rects.forEach((r, i) => {
+      if (r && i !== drag?.from && y > r.top + r.height / 2) slot += 1;
+    });
+    return Math.min(slot, trip.legs.length - 1);
+  };
+
+  return (
+    <div>
+      <p className={`${LABEL} mb-2 text-muted`}>Route · drag to reorder</p>
+      <ol aria-label="Route" className="space-y-1.5">
+        {shown.map((legIndex, slot) => {
+          const leg = trip.legs[legIndex];
+          if (!leg) return null;
+          const name = cityName(leg.source);
+          const lifted = drag?.from === legIndex;
+          const next = shown[slot + 1];
+          return (
+            <li
+              key={leg.source}
+              ref={(el) => {
+                items.current[legIndex] = el;
+              }}
+              className={`relative flex items-center gap-2 rounded-md bg-sheet py-1.5 pr-2 pl-1 ring-1 ring-rail transition-shadow ${
+                lifted ? 'z-10 shadow-[0_10px_24px_-10px_rgb(0_0_0/0.5)] ring-2 ring-ink' : ''
+              }`}
+            >
+              <button
+                type="button"
+                aria-label={`Reorder ${name}: drag, or press the up and down arrow keys`}
+                className="grid h-10 w-8 shrink-0 cursor-grab touch-none place-items-center rounded text-muted hover:bg-steel hover:text-ink active:cursor-grabbing"
+                onPointerDown={(e: PointerEvent) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setDrag({ from: legIndex, to: legIndex, dy: 0, y0: e.clientY });
+                }}
+                onPointerMove={(e: PointerEvent) =>
+                  drag && setDrag({ ...drag, dy: e.clientY - drag.y0, to: slotAt(e.clientY) })
+                }
+                onPointerUp={() => {
+                  if (drag && drag.to !== drag.from) {
+                    const { from, to } = drag;
+                    onChange((t) => reorderLeg(t, from, to));
+                  }
+                  setDrag(null);
+                }}
+                onPointerCancel={() => setDrag(null)}
+                onKeyDown={(e) => {
+                  const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+                  if (!step) return;
+                  e.preventDefault();
+                  onChange((t) => reorderLeg(t, legIndex, legIndex + step));
+                }}
+              >
+                <GripIcon className="h-5 w-5" />
+              </button>
+              <span
+                aria-hidden="true"
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-black text-white"
+              >
+                {slot + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-base font-extrabold">{name}</span>
+              <div className="flex shrink-0 items-center rounded border-2 border-ink bg-sheet">
+                <Stepper
+                  label={`One night fewer in ${name}`}
+                  disabled={leg.days <= minLegDays(trip)}
+                  onClick={() => onChange((t) => withLegDays(t, legIndex, leg.days - 1))}
+                >
+                  −
+                </Stepper>
+                <span
+                  className="w-16 text-center text-sm font-extrabold tabular-nums"
+                  aria-live="polite"
+                >
+                  {nightsLabel(leg.days)}
+                </span>
+                <Stepper
+                  label={`One night more in ${name}`}
+                  disabled={leg.days >= MAX_DAYS}
+                  onClick={() => onChange((t) => withLegDays(t, legIndex, leg.days + 1))}
+                >
+                  +
+                </Stepper>
+              </div>
+              {next !== undefined && !drag && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-[9px] left-[46px] z-[1] rounded-full bg-steel px-1.5 text-[10px] leading-4 font-bold text-muted"
+                >
+                  {MODE_WORD[trip.transfers[slot]?.mode ?? 'train']}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2 text-xs text-muted">
+        Set train times on each travel day once the trip is planned.
+      </p>
+    </div>
+  );
+}
+
+const MODE_WORD = { train: 'Train', bus: 'Bus', flight: 'Flight', ferry: 'Ferry', car: 'Car' };
+
+/** When: the first day, and for a one-city trip how many days. */
 export function DatesPicker({ trip, onChange }: Props) {
+  const single = trip.legs.length === 1;
+  const days = single ? (trip.legs[0]?.days ?? 1) : tripDays(trip);
   return (
     <div className="flex flex-wrap items-end gap-4">
       <label className={`${LABEL} text-muted`}>
@@ -59,31 +231,48 @@ export function DatesPicker({ trip, onChange }: Props) {
           onChange={(e) => e.target.value && onChange((t) => ({ ...t, startDate: e.target.value }))}
         />
       </label>
-      <div>
-        <span className={`${LABEL} text-muted`}>Days</span>
-        <div className="mt-1.5 flex items-center rounded border-2 border-ink bg-sheet">
-          <Stepper
-            label="One day fewer"
-            disabled={trip.days <= 1}
-            onClick={() => onChange((t) => withDays(t, t.days - 1))}
-          >
-            −
-          </Stepper>
-          <span className="w-10 text-center text-lg font-extrabold tabular-nums" aria-live="polite">
-            {trip.days}
-          </span>
-          <Stepper
-            label="One day more"
-            disabled={trip.days >= MAX_DAYS}
-            onClick={() => onChange((t) => withDays(t, t.days + 1))}
-          >
-            +
-          </Stepper>
+      {single ? (
+        <div>
+          <span className={`${LABEL} text-muted`}>Days</span>
+          <div className="mt-1.5 flex items-center rounded border-2 border-ink bg-sheet">
+            <Stepper
+              label="One day fewer"
+              disabled={days <= 1}
+              onClick={() => onChange((t) => withLegDays(t, 0, days - 1))}
+            >
+              −
+            </Stepper>
+            <span
+              className="w-10 text-center text-lg font-extrabold tabular-nums"
+              aria-live="polite"
+            >
+              {days}
+            </span>
+            <Stepper
+              label="One day more"
+              disabled={days >= MAX_DAYS}
+              onClick={() => onChange((t) => withLegDays(t, 0, days + 1))}
+            >
+              +
+            </Stepper>
+          </div>
         </div>
-      </div>
+      ) : (
+        <p className="pb-2 text-sm font-bold text-muted">
+          {days} days, until {LONG_DATE.format(dateOfDay(trip.startDate, days - 1))}. Set nights per
+          city under Where.
+        </p>
+      )}
     </div>
   );
 }
+
+const LONG_DATE = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
 
 function Stepper(props: {
   label: string;

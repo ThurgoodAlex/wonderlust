@@ -5,8 +5,15 @@ import { scorePlace } from '../scoring/score';
 import { at } from '../util/at';
 import { buildDay } from './buildDay';
 import { openWindows } from './rules';
-import type { DayContext } from './schedule';
-import { CANDIDATES_PER_DAY, dayPace, toDayPlan, type Plan, type PlanRequest } from './solve';
+import {
+  CANDIDATES_PER_DAY,
+  dayAnchor,
+  dayContext,
+  STATION_RADIUS_METERS,
+  toDayPlan,
+  type Plan,
+  type PlanRequest,
+} from './solve';
 
 /** How far from the day's remaining stops a replacement may come from. */
 export const REPLAN_RADIUS_METERS = 1500;
@@ -39,14 +46,11 @@ export function replanDay(
   const fixed = [...new Set([...kept, ...userPins])].filter((p) => !elsewhere.has(p));
 
   const weekday: Weekday = current.weekday;
-  const ctx: DayContext = {
-    pack,
-    weekday,
-    pace: dayPace(request, dayIndex),
-    walkMinutes: createWalkMinutes(pack),
-  };
+  const ctx = dayContext(pack, request, dayIndex, weekday, createWalkMinutes(pack));
   const scores = pack.places.map((p) => scorePlace(p, request.preferences));
-  const anchors = fixed.map((p) => at(pack.places, p));
+  const station = dayAnchor(request, dayIndex);
+  const anchors = station ? [station] : fixed.map((p) => at(pack.places, p));
+  const radius = station ? STATION_RADIUS_METERS : REPLAN_RADIUS_METERS;
   const candidates = pack.places
     .map((_, i) => i)
     .filter(
@@ -56,7 +60,7 @@ export function replanDay(
         (scores[i]?.total ?? 0) > 0 &&
         openWindows(at(pack.places, i), weekday).windows.length > 0 &&
         (anchors.length === 0 ||
-          anchors.some((a) => haversineMeters(a, at(pack.places, i)) <= REPLAN_RADIUS_METERS)),
+          anchors.some((a) => haversineMeters(a, at(pack.places, i)) <= radius)),
     )
     .sort((a, b) => (scores[b]?.total ?? 0) - (scores[a]?.total ?? 0) || a - b)
     .slice(0, CANDIDATES_PER_DAY);

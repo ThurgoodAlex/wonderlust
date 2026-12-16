@@ -6,43 +6,83 @@ import type {
   PlannedStop,
   PlanRequest,
   Preferences,
+  TransferMode,
   Weekday,
 } from '@wonderlust/engine';
 import { DEFAULT_PREFERENCES, PLANNER_VERSION } from '@wonderlust/engine';
 import type { PackSource, PlaceInfo } from '../solver/protocol';
 
+/** Most calendar days in one city: a week. */
 export const MAX_DAYS = 7;
+/** Most cities in one trip. */
+export const MAX_LEGS = 6;
+/** The trip shape this app writes (ADR-017). Older trips are upgraded on load. */
+export const SCHEMA_VERSION = 2;
 
-/** A trip as saved on the device (PRD §7, Trip with its days and stops). */
+/**
+ * A trip as saved on the device (PRD §7, ADR-017): an ordered list of cities ("legs") with a
+ * transfer between each two. Taste, notes and visits are trip-wide; each leg has its own pack,
+ * pins, removals and plan, because place indexes only mean something inside one pack.
+ */
 export interface Trip {
+  readonly schemaVersion: typeof SCHEMA_VERSION;
   readonly id: string;
   readonly title: string;
-  readonly source: PackSource;
-  /** Pack id and version the plan was made with; place indexes are only valid for it. */
-  readonly packId: string | null;
   /** First day, `YYYY-MM-DD`. */
   readonly startDate: string;
-  readonly days: number;
   readonly preferences: Preferences;
-  readonly pins: readonly Pin[];
-  /** Places the user removed. */
-  readonly exclude: readonly number[];
-  /** Must-sees the traveler picked; the planner builds days around them. */
-  readonly mustSees: readonly number[];
+  /** At least one. */
+  readonly legs: readonly Leg[];
+  /** `transfers[i]` takes the traveler from `legs[i]` to `legs[i + 1]`. */
+  readonly transfers: readonly Transfer[];
   /** The user's notes, by OSM id so they survive re-planning. */
   readonly notes: Readonly<Record<string, string>>;
   /** Stops the user marked as visited (PRD US-023), by OSM id, kept even if the plan changes. */
   readonly visited: Readonly<Record<string, VisitedStop>>;
-  /** A faster pace for some days, by 0-based day, from "More time" on the trip. */
-  readonly dayPaces: Readonly<Partial<Record<number, Pace>>>;
-  readonly plan: Plan | null;
-  /** The engine's PLANNER_VERSION when the plan was made; null for trips saved before M6.5. */
-  readonly plannerVersion: number | null;
-  readonly places: Readonly<Record<number, PlaceInfo>>;
   /** The share link this trip was copied from with "Make it mine" (ADR-015), else null. */
   readonly forkedFrom: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+/** One city of a trip. */
+export interface Leg {
+  readonly source: PackSource;
+  /** Pack id and version the plan was made with; place indexes are only valid for it. */
+  readonly packId: string | null;
+  /**
+   * Calendar days in this city, counting the travel days it starts and ends on: a leg's last
+   * day is the next leg's first. Nights in the city = days − 1 when the trip has more cities.
+   */
+  readonly days: number;
+  readonly pins: readonly Pin[];
+  /** Places the user removed. */
+  readonly exclude: readonly number[];
+  /** Must-sees the traveler picked in this city; the planner builds its days around them. */
+  readonly mustSees: readonly number[];
+  /** A faster pace for some days, by 0-based day of the leg, from "More time". */
+  readonly dayPaces: Readonly<Partial<Record<number, Pace>>>;
+  readonly plan: Plan | null;
+  /** The engine's PLANNER_VERSION when the plan was made; null for plans from before M6.5. */
+  readonly plannerVersion: number | null;
+  readonly places: Readonly<Record<number, PlaceInfo>>;
+}
+
+/** Getting from one city to the next. Times are minutes from midnight, local time. */
+export interface Transfer {
+  readonly mode: TransferMode;
+  /** null: not typed, so estimated. */
+  readonly depart: number | null;
+  readonly arrive: number | null;
+  /** OSM id of a station in the old city's pack; null: its main station. */
+  readonly fromStation: string | null;
+  readonly toStation: string | null;
+  /** Free text, e.g. "RJ 73, seat 45". Personal: left out of share links. */
+  readonly note: string;
+  /** The traveler's choice for the morning in the old city; null: by ride length. */
+  readonly morning: boolean | null;
+  /** Same for the arrival half in the new city. */
+  readonly evening: boolean | null;
 }
 
 /** What the travel board needs about a visited place, copied so it outlives the plan. */
@@ -57,25 +97,44 @@ export interface VisitedStop {
   readonly time: number;
 }
 
-export function newTrip(source: PackSource, id: string, now: Date): Trip {
-  const stamp = now.toISOString();
+export const DEFAULT_TRANSFER: Transfer = {
+  mode: 'train',
+  depart: null,
+  arrive: null,
+  fromStation: null,
+  toStation: null,
+  note: '',
+  morning: null,
+  evening: null,
+};
+
+export function newLeg(source: PackSource, days: number): Leg {
   return {
-    id,
-    title: '',
     source,
     packId: null,
-    startDate: isoDate(now),
-    days: 3,
-    preferences: DEFAULT_PREFERENCES,
+    days,
     pins: [],
     exclude: [],
     mustSees: [],
-    notes: {},
-    visited: {},
     dayPaces: {},
     plan: null,
     plannerVersion: null,
     places: {},
+  };
+}
+
+export function newTrip(source: PackSource, id: string, now: Date): Trip {
+  const stamp = now.toISOString();
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    id,
+    title: '',
+    startDate: isoDate(now),
+    preferences: DEFAULT_PREFERENCES,
+    legs: [newLeg(source, 3)],
+    transfers: [],
+    notes: {},
+    visited: {},
     forkedFrom: null,
     createdAt: stamp,
     updatedAt: stamp,
@@ -98,20 +157,76 @@ export function dateOfDay(startDate: string, dayIndex: number): Date {
 }
 
 /** Monday = 0 … Sunday = 6, as the engine counts. */
-export function weekdayOf(startDate: string): Weekday {
-  return ((dateOfDay(startDate, 0).getUTCDay() + 6) % 7) as Weekday;
+export function weekdayOf(startDate: string, dayIndex = 0): Weekday {
+  return ((dateOfDay(startDate, dayIndex).getUTCDay() + 6) % 7) as Weekday;
 }
 
-export function planRequest(trip: Trip): PlanRequest {
+// --- Days of the trip ----------------------------------------------------------------------
+
+/** Calendar days of the whole trip: travel days count once. */
+export function tripDays(trip: Pick<Trip, 'legs'>): number {
+  return trip.legs.reduce((sum, leg) => sum + leg.days, 0) - (trip.legs.length - 1);
+}
+
+/** The calendar day (0-based, from the trip's start) that a leg starts on. */
+export function legStart(trip: Pick<Trip, 'legs'>, legIndex: number): number {
+  let start = 0;
+  for (let i = 0; i < legIndex; i++) start += (trip.legs[i]?.days ?? 1) - 1;
+  return start;
+}
+
+/** A leg's day: which leg, and which of its days. */
+export interface LegDay {
+  readonly leg: number;
+  readonly dayIndex: number;
+}
+
+/** One calendar day: in one city, or a travel day split between two. */
+export interface CalendarDay {
+  readonly index: number;
+  /** One part, or two on a travel day: the morning in the old city, then the new city. */
+  readonly parts: readonly LegDay[];
+  /** On a travel day, the transfer between its two parts. */
+  readonly transfer: number | null;
+}
+
+export function calendarDays(trip: Pick<Trip, 'legs'>): CalendarDay[] {
+  const days: { parts: LegDay[]; transfer: number | null }[] = [];
+  trip.legs.forEach((leg, legIndex) => {
+    const start = legStart(trip, legIndex);
+    for (let d = 0; d < leg.days; d++) {
+      const day = (days[start + d] ??= { parts: [], transfer: null });
+      day.parts.push({ leg: legIndex, dayIndex: d });
+      if (d === 0 && legIndex > 0) day.transfer = legIndex - 1;
+    }
+  });
+  return days.map((d, index) => ({ index, ...d }));
+}
+
+/** The calendar day a leg's day falls on. */
+export function calendarIndex(trip: Pick<Trip, 'legs'>, part: LegDay): number {
+  return legStart(trip, part.leg) + part.dayIndex;
+}
+
+/** What the solver needs for one leg; travel-day windows are added by `route.ts`. */
+export function planRequest(trip: Trip, legIndex: number): PlanRequest {
+  const leg = trip.legs[legIndex];
+  if (!leg) throw new RangeError(`no leg ${legIndex}`);
   return {
-    days: trip.days,
-    firstWeekday: weekdayOf(trip.startDate),
+    days: leg.days,
+    firstWeekday: weekdayOf(trip.startDate, legStart(trip, legIndex)),
     preferences: trip.preferences,
-    pins: trip.pins,
-    mustInclude: trip.mustSees,
-    exclude: trip.exclude,
-    dayPaces: trip.dayPaces,
+    pins: leg.pins,
+    mustInclude: leg.mustSees,
+    exclude: leg.exclude,
+    dayPaces: leg.dayPaces,
   };
+}
+
+// --- Changing a leg -----------------------------------------------------------------------
+
+export function withLeg(trip: Trip, legIndex: number, change: (leg: Leg) => Leg): Trip {
+  return { ...trip, legs: trip.legs.map((leg, i) => (i === legIndex ? change(leg) : leg)) };
 }
 
 const FASTER: Readonly<Record<Pace, Pace>> = {
@@ -121,50 +236,132 @@ const FASTER: Readonly<Record<Pace, Pace>> = {
 };
 
 /** "More time": the day one pace faster than it is, so the rest of it can hold more. */
-export function fasterDay(trip: Trip, dayIndex: number): Trip {
-  const pace = trip.dayPaces[dayIndex] ?? trip.preferences.pace;
-  return { ...trip, dayPaces: { ...trip.dayPaces, [dayIndex]: FASTER[pace] } };
+export function fasterDay(trip: Trip, part: LegDay): Trip {
+  return withLeg(trip, part.leg, (leg) => {
+    const pace = leg.dayPaces[part.dayIndex] ?? trip.preferences.pace;
+    return { ...leg, dayPaces: { ...leg.dayPaces, [part.dayIndex]: FASTER[pace] } };
+  });
 }
 
-/** Remove a place from the trip for good: it is excluded and unpinned. */
-export function removePlace(trip: Trip, place: number): Trip {
-  return {
-    ...trip,
-    exclude: trip.exclude.includes(place) ? trip.exclude : [...trip.exclude, place],
-    pins: trip.pins.filter((p) => p.place !== place),
-    mustSees: trip.mustSees.filter((p) => p !== place),
-  };
+/** Remove a place from a leg for good: it is excluded, unpinned and no longer a must-see. */
+export function removePlace(trip: Trip, legIndex: number, place: number): Trip {
+  return withLeg(trip, legIndex, (leg) => ({
+    ...leg,
+    exclude: leg.exclude.includes(place) ? leg.exclude : [...leg.exclude, place],
+    pins: leg.pins.filter((p) => p.place !== place),
+    mustSees: leg.mustSees.filter((p) => p !== place),
+  }));
 }
 
-/** Pick a must-see to plan the trip around, or let it go. A removed place comes back. */
-export function toggleMustSee(trip: Trip, place: number): Trip {
-  const picked = trip.mustSees.includes(place);
-  return {
-    ...trip,
-    mustSees: picked ? trip.mustSees.filter((p) => p !== place) : [...trip.mustSees, place],
-    exclude: picked ? trip.exclude : trip.exclude.filter((p) => p !== place),
-  };
+/** Pick a must-see in a city to plan its days around, or let it go. A removed place comes back. */
+export function toggleMustSee(trip: Trip, legIndex: number, place: number): Trip {
+  return withLeg(trip, legIndex, (leg) => {
+    const picked = leg.mustSees.includes(place);
+    return {
+      ...leg,
+      mustSees: picked ? leg.mustSees.filter((p) => p !== place) : [...leg.mustSees, place],
+      exclude: picked ? leg.exclude : leg.exclude.filter((p) => p !== place),
+    };
+  });
 }
 
-export function isPinned(trip: Trip, place: number): boolean {
-  return trip.pins.some((p) => p.place === place);
+export function isPinned(leg: Leg, place: number): boolean {
+  return leg.pins.some((p) => p.place === place);
 }
 
 /** Pin a place to a day, or unpin it if it is already pinned. */
-export function togglePin(trip: Trip, place: number, dayIndex: number): Trip {
+export function togglePin(trip: Trip, part: LegDay, place: number): Trip {
+  return withLeg(trip, part.leg, (leg) => ({
+    ...leg,
+    pins: isPinned(leg, place)
+      ? leg.pins.filter((p) => p.place !== place)
+      : [...leg.pins, { place, dayIndex: part.dayIndex }],
+  }));
+}
+
+/** Fewest calendar days a leg can have: one night, when the trip has more than one city. */
+export function minLegDays(trip: Pick<Trip, 'legs'>): number {
+  return trip.legs.length > 1 ? 2 : 1;
+}
+
+/** Set a leg's calendar days, clamped, dropping pins on days it no longer has. */
+export function withLegDays(trip: Trip, legIndex: number, days: number): Trip {
+  const clamped = Math.min(Math.max(Math.round(days), minLegDays(trip)), MAX_DAYS);
+  return withLeg(trip, legIndex, (leg) => ({
+    ...leg,
+    days: clamped,
+    pins: leg.pins.filter((p) => p.dayIndex < clamped),
+  }));
+}
+
+// --- Changing the route -------------------------------------------------------------------
+
+/**
+ * The trip with a new list of cities. Transfers between two cities that were already next to
+ * each other are kept; others start fresh. Every leg of a multi-city trip gets at least a night.
+ */
+export function withLegs(trip: Trip, legs: readonly Leg[]): Trip {
+  const kept = new Map(
+    trip.transfers.map((t, i) => [`${trip.legs[i]?.source}>${trip.legs[i + 1]?.source}`, t]),
+  );
+  const min = legs.length > 1 ? 2 : 1;
   return {
     ...trip,
-    pins: isPinned(trip, place)
-      ? trip.pins.filter((p) => p.place !== place)
-      : [...trip.pins, { place, dayIndex }],
+    legs: legs.map((leg) => (leg.days < min ? { ...leg, days: min } : leg)),
+    transfers: legs
+      .slice(1)
+      .map((leg, i) => kept.get(`${legs[i]?.source}>${leg.source}`) ?? DEFAULT_TRANSFER),
   };
 }
 
-/** Drop pins on days the trip no longer has. */
-export function withDays(trip: Trip, days: number): Trip {
-  const clamped = Math.min(Math.max(Math.round(days), 1), MAX_DAYS);
-  return { ...trip, days: clamped, pins: trip.pins.filter((p) => p.dayIndex < clamped) };
+/** Add a city at the end, three nights by default. */
+export function addLeg(trip: Trip, source: PackSource): Trip {
+  if (trip.legs.length >= MAX_LEGS) return trip;
+  return withLegs(trip, [...trip.legs, newLeg(source, 4)]);
 }
+
+export function removeLeg(trip: Trip, legIndex: number): Trip {
+  if (trip.legs.length <= 1) return trip;
+  return withLegs(
+    trip,
+    trip.legs.filter((_, i) => i !== legIndex),
+  );
+}
+
+/** Move a city one place earlier (-1) or later (+1) in the route. */
+export function moveLeg(trip: Trip, legIndex: number, step: -1 | 1): Trip {
+  return reorderLeg(trip, legIndex, legIndex + step);
+}
+
+/** Move a city to another place in the route (dragged there), with its nights and plan. */
+export function reorderLeg(trip: Trip, from: number, to: number): Trip {
+  const leg = trip.legs[from];
+  if (!leg || from === to || to < 0 || to >= trip.legs.length) return trip;
+  const legs = trip.legs.filter((_, i) => i !== from);
+  legs.splice(to, 0, leg);
+  return withLegs(trip, legs);
+}
+
+/** A tap on a city: add it at the end of the route, or drop it if it's in. One always stays. */
+export function toggleCity(trip: Trip, source: PackSource): Trip {
+  const at = trip.legs.findIndex((leg) => leg.source === source);
+  return at === -1 ? addLeg(trip, source) : removeLeg(trip, at);
+}
+
+/** Swap a leg's city; its plan, pins and removals belong to the old pack, so they go. */
+export function withLegSource(trip: Trip, legIndex: number, source: PackSource): Trip {
+  const legs = trip.legs.map((leg, i) => (i === legIndex ? newLeg(source, leg.days) : leg));
+  return withLegs(trip, legs);
+}
+
+export function withTransfer(trip: Trip, index: number, change: Partial<Transfer>): Trip {
+  return {
+    ...trip,
+    transfers: trip.transfers.map((t, i) => (i === index ? { ...t, ...change } : t)),
+  };
+}
+
+// --- Notes, visits, status ----------------------------------------------------------------
 
 export function setNote(trip: Trip, osmId: string, note: string): Trip {
   const others = Object.entries(trip.notes).filter(([id]) => id !== osmId);
@@ -181,15 +378,22 @@ export function newPlaces(previous: Plan | null, next: Plan): ReadonlySet<number
   );
 }
 
-export function tripTitle(trip: Trip, city: string): string {
-  return trip.title.trim() || `${city}, ${trip.days} ${trip.days === 1 ? 'day' : 'days'}`;
+/**
+ * The trip's name, or one made from its route: `routeName` is the cities joined with ` → `,
+ * e.g. from `labels.ts`. Past two cities only the first and last are named, to stay short.
+ */
+export function tripTitle(trip: Trip, routeName: string): string {
+  const days = tripDays(trip);
+  const cities = routeName.split(' → ');
+  const route = cities.length > 2 ? `${cities[0]} to ${cities.at(-1)}` : routeName;
+  return trip.title.trim() || `${route}, ${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
 /** Mark a planned stop visited, or unmark it. Needs the stop's coordinates. */
 export function toggleVisited(
   trip: Trip,
   stop: PlannedStop,
-  dayIndex: number,
+  part: LegDay,
   info: Pick<PlaceInfo, 'lat' | 'lng'> | undefined,
 ): Trip {
   const { [stop.osmId]: existing, ...rest } = trip.visited;
@@ -200,35 +404,93 @@ export function toggleVisited(
     category: stop.category,
     lat: info.lat,
     lng: info.lng,
-    date: isoDate(dateOfDay(trip.startDate, dayIndex), true),
+    date: isoDate(dateOfDay(trip.startDate, calendarIndex(trip, part)), true),
     time: stop.start,
   };
   return { ...trip, visited: { ...trip.visited, [stop.osmId]: visit } };
 }
 
-/** A trip saved before a field existed, brought up to the current shape. */
+/** A trip as saved before M7.6: one city, its plan at the top level. */
+interface TripV1 {
+  readonly source: PackSource;
+  readonly packId: string | null;
+  readonly days: number;
+  readonly pins: readonly Pin[];
+  readonly exclude: readonly number[];
+  readonly mustSees?: readonly number[];
+  readonly dayPaces?: Leg['dayPaces'];
+  readonly plan: Plan | null;
+  readonly plannerVersion?: number | null;
+  readonly places: Leg['places'];
+}
+
+/**
+ * A trip saved before a field existed, brought up to the current shape. A one-city trip from
+ * before ADR-017 becomes one leg with no transfers, with nothing for the user to do.
+ */
 export function upgradeTrip(saved: Trip): Trip {
+  const raw = saved as Trip & Partial<TripV1>;
+  const legs: readonly Leg[] =
+    raw.legs ??
+    (raw.source
+      ? [
+          {
+            source: raw.source,
+            packId: raw.packId ?? null,
+            days: raw.days ?? 1,
+            pins: raw.pins ?? [],
+            exclude: raw.exclude ?? [],
+            mustSees: raw.mustSees ?? [],
+            dayPaces: raw.dayPaces ?? {},
+            plan: raw.plan ?? null,
+            plannerVersion: raw.plannerVersion ?? null,
+            places: raw.places ?? {},
+          },
+        ]
+      : []);
   return {
-    ...saved,
-    visited: saved.visited ?? {},
-    mustSees: saved.mustSees ?? [],
-    dayPaces: saved.dayPaces ?? {},
-    plannerVersion: saved.plannerVersion ?? null,
-    forkedFrom: saved.forkedFrom ?? null,
+    schemaVersion: SCHEMA_VERSION,
+    id: raw.id,
+    title: raw.title ?? '',
+    startDate: raw.startDate,
+    preferences: raw.preferences,
+    legs: legs.map((leg) => ({
+      ...leg,
+      mustSees: leg.mustSees ?? [],
+      dayPaces: leg.dayPaces ?? {},
+      plannerVersion: leg.plannerVersion ?? null,
+    })),
+    transfers: raw.transfers ?? [],
+    notes: raw.notes ?? {},
+    visited: raw.visited ?? {},
+    forkedFrom: raw.forkedFrom ?? null,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
   };
 }
 
-/** The plan was made by an older planner, so a refresh could give a better one. */
-export function isOutdated(trip: Trip): boolean {
-  return trip.plan !== null && trip.plannerVersion !== PLANNER_VERSION;
+/** True for a trip written by a newer app than this one: it must not be overwritten here. */
+export function isFromNewerApp(trip: unknown): boolean {
+  const version = (trip as { schemaVersion?: unknown } | null)?.schemaVersion;
+  return typeof version === 'number' && version > SCHEMA_VERSION;
 }
 
-/** Which day of the trip `today` (`YYYY-MM-DD`) is, or null when the trip isn't on. */
-export function tripDayIndex(trip: Pick<Trip, 'startDate' | 'days'>, today: string): number | null {
+/** Some city's plan was made by an older planner, so a refresh could give a better one. */
+export function isOutdated(trip: Trip): boolean {
+  return trip.legs.some((leg) => leg.plan !== null && leg.plannerVersion !== PLANNER_VERSION);
+}
+
+/** Every city has a plan. */
+export function isPlanned(trip: Trip): boolean {
+  return trip.legs.every((leg) => leg.plan !== null);
+}
+
+/** Which calendar day of the trip `today` (`YYYY-MM-DD`) is, or null when the trip isn't on. */
+export function tripDayIndex(trip: Pick<Trip, 'startDate' | 'legs'>, today: string): number | null {
   const days = Math.round(
     (dateOfDay(today, 0).getTime() - dateOfDay(trip.startDate, 0).getTime()) / 86_400_000,
   );
-  return days >= 0 && days < trip.days ? days : null;
+  return days >= 0 && days < tripDays(trip) ? days : null;
 }
 
 /** The first stop not yet visited that hasn't ended by `minutes` past midnight. */
@@ -241,7 +503,7 @@ export function nextStop(
 }
 
 /** Where a trip sits in time, for the trips list. */
-export function tripTiming(trip: Pick<Trip, 'startDate' | 'days'>, today: string) {
+export function tripTiming(trip: Pick<Trip, 'startDate' | 'legs'>, today: string) {
   if (tripDayIndex(trip, today) !== null) return 'now' as const;
   return trip.startDate > today ? ('upcoming' as const) : ('past' as const);
 }

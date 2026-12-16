@@ -19,6 +19,7 @@ import { scheduleDay, type DayContext, type RouteStop, type Schedule } from './s
 import {
   dayPace,
   shortlist,
+  STATION_RADIUS_METERS,
   toDayPlan,
   type DayPlan,
   type Plan,
@@ -93,7 +94,8 @@ export function replanRestOfDay(
     leftMinutes,
     Math.floor(Math.max(leftMinutes - mealMinutes, 0) / 2) + mealMinutes,
   );
-  const origin = options.from ?? (last ? { place: last.place } : undefined);
+  const window = request.windows?.[dayIndex];
+  const origin = options.from ?? (last ? { place: last.place } : window?.startAt);
   // A traveler who asks for food gets it now; otherwise the usual gap after their last meal.
   const lastFood = past.findLast(
     (s) => s.role !== 'visit' || FOOD_CATEGORIES.has(at(pack.places, s.place).category),
@@ -117,6 +119,8 @@ export function replanRestOfDay(
     },
     walkMinutes: createWalkMinutes(pack),
     ...(origin && { origin }),
+    // Before a train the morning still ends at the station, whatever changed.
+    ...(window?.endAt && { destination: window.endAt }),
     ...(lastFood && !askedForFood && { lastFoodEnd: lastFood.end }),
   };
   if (ctx.pace.budgetMinutes <= 0 || ctx.pace.dayStart >= pace.dayEnd) {
@@ -153,9 +157,11 @@ export function replanRestOfDay(
     !taken.has(i) &&
     openWindows(at(pack.places, i), ctx.weekday).windows.length > 0;
   const usable = (i: number) => open(i) && (scores[i]?.total ?? 0) > 0;
+  const station = window?.endAt;
   const close = (i: number) =>
-    anchors.length === 0 ||
-    anchors.some((a) => haversineMeters(a, at(pack.places, i)) <= REPLAN_RADIUS_METERS);
+    (anchors.length === 0 ||
+      anchors.some((a) => haversineMeters(a, at(pack.places, i)) <= REPLAN_RADIUS_METERS)) &&
+    (!station || haversineMeters(station, at(pack.places, i)) <= STATION_RADIUS_METERS);
   const nearby = pack.places
     .map((_, i) => i)
     .filter(

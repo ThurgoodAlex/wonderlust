@@ -36,7 +36,7 @@ export function BoardMap({ trips, replay }: Props) {
   }, []);
 
   // One city's own tiles work offline; a board spanning cities needs the online world map.
-  const cities = new Set(trips.map((t) => t.source));
+  const cities = new Set(trips.flatMap((t) => t.sources));
   const city = cities.size === 1 ? ([...cities][0] ?? null) : null;
   useEffect(() => {
     if (map.current) showCity(map.current, city);

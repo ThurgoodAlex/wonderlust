@@ -293,3 +293,56 @@
 .maplibregl-ctrl-attrib {
   font-family: var(--font-sans);
 }
+
+/* A travel day's station on the map: a dark square sign with a train in it, and its name. */
+.wl-train {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.wl-train__sign {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--color-ink);
+  box-shadow:
+    0 0 0 3px white,
+    0 4px 0 rgb(0 0 0 / 0.25);
+}
+
+/* The train: a rounded body with two windows, drawn so no icon font is needed. */
+.wl-train__sign::before {
+  content: '';
+  position: absolute;
+  inset: 7px 8px 9px;
+  border-radius: 4px 4px 2px 2px;
+  background:
+    linear-gradient(white, white) 3px 3px / 4px 4px no-repeat,
+    linear-gradient(white, white) right 3px top 3px / 4px 4px no-repeat,
+    var(--color-fresh);
+}
+
+.wl-train__sign::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 6px;
+  height: 2px;
+  background: white;
+}
+
+.wl-train__name {
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: white;
+  color: var(--color-ink);
+  font:
+    800 12px/1.2 var(--font-sans),
+    sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 var(--color-rail);
+}

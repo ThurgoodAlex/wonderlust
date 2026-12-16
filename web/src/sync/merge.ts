@@ -1,4 +1,4 @@
-import { cityName } from '../plan/labels';
+import { routeName } from '../plan/labels';
 import { tripTitle, type Trip } from '../plan/trip';
 
 // What happens when a trip was edited on two devices before either synced (ADR-015, "Sync and
@@ -41,7 +41,7 @@ export function mergeConflict(
   const copy: Trip | null = loser && {
     ...loser,
     id: newId(),
-    title: `${tripTitle(loser, cityName(loser))} (copy)`,
+    title: `${tripTitle(loser, routeName(loser))} (copy)`,
   };
   return { keep, copy };
 }

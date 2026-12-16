@@ -13,7 +13,7 @@ import {
   sampleRequest,
   type SampleProfile,
 } from '../plan/samples';
-import { newTrip, type Trip } from '../plan/trip';
+import { newTrip, tripDays, type Trip } from '../plan/trip';
 import type { PackSource, PlaceInfo, Solved } from '../solver/protocol';
 import { dayColor } from './dayColors';
 import { ArrowIcon, BackIcon, CheckIcon, CloseIcon } from './icons';
@@ -37,7 +37,13 @@ interface Props {
   readonly onDone: (trip: Trip) => void;
   readonly solveSample: (source: PackSource, request: PlanRequest) => Promise<Solved | null>;
   /** The sample day in front, for the map behind the panel. */
-  readonly onPreview: (solved: Solved | null) => void;
+  readonly onPreview: (preview: Preview | null) => void;
+}
+
+/** A sample day on the map behind New trip, and the city it's planned in. */
+export interface Preview {
+  readonly source: PackSource;
+  readonly solved: Solved;
 }
 
 /**
@@ -107,7 +113,9 @@ function TastePicker({
   onBack: () => void;
   onDone: (liked: readonly SampleProfile[]) => void;
 }) {
-  const samples = useSamples(draft.source, draft.startDate, solveSample);
+  // Samples come from the first city: enough to read taste, and quick on a long route.
+  const source = draft.legs[0]?.source ?? 'prague';
+  const samples = useSamples(source, draft.startDate, solveSample);
   const [verdicts, setVerdicts] = useState<Readonly<Record<string, Verdict>>>({});
   const [index, setIndex] = useState(0);
   const sample = samples?.[index];
@@ -117,15 +125,16 @@ function TastePicker({
     .map((s) => s.profile);
 
   useEffect(() => {
-    onPreview(sample?.solved ?? null);
-  }, [sample, onPreview]);
+    onPreview(sample ? { source, solved: sample.solved } : null);
+  }, [sample, source, onPreview]);
 
   const decide = (verdict: Verdict) => {
     if (!sample) return;
     setVerdicts((v) => ({ ...v, [sample.profile.id]: verdict }));
     setIndex((i) => i + 1);
   };
-  const plural = draft.days === 1 ? 'day' : `${draft.days} days`;
+  const days = tripDays(draft);
+  const plural = days === 1 ? 'day' : `${days} days`;
 
   return (
     <section aria-label="New trip" className="flex min-h-full flex-col px-5 pt-6">
