@@ -76,6 +76,6 @@ export {
   travelHalves,
 } from './trip/travel';
 export type { RideTimes, TransferMode, TransferTimes } from './trip/travel';
-export { explainStop, formatTime, MEAL_LABELS } from './explain/why';
+export { explainStop, formatTime, MEAL_LABELS, openingTimes, travelerReasons } from './explain/why';
 export { CATEGORY_LABELS, describePlace, wikipediaUrl } from './explain/about';
 export type { PlaceDescription } from './explain/about';

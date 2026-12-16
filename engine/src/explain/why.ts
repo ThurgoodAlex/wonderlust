@@ -1,4 +1,5 @@
-import type { Category, Weekday } from '../pack/types';
+import type { Category, OpeningInterval, Weekday } from '../pack/types';
+import type { Interest } from '../scoring/preferences';
 import type { Meal } from '../solver/rules';
 import type { PlannedStop, StopFactor } from '../solver/solve';
 
@@ -120,4 +121,72 @@ export function formatTime(minutes: number): string {
   const suffix = hours24 < 12 ? 'am' : 'pm';
   const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
   return `${hours12}${mins ? `:${String(mins).padStart(2, '0')}` : ''}${suffix}`;
+}
+
+/** Interests as a traveler says them: "you like …". */
+const INTEREST_PHRASES: Readonly<Record<Interest, string>> = {
+  museums: 'museums',
+  history: 'history',
+  art: 'art',
+  viewpoints: 'views',
+  parks: 'parks',
+  food: 'food',
+  cafes: 'cafés',
+  nightlife: 'nights out',
+  bookshops: 'bookshops',
+  vintage: 'vintage shops',
+  markets: 'markets',
+};
+
+/**
+ * Why a stop is in the plan, in a traveler's words and with no points: its real factors,
+ * strongest first, a must-see always first. Bookkeeping factors (a website, listed hours) are
+ * left out; what the place is only shows when nothing else does.
+ */
+export function travelerReasons(
+  factors: readonly StopFactor[],
+  options: { readonly picked?: boolean } = {},
+): string[] {
+  const positive = factors.filter((f) => f.points > 0).sort((a, b) => b.points - a.points);
+  const mustSee = positive.filter((f) => f.kind === 'mustSee');
+  const rest = positive.filter(
+    (f) =>
+      f.kind !== 'mustSee' &&
+      f.kind !== 'category' &&
+      f.kind !== 'website' &&
+      f.kind !== 'hoursListed',
+  );
+  const reasons = [...mustSee, ...rest].slice(0, MAX_REASONS);
+  const chosen = reasons.length
+    ? reasons
+    : positive.filter((f) => f.kind === 'category').slice(0, 1);
+  return chosen.map((f) => travelerPhrase(f, options.picked ?? false));
+}
+
+function travelerPhrase(factor: StopFactor, picked: boolean): string {
+  switch (factor.kind) {
+    case 'mustSee':
+      return picked ? 'one of your must-sees' : 'one of the city’s must-sees';
+    case 'interest':
+      return `you like ${INTEREST_PHRASES[factor.interest]}`;
+    default:
+      return describe(factor);
+  }
+}
+
+/**
+ * One weekday's opening times from parsed hours, e.g. `10am – 6pm` or `9am – noon, 2pm –
+ * 5pm`; `closed`; `open all day`. null when the hours aren't known.
+ */
+export function openingTimes(
+  hours: readonly OpeningInterval[] | null,
+  weekday: Weekday,
+): string | null {
+  if (hours === null) return null;
+  const today = hours.filter(([day]) => day === weekday).sort((a, b) => a[1] - b[1]);
+  if (today.length === 0) return 'closed';
+  if (today.some(([, opens, closes]) => opens <= 0 && closes >= 24 * 60)) return 'open all day';
+  return today
+    .map(([, opens, closes]) => `${formatTime(opens)} – ${formatTime(closes)}`)
+    .join(', ');
 }

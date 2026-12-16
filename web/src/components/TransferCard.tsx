@@ -31,7 +31,7 @@ interface Props {
 }
 
 /**
- * The ride between two cities, in the middle of a travel day's cards (ADR-017). Shows the times
+ * The ride between two cities, in the middle of a travel day's timeline (ADR-017). Shows the times
  * (typed in, or estimated and labelled so) and which halves of the day have stops; open, it lets
  * the traveler type their real times, pick stations and add or clear either half.
  */
@@ -51,10 +51,8 @@ export function TransferCard({ setRef, ...props }: Props) {
       aria-label={`${MODE_LABEL[transfer.mode]} from ${from} to ${to}`}
       aria-current={on ? 'true' : undefined}
       tabIndex={on ? 0 : -1}
-      className={`wl-card-in relative flex w-[min(340px,84vw)] shrink-0 snap-center flex-col rounded-[20px] bg-ink p-4 text-white transition-[transform,box-shadow] duration-300 ease-[var(--ease-spring)] ${
-        on
-          ? '-translate-y-1.5 shadow-[0_0_0_3px_var(--color-fresh),0_6px_0_#000,0_18px_34px_-14px_rgb(0_0_0/0.55)]'
-          : 'cursor-pointer shadow-[0_4px_0_#000,0_14px_30px_-16px_rgb(0_0_0/0.45)]'
+      className={`wl-card-in relative flex w-full flex-col rounded-[18px] bg-ink p-4 text-white transition-shadow duration-300 ${
+        on ? 'shadow-[0_0_0_3px_var(--color-fresh)]' : 'cursor-pointer'
       }`}
       style={{ '--wl-delay': '0ms' } as CSSProperties}
       onClick={() => !on && props.onCurrent()}

@@ -6,17 +6,18 @@ import {
   type PlanRequest,
 } from '@wonderlust/engine';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { INTEREST_LABELS } from '../plan/labels';
+import { cityName, INTEREST_LABELS } from '../plan/labels';
 import {
   inferPreferences,
   SAMPLE_PROFILES,
   sampleRequest,
   type SampleProfile,
 } from '../plan/samples';
-import { newTrip, tripDays, type Trip } from '../plan/trip';
+import { newTrip, toggleMustSee, tripDays, type Trip } from '../plan/trip';
 import type { PackInfo, PackSource, PlaceInfo, Solved } from '../solver/protocol';
 import { dayColor } from './dayColors';
 import { ArrowIcon, BackIcon, CheckIcon, CloseIcon } from './icons';
+import { MustSeeList } from './MustSeesPanel';
 import { CityPicker, DatesPicker } from './PreferencesPanel';
 import { BUTTON, LABEL } from './styles';
 
@@ -39,6 +40,8 @@ interface Props {
     source: PackSource,
     request: (pack: PackInfo) => PlanRequest,
   ) => Promise<Solved | null>;
+  /** A city's pack details, for its must-see list. */
+  readonly loadPack: (source: PackSource) => Promise<PackInfo | null>;
   /** The sample day in front, for the map behind the panel. */
   readonly onPreview: (preview: Preview | null) => void;
 }
@@ -52,10 +55,11 @@ export interface Preview {
 /**
  * Start a trip by example: pick the city and dates, then say yes or no to a few sample days
  * planned in that city. What you love tells the planner what you're into (no form to fill).
+ * Last, tick the must-sees of every city, so the first plan is already built around them.
  */
-export function NewTrip({ onCancel, onDone, solveSample, onPreview }: Props) {
+export function NewTrip({ onCancel, onDone, solveSample, loadPack, onPreview }: Props) {
   const [draft, setDraft] = useState(() => newTrip('prague', crypto.randomUUID(), new Date()));
-  const [step, setStep] = useState<'where' | 'taste'>('where');
+  const [step, setStep] = useState<'where' | 'taste' | 'mustSees'>('where');
 
   if (step === 'where') {
     return (
@@ -86,6 +90,18 @@ export function NewTrip({ onCancel, onDone, solveSample, onPreview }: Props) {
     );
   }
 
+  if (step === 'mustSees') {
+    return (
+      <MustSeesStep
+        draft={draft}
+        loadPack={loadPack}
+        onToggle={(legIndex, place) => setDraft((t) => toggleMustSee(t, legIndex, place))}
+        onBack={() => setStep('taste')}
+        onDone={() => onDone(draft)}
+      />
+    );
+  }
+
   return (
     <TastePicker
       draft={draft}
@@ -97,7 +113,8 @@ export function NewTrip({ onCancel, onDone, solveSample, onPreview }: Props) {
       }}
       onDone={(liked) => {
         onPreview(null);
-        onDone({ ...draft, preferences: inferPreferences(liked) });
+        setDraft((t) => ({ ...t, preferences: inferPreferences(liked) }));
+        setStep('mustSees');
       }}
     />
   );
@@ -198,7 +215,7 @@ function TastePicker({
             className={`${BUTTON.primary} ml-auto px-5 py-2.5 text-base`}
             onClick={() => onDone(liked)}
           >
-            Plan my {plural} <ArrowIcon />
+            Next <ArrowIcon />
           </button>
         ) : (
           sample && (
@@ -422,5 +439,103 @@ function Summary({ liked }: { liked: readonly SampleProfile[] }) {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * The must-sees of every city on the route, before anything is planned: the ones you tick
+ * become the anchors of the first plan, each on a day it's open.
+ */
+function MustSeesStep({
+  draft,
+  loadPack,
+  onToggle,
+  onBack,
+  onDone,
+}: {
+  draft: Trip;
+  loadPack: Props['loadPack'];
+  onToggle: (legIndex: number, place: number) => void;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const sources = draft.legs.map((l) => l.source);
+  const [lists, setLists] = useState<Readonly<Record<string, PackInfo['mustSees'] | null>>>({});
+  const key = sources.join(',');
+  useEffect(() => {
+    let cancelled = false;
+    for (const source of key.split(',')) {
+      void loadPack(source as PackSource)
+        .catch(() => null)
+        .then((info) => {
+          if (!cancelled) setLists((l) => ({ ...l, [source]: info?.mustSees ?? [] }));
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [key, loadPack]);
+
+  const days = tripDays(draft);
+  const plural = days === 1 ? 'day' : `${days} days`;
+  const picked = draft.legs.reduce((n, l) => n + l.mustSees.length, 0);
+  const many = draft.legs.length > 1;
+  return (
+    <section aria-label="New trip" className="flex min-h-full flex-col px-5 pt-6">
+      <p className={`${LABEL} text-muted`}>New trip · last step</p>
+      <h2 className="mt-1 mb-1 pr-12 text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
+        What can&apos;t you miss?
+      </h2>
+      <p className="mb-2 text-sm text-muted">
+        Tick the sights you&apos;re going for and each day is planned around them. Skip it and
+        we&apos;ll pick for you.
+      </p>
+      <div className="wl-sheet-in flex-1 space-y-6">
+        {draft.legs.map((leg, i) => {
+          const list = lists[leg.source];
+          return (
+            <div key={leg.source}>
+              {many && (
+                <h3 className="mt-3 text-lg leading-none font-extrabold">
+                  {cityName(leg.source)}
+                  {leg.mustSees.length > 0 && (
+                    <span className="text-muted"> · {leg.mustSees.length} picked</span>
+                  )}
+                </h3>
+              )}
+              {list === undefined ? (
+                <p className="mt-3 text-sm font-semibold text-muted">Loading the list…</p>
+              ) : list === null || list.length === 0 ? (
+                <p className="mt-3 text-sm font-semibold text-muted">
+                  There&apos;s no must-see list for {cityName(leg.source)} yet. We&apos;ll plan its
+                  days from your taste.
+                </p>
+              ) : (
+                <MustSeeList
+                  mustSees={list}
+                  chosen={new Set(leg.mustSees)}
+                  onToggle={(place) => onToggle(i, place)}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="sticky bottom-0 z-10 -mx-5 mt-4 flex items-center gap-2 bg-panel px-5 py-3">
+        <button type="button" className={BUTTON.quiet} onClick={onBack}>
+          <BackIcon /> Back
+        </button>
+        <p className="ml-auto text-sm font-semibold text-muted">
+          {picked === 0 ? 'None picked' : `${picked} picked`}
+        </p>
+        <button
+          type="button"
+          className={`${BUTTON.primary} px-5 py-2.5 text-base`}
+          onClick={onDone}
+        >
+          Plan my {plural} <ArrowIcon />
+        </button>
+      </div>
+    </section>
   );
 }

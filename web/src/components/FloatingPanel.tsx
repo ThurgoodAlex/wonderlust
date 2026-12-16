@@ -3,15 +3,19 @@ import { CloseIcon } from './icons';
 
 interface Props {
   readonly title: string;
+  /** On desktop, whether the days rail is beside it (a trip is open). */
+  readonly rail?: boolean;
+  /** On a phone, whether it leaves the tab bar showing below it (one of the app's places). */
+  readonly aboveTabs?: boolean;
   readonly onClose: (() => void) | null;
   readonly children: ReactNode;
 }
 
 /**
- * A panel that floats over the map: on the left on wide screens, as a sheet from the bottom on
- * phones. Escape closes it.
+ * A panel over the map: as a sheet from the bottom on phones, floating on the left on tablets,
+ * and in the day's column beside the days rail on desktop. Escape closes it.
  */
-export function FloatingPanel({ title, onClose, children }: Props) {
+export function FloatingPanel({ title, rail = true, aboveTabs = false, onClose, children }: Props) {
   useEffect(() => {
     if (!onClose) return;
     const close = (e: KeyboardEvent) => {
@@ -24,7 +28,7 @@ export function FloatingPanel({ title, onClose, children }: Props) {
   return (
     <section
       aria-label={title}
-      className="wl-panel-in pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex max-h-[88dvh] flex-col rounded-t-[22px] bg-panel shadow-[0_-10px_40px_-12px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:top-[92px] sm:bottom-4 sm:left-4 sm:max-h-none sm:w-[26rem] sm:rounded-[20px] sm:shadow-[0_12px_40px_-12px_rgb(0_0_0/0.5)]"
+      className={`wl-panel-in pointer-events-auto absolute inset-x-0 ${aboveTabs ? 'bottom-16 max-h-[78dvh]' : 'bottom-0 max-h-[88dvh]'} z-40 flex flex-col rounded-t-[22px] bg-panel shadow-[0_-10px_40px_-12px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:top-[84px] sm:bottom-20 sm:left-4 sm:max-h-none sm:w-[26rem] sm:rounded-[20px] sm:shadow-[0_12px_40px_-12px_rgb(0_0_0/0.5)] lg:top-16 lg:bottom-0 lg:z-20 lg:w-[420px] lg:rounded-none lg:border-r lg:border-rail lg:shadow-none ${rail ? 'lg:left-[72px]' : 'lg:left-0'}`}
     >
       <div className="mx-auto mt-2 h-1.5 w-11 rounded-full bg-rail sm:hidden" aria-hidden="true" />
       {onClose && (

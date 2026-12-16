@@ -37,6 +37,11 @@ interface Props {
   readonly walking: boolean;
   /** Room taken by what floats over the map, so routes fit in what's left. */
   readonly insets: Insets;
+  /**
+   * Changes when the layout around the map does (a panel closes, the day sheet is pulled up),
+   * so the day is fitted again into the room that's left.
+   */
+  readonly layout: string;
   readonly onSelect: (selection: Selection) => void;
   /** The whole route at country zoom, instead of a day: its cities and the rides between. */
   readonly overview?: readonly OverviewCity[] | null;
@@ -67,7 +72,7 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 export function MapView(props: Props) {
   const { city, plan, places, center, activeDay, dayOffset, station, current, walking, insets } =
     props;
-  const { onSelect, overview = null } = props;
+  const { onSelect, overview = null, layout } = props;
   const onCityRef = useRef(props.onCity);
   useEffect(() => {
     onCityRef.current = props.onCity;
@@ -113,6 +118,8 @@ export function MapView(props: Props) {
         const element = document.createElement('div');
         element.dataset['day'] = String(day.dayIndex);
         element.dataset['place'] = String(stop.place);
+        // Only the active day's stations show; the day effect doesn't rerun when only these do.
+        if (day.dayIndex !== data.current.activeDay) element.style.display = 'none';
         element.dataset['order'] = String(i / Math.max(day.stops.length - 1, 1));
         const button = document.createElement('button');
         button.type = 'button';
@@ -209,9 +216,9 @@ export function MapView(props: Props) {
       }
     }
     return drawLine(instance, dayColor(activeDay + dayOffset));
-    // Insets only matter for the next fit; changing them alone shouldn't refit.
+    // Insets only matter for the next fit; small changes alone shouldn't refit, a new layout does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDay, plan, places, station, dayOffset, overview]);
+  }, [activeDay, plan, places, station, dayOffset, overview, layout]);
 
   // The trip overview: day stations and lines step aside for the cities and dashed rides.
   const cityMarkers = useRef<Marker[]>([]);

@@ -383,6 +383,8 @@ export function useTripPlanner() {
      * Plan a sample day for New trip, leaving the open trip alone. Null when the city's pack
      * isn't published yet.
      */
+    /** A city's pack details (its must-sees, stations), loading the pack if needed. */
+    loadPack: ensurePack,
     /** Plan a sample day in `source`; the request can use the pack's must-sees. */
     solveSample: async (
       source: PackSource,

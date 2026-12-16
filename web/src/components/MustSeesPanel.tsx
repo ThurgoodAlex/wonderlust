@@ -66,85 +66,13 @@ export function MustSeesPanel(props: Props) {
           ? `There's no must-see list for ${city} yet.`
           : `The sights most first visits to ${city} come for. Pick yours and each day is planned around them.`}
       </p>
-      <ul className="mt-4 space-y-2.5">
-        {mustSees.map((m) => {
-          const on = chosen.has(m.place);
-          const day = dayOf.get(m.place);
-          return (
-            <li key={m.place}>
-              <button
-                type="button"
-                aria-pressed={on}
-                disabled={busy}
-                className={`flex w-full gap-3 rounded-[16px] bg-sheet p-3 text-left transition duration-200 ease-[var(--ease-spring)] active:scale-[0.98] disabled:opacity-60 ${
-                  on
-                    ? 'shadow-[0_0_0_3px_var(--color-ink),0_4px_0_var(--color-ink)]'
-                    : 'shadow-[0_3px_0_var(--color-rail)] hover:bg-steel/60'
-                }`}
-                onClick={() => onToggle(m.place)}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-[3px] border-ink ${
-                    on ? 'bg-ink text-white' : 'bg-sheet text-ink'
-                  }`}
-                >
-                  {on ? (
-                    <CheckIcon className="h-3.5 w-3.5" />
-                  ) : (
-                    <StarIcon className="h-3.5 w-3.5" />
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-start gap-2">
-                    <span className="min-w-0 flex-1 text-[15px] leading-tight font-extrabold">
-                      {m.name}
-                    </span>
-                    {day !== undefined && (
-                      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-muted">
-                        <DayBadge dayIndex={day} size="sm" /> Day {day + 1}
-                      </span>
-                    )}
-                  </span>
-                  <span className={`${LABEL} block text-muted`}>
-                    {[m.description.kind, m.neighborhood].filter(Boolean).join(' · ')}
-                  </span>
-                  {m.description.text && (
-                    <span className="mt-1 line-clamp-3 block text-[13px] leading-snug">
-                      {m.description.text}
-                    </span>
-                  )}
-                </span>
-                {m.photo && (
-                  <Photo
-                    photo={m.photo}
-                    alt=""
-                    credit={false}
-                    className="h-16 w-16 shrink-0 rounded-[12px]"
-                  />
-                )}
-              </button>
-              {(m.description.wikipediaTitle || m.photo) && (
-                <p className="mt-1 ml-[3.25rem] text-xs font-semibold text-muted">
-                  {m.description.wikipediaTitle && (
-                    <a
-                      className="underline"
-                      href={wikipediaUrl(m.description.wikipediaTitle)}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="Text from Wikipedia, CC BY-SA 4.0"
-                    >
-                      Wikipedia
-                    </a>
-                  )}
-                  {m.description.wikipediaTitle && m.photo && ' · '}
-                  {m.photo && <PhotoCredit photo={m.photo} />}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <MustSeeList
+        mustSees={mustSees}
+        chosen={chosen}
+        dayOf={dayOf}
+        busy={busy}
+        onToggle={onToggle}
+      />
       {mustSees.length > 0 && (
         <div className="sticky bottom-0 mt-4 flex items-center gap-3 bg-panel pt-3">
           <p className="flex-1 text-sm font-semibold">
@@ -161,5 +89,94 @@ export function MustSeesPanel(props: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Must-see tiles to tick: photo, what it is and, once planned, the day it's on. */
+export function MustSeeList(props: {
+  readonly mustSees: readonly MustSeeInfo[];
+  readonly chosen: ReadonlySet<number>;
+  /** The calendar day each planned must-see is on. */
+  readonly dayOf?: ReadonlyMap<number, number>;
+  readonly busy?: boolean;
+  readonly onToggle: (place: number) => void;
+}) {
+  const { mustSees, chosen, dayOf, busy = false, onToggle } = props;
+  return (
+    <ul className="mt-4 space-y-2.5">
+      {mustSees.map((m) => {
+        const on = chosen.has(m.place);
+        const day = dayOf?.get(m.place);
+        return (
+          <li key={m.place}>
+            <button
+              type="button"
+              aria-pressed={on}
+              disabled={busy}
+              className={`flex w-full gap-3 rounded-[16px] bg-sheet p-3 text-left transition duration-200 ease-[var(--ease-spring)] active:scale-[0.98] disabled:opacity-60 ${
+                on
+                  ? 'shadow-[0_0_0_3px_var(--color-ink),0_4px_0_var(--color-ink)]'
+                  : 'shadow-[0_3px_0_var(--color-rail)] hover:bg-steel/60'
+              }`}
+              onClick={() => onToggle(m.place)}
+            >
+              <span
+                aria-hidden="true"
+                className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-[3px] border-ink ${
+                  on ? 'bg-ink text-white' : 'bg-sheet text-ink'
+                }`}
+              >
+                {on ? <CheckIcon className="h-3.5 w-3.5" /> : <StarIcon className="h-3.5 w-3.5" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-start gap-2">
+                  <span className="min-w-0 flex-1 text-[15px] leading-tight font-extrabold">
+                    {m.name}
+                  </span>
+                  {day !== undefined && (
+                    <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-muted">
+                      <DayBadge dayIndex={day} size="sm" /> Day {day + 1}
+                    </span>
+                  )}
+                </span>
+                <span className={`${LABEL} block text-muted`}>
+                  {[m.description.kind, m.neighborhood].filter(Boolean).join(' · ')}
+                </span>
+                {m.description.text && (
+                  <span className="mt-1 line-clamp-3 block text-[13px] leading-snug">
+                    {m.description.text}
+                  </span>
+                )}
+              </span>
+              {m.photo && (
+                <Photo
+                  photo={m.photo}
+                  alt=""
+                  credit={false}
+                  className="h-16 w-16 shrink-0 rounded-[12px]"
+                />
+              )}
+            </button>
+            {(m.description.wikipediaTitle || m.photo) && (
+              <p className="mt-1 ml-[3.25rem] text-xs font-semibold text-muted">
+                {m.description.wikipediaTitle && (
+                  <a
+                    className="underline"
+                    href={wikipediaUrl(m.description.wikipediaTitle)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Text from Wikipedia, CC BY-SA 4.0"
+                  >
+                    Wikipedia
+                  </a>
+                )}
+                {m.description.wikipediaTitle && m.photo && ' · '}
+                {m.photo && <PhotoCredit photo={m.photo} />}
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

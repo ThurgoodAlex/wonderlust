@@ -49,6 +49,7 @@ function placesOf(current: CityPack, plan: Plan): Record<number, PlaceInfo> {
       lng: place.lng,
       neighborhood: current.neighborhoods[place.neighborhood]?.name ?? '',
       openingHours: place.openingHours,
+      hours: place.hours,
       description: describePlace(place),
       mustSee: place.mustSee,
       photo: place.photo,

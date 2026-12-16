@@ -10,20 +10,23 @@ import { RefreshIcon } from './components/icons';
 import { dayColor } from './components/dayColors';
 import { MapView, type OverviewCity } from './components/MapView';
 import { MustSeesPanel } from './components/MustSeesPanel';
+import { NowNext } from './components/NowNext';
 import { NewTrip, type Preview } from './components/NewTrip';
 import { ShareLinks } from './components/ShareLinks';
 import { SharedTripView } from './components/SharedTripView';
 import { CityPicker, DatesPicker, TastePicker } from './components/PreferencesPanel';
-import { StopCards } from './components/StopCards';
+import { DayPane } from './components/DayPane';
 import { BUTTON, LABEL } from './components/styles';
-import { TopBar, type Panel } from './components/TopBar';
+import { AppBar, DayHeader, DaysRail, TabBar, type Panel, type Tab } from './components/Navigation';
 import { TripCardDialog } from './components/TripCardDialog';
+import { TripOutline } from './components/TripOutline';
 import { TripsView } from './components/TripsView';
 import { useOfflinePhotos } from './offline/useOfflinePhotos';
 import { useOfflineTrip } from './offline/useOfflineTrip';
-import { dayView, itemLeg, transferKey } from './plan/dayView';
+import { dayView, itemLeg } from './plan/dayView';
 import { cityName, nightsLabel, routeName } from './plan/labels';
 import { travelDay } from './plan/route';
+import { nowAndNext } from './plan/today';
 import {
   calendarIndex,
   isOutdated,
@@ -55,15 +58,19 @@ export function App() {
   const [cardOpen, setCardOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const replay = useReplay();
-  const wide = useWide();
-  const [trayHeight, setTrayHeight] = useState(320);
-  // Where the top bar ends; it grows with a multi-city trip's route and days rows.
-  const [topBarBottom, setTopBarBottom] = useState(124);
+  const wide = useMedia('(min-width: 640px)');
+  // Desktop: a days rail and the day's column beside the map. Below it: the day is a sheet.
+  const desktop = useMedia('(min-width: 1024px)');
+  const [sheetHeight, setSheetHeight] = useState(420);
+  // Where the phone's day header ends, for the map to fit below it.
+  const [headerBottom, setHeaderBottom] = useState(76);
   /** The whole route on the map, instead of a day (multi-city trips). */
   const [overview, setOverview] = useState(false);
   /** New trip's sample day in front, shown on the map while picking. */
   const [preview, setPreview] = useState<Preview | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  /** The Today tab: today's day with Now and Next on top, while the trip is on. */
+  const [todayTab, setTodayTab] = useState(false);
 
   const today = isoDate(new Date());
   const todayIndex = trip ? tripDayIndex(trip, today) : null;
@@ -75,6 +82,8 @@ export function App() {
   if (trip && trip.id !== dayFor) {
     setDayFor(trip.id);
     setActiveDay(todayIndex ?? 0);
+    // While the trip is on, it opens on the Today tab.
+    setTodayTab(todayIndex !== null);
     setChosen(null);
     setPlaying(false);
   }
@@ -85,7 +94,12 @@ export function App() {
     [trip, shownDay, packs],
   );
   const items = useMemo(() => view?.items ?? [], [view]);
-  const now = new Date();
+  // The clock, ticking each minute so Now and Next keep up while you walk.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const minutes = now.getHours() * 60 + now.getMinutes();
   const next =
     trip && view && todayIndex === shownDay
@@ -93,12 +107,12 @@ export function App() {
           (i) => i.kind === 'stop' && i.stop.end > minutes && !(i.stop.osmId in trip.visited),
         )?.key ?? null)
       : null;
-  // The open card: the one chosen on this day, else what's next, else the first.
+  const todayShown = todayTab && todayIndex !== null && shownDay === todayIndex;
+  // The open row: the one chosen on this day, else what's next. On the Today tab Now and Next
+  // sit on top, so nothing opens (and scrolls them away) until you pick a stop.
   const current =
     (items.some((i) => i.key === chosen) ? chosen : null) ??
-    (items.some((i) => i.key === next) ? next : null) ??
-    items[0]?.key ??
-    null;
+    (!todayShown && items.some((i) => i.key === next) ? next : null);
   const currentItem = items.find((i) => i.key === current) ?? null;
   const firstPart = view?.day.parts[0] ?? null;
   // The city on screen: the current card's, or the day's first.
@@ -162,6 +176,7 @@ export function App() {
 
   const goToDay = (d: number) => {
     setOverview(false);
+    if (d !== todayIndex) setTodayTab(false);
     setActiveDay(d);
     setChosen(null);
     setPlaying(false);
@@ -192,12 +207,50 @@ export function App() {
   const previewing = shown === 'new' && preview !== null;
   const busy = status.kind === 'solving' || status.kind === 'loading';
   const panelOpen = shown !== null;
-  const insets = {
-    top: topBarBottom,
-    bottom: panelOpen && !wide ? 0 : trayHeight,
-    left: panelOpen && wide ? 440 : 0,
-    right: 0,
+  /** Room the rail and the day's column take beside the map on desktop. */
+  const column = trip ? 72 + 420 : 420;
+  const insets = desktop
+    ? { top: 64, bottom: 0, left: panelOpen || trip ? column : 0, right: 0 }
+    : {
+        top: trip ? headerBottom : 0,
+        bottom: panelOpen ? 0 : trip ? sheetHeight + 64 : 0,
+        left: panelOpen && wide ? 440 : 0,
+        right: 0,
+      };
+  const todayOn = todayIndex !== null;
+  const tab: Tab = boardMode ? 'board' : todayShown ? 'today' : 'trip';
+  const onTab = (next: Tab) => {
+    if (next === 'board') open('board');
+    else {
+      open(null);
+      setTodayTab(next === 'today');
+      if (next === 'today' && todayIndex !== null) goToDay(todayIndex);
+    }
   };
+  const todayState = useMemo(
+    () => (todayShown && trip ? nowAndNext(items, minutes, trip.visited) : null),
+    [todayShown, trip, items, minutes],
+  );
+  const openMustSees = (legIndex: number) => {
+    cityFirstDay(legIndex);
+    open('mustSees');
+  };
+  const dayHeader = (floating: boolean) =>
+    trip && (
+      <DayHeader
+        trip={trip}
+        day={shownDay}
+        today={todayIndex}
+        outlineOpen={shown === 'outline'}
+        floating={floating}
+        onDay={(d) => {
+          goToDay(d);
+          if (shown === 'outline') open(null);
+        }}
+        onOutline={() => open(shown === 'outline' ? null : 'outline')}
+        {...(floating && { onBottom: setHeaderBottom })}
+      />
+    );
 
   return (
     <div className="relative h-dvh overflow-hidden bg-steel text-ink">
@@ -219,6 +272,7 @@ export function App() {
             current={previewing || currentItem?.kind !== 'stop' ? null : currentItem.stop.place}
             walking={playing}
             insets={insets}
+            layout={`${desktop}:${shown === null || shown === 'outline'}:${Math.round(insets.bottom / 80)}`}
             onSelect={(selection) => {
               if (!trip) return;
               setActiveDay(calendarIndex(trip, { leg: activeLeg, dayIndex: selection.dayIndex }));
@@ -231,31 +285,39 @@ export function App() {
       </div>
 
       <div className="pointer-events-none absolute inset-0">
-        <TopBar
-          trip={trip}
-          packs={packs}
-          panel={shown}
-          activeDay={shownDay}
-          activeLeg={activeLeg}
-          today={todayIndex}
-          canShare={Boolean(trip && isPlanned(trip) && !busy)}
-          offline={offline}
-          onDay={goToDay}
-          onCity={cityFirstDay}
-          onTransfer={(i) => {
-            if (!trip) return;
-            goToDay(legStart(trip, i + 1));
-            setChosen(transferKey(i));
-          }}
-          onPanel={(p) => (firstRun ? undefined : open(p))}
-          overview={overviewOn}
-          onOverview={() => setOverview((on) => !on)}
-          onBottom={setTopBarBottom}
-          onShare={() => setCardOpen(true)}
-        />
+        {
+          <AppBar
+            trip={firstRun ? null : trip}
+            tab={tab}
+            todayOn={todayOn}
+            panel={shown}
+            canShare={Boolean(trip && isPlanned(trip) && !busy)}
+            offline={offline}
+            onTab={onTab}
+            onPanel={(p) => (firstRun ? undefined : open(p))}
+            onShare={() => setCardOpen(true)}
+          />
+        }
+        {trip && !firstRun && (
+          <DaysRail
+            trip={trip}
+            day={boardMode ? null : shownDay}
+            today={todayIndex}
+            overview={overviewOn}
+            onDay={(d) => {
+              goToDay(d);
+              open(null);
+            }}
+            onOverview={() => {
+              setOverview((on) => !on);
+              if (boardMode) open(null);
+            }}
+          />
+        )}
+        {trip && !desktop && !boardMode && !(panelOpen && shown !== 'outline') && dayHeader(true)}
 
         {!boardMode && (
-          <Notices top={topBarBottom}>
+          <Notices top={insets.top} left={desktop ? insets.left : 0}>
             {notice && (
               <Notice onDismiss={planner.dismissNotice}>
                 That city&apos;s pack isn&apos;t published yet, so this trip uses the fictional demo
@@ -296,10 +358,32 @@ export function App() {
           </Notices>
         )}
 
-        {!boardMode && !previewing && !overviewOn && trip && !(panelOpen && !wide) && (
-          <StopCards
-            left={insets.left}
-            onHeight={setTrayHeight}
+        {trip && !boardMode && !previewing && (
+          <DayPane
+            variant={desktop ? 'column' : 'sheet'}
+            day={shownDay}
+            {...(desktop && { header: dayHeader(false) })}
+            {...(todayState &&
+              trip && {
+                lead: (
+                  <NowNext
+                    today={todayState}
+                    minutes={minutes}
+                    color={dayColor(shownDay)}
+                    onVisited={(stop, at) =>
+                      planner.updateDetails((t) =>
+                        toggleVisited(t, stop, at, t.legs[at.leg]?.places[stop.place]),
+                      )
+                    }
+                    onShow={(key) => {
+                      setChosen(key);
+                      setPlaying(false);
+                    }}
+                  />
+                ),
+              })}
+            onAdjust={() => open('adjust')}
+            onHeight={setSheetHeight}
             trip={trip}
             view={view}
             packs={packs}
@@ -309,7 +393,7 @@ export function App() {
             busy={busy}
             playing={playing}
             onPlay={() => {
-              if (!playing && current === items[items.length - 1]?.key) {
+              if (!playing && (current === null || current === items[items.length - 1]?.key)) {
                 setChosen(items[0]?.key ?? null);
               }
               setPlaying(!playing);
@@ -362,9 +446,44 @@ export function App() {
             onTransfer={planner.updateTransfer}
           />
         )}
+        {trip && !firstRun && (shown === null || shown === 'outline' || shown === 'board') && (
+          <TabBar tab={tab} todayOn={todayOn} onTab={onTab} />
+        )}
+        {shown === 'outline' && trip && (
+          <FloatingPanel
+            rail={Boolean(trip && !firstRun)}
+            title="The whole trip"
+            onClose={() => open(null)}
+          >
+            <TripOutline
+              trip={trip}
+              packs={packs}
+              day={shownDay}
+              today={todayIndex}
+              canShare={Boolean(isPlanned(trip) && !busy)}
+              offline={offline}
+              onDay={(d) => {
+                goToDay(d);
+                open(null);
+              }}
+              onMustSees={openMustSees}
+              onOverview={() => {
+                setOverview(true);
+                if (!desktop) open(null);
+              }}
+              onAdjust={() => open('adjust')}
+              onShare={() => setCardOpen(true)}
+              onTrips={() => open('trips')}
+            />
+          </FloatingPanel>
+        )}
 
         {shown === 'trips' && (
-          <FloatingPanel title="Your trips" onClose={() => open(null)}>
+          <FloatingPanel
+            rail={Boolean(trip && !firstRun)}
+            title="Your trips"
+            onClose={() => open(null)}
+          >
             <TripsView
               trips={planner.trips}
               openId={trip?.id ?? null}
@@ -385,22 +504,31 @@ export function App() {
           </FloatingPanel>
         )}
         {shown === 'new' && (
-          <FloatingPanel title="New trip" onClose={firstRun ? null : () => open(null)}>
+          <FloatingPanel
+            rail={Boolean(trip && !firstRun)}
+            title="New trip"
+            onClose={firstRun ? null : () => open(null)}
+          >
             <NewTrip
               solveSample={planner.solveSample}
+              loadPack={planner.loadPack}
               onPreview={setPreview}
               onCancel={firstRun ? null : () => open('trips')}
               onDone={(fresh) => {
+                // Must-sees were picked in New trip, so the first plan is built around them.
                 planner.createTrip(fresh);
-                // Next: pick the must-sees the days should be built around.
-                open('mustSees');
+                open(null);
               }}
             />
             {firstRun && <AccountSection account={account} />}
           </FloatingPanel>
         )}
         {shown === 'mustSees' && trip && (
-          <FloatingPanel title="Must-sees" onClose={() => open(null)}>
+          <FloatingPanel
+            rail={Boolean(trip && !firstRun)}
+            title="Must-sees"
+            onClose={() => open(null)}
+          >
             <MustSeesPanel
               trip={trip}
               legIndex={activeLeg}
@@ -413,7 +541,11 @@ export function App() {
           </FloatingPanel>
         )}
         {shown === 'adjust' && trip && (
-          <FloatingPanel title="Adjust the trip" onClose={() => open(null)}>
+          <FloatingPanel
+            rail={Boolean(trip && !firstRun)}
+            title="Adjust the trip"
+            onClose={() => open(null)}
+          >
             <div className="space-y-6 px-5 pt-5 pb-8">
               <h2 className="pr-12 text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
                 Adjust
@@ -441,7 +573,12 @@ export function App() {
           </FloatingPanel>
         )}
         {shown === 'board' && (
-          <FloatingPanel title="Travel board" onClose={() => open(null)}>
+          <FloatingPanel
+            rail={Boolean(trip && !firstRun)}
+            aboveTabs
+            title="Travel board"
+            onClose={() => open(null)}
+          >
             <BoardPanel
               board={board}
               replay={replay.state}
@@ -453,7 +590,11 @@ export function App() {
         )}
 
         {shared.trip && (
-          <FloatingPanel title="Shared trip" onClose={shared.close}>
+          <FloatingPanel
+            rail={Boolean(trip && !firstRun)}
+            title="Shared trip"
+            onClose={shared.close}
+          >
             <SharedTripView
               shared={shared.trip}
               onMakeMine={() => {
@@ -480,12 +621,12 @@ export function App() {
   );
 }
 
-/** Small messages floating under the top bar. */
-function Notices({ top, children }: { top: number; children: ReactNode }) {
+/** Small messages floating over the map, under the header. */
+function Notices({ top, left, children }: { top: number; left: number; children: ReactNode }) {
   return (
     <div
-      className="absolute inset-x-2.5 z-10 mx-auto flex max-w-md flex-col gap-2"
-      style={{ top: top + 8 }}
+      className="absolute right-2.5 z-10 mx-auto flex max-w-md flex-col gap-2"
+      style={{ top: top + 8, left: left + 10 }}
     >
       {children}
     </div>
@@ -542,17 +683,16 @@ function StatusNotice({ status }: { status: Status }) {
   );
 }
 
-/** True on screens wide enough for panels beside the cards rather than over them. */
-function useWide(): boolean {
-  const query = '(min-width: 640px)';
-  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+/** Whether a media query matches, following changes (window resized, phone rotated). */
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const list = window.matchMedia(query);
-    const change = () => setWide(list.matches);
+    const change = () => setMatches(list.matches);
     list.addEventListener('change', change);
     return () => list.removeEventListener('change', change);
-  }, []);
-  return wide;
+  }, [query]);
+  return matches;
 }
 
 function CardDialog({

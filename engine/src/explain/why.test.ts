@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedStop } from '../solver/solve';
 import { h } from '../testing/fixtures';
-import { explainStop, formatTime } from './why';
+import { explainStop, formatTime, openingTimes, travelerReasons } from './why';
 
 const stop = (s: Partial<PlannedStop> = {}): Omit<PlannedStop, 'why'> => ({
   place: 0,
@@ -111,5 +111,58 @@ describe('formatTime', () => {
     expect(formatTime(h(17, 30))).toBe('5:30pm');
     expect(formatTime(h(24))).toBe('midnight');
     expect(formatTime(h(25, 5))).toBe('1:05am');
+  });
+});
+
+describe('travelerReasons', () => {
+  it('says why in a traveler’s words, strongest first, with no points', () => {
+    expect(travelerReasons(stop().factors)).toEqual([
+      'you like bookshops',
+      'independent, not a chain',
+    ]);
+  });
+
+  it('puts a must-see first and says whose it is', () => {
+    const factors = [
+      { kind: 'wellKnown', points: 2 },
+      { kind: 'mustSee', points: 2 },
+      { kind: 'interest', points: 3, interest: 'museums', weight: 3 },
+    ] as const;
+    expect(travelerReasons(factors)).toEqual([
+      'one of the city’s must-sees',
+      'you like museums',
+      'well known',
+    ]);
+    expect(travelerReasons(factors, { picked: true })[0]).toBe('one of your must-sees');
+  });
+
+  it('leaves out bookkeeping, and falls back to what the place is', () => {
+    expect(
+      travelerReasons([
+        { kind: 'category', points: 1.5, category: 'viewpoint' },
+        { kind: 'website', points: 0.25 },
+        { kind: 'hoursListed', points: 0.25 },
+      ]),
+    ).toEqual(['a viewpoint']);
+  });
+});
+
+describe('openingTimes', () => {
+  const hours = [
+    [5, h(10), h(18)],
+    [2, h(10), h(21)],
+    [6, h(9), h(12)],
+    [6, h(14), h(17)],
+  ] as const;
+
+  it('gives one day’s opening times', () => {
+    expect(openingTimes(hours, 5)).toBe('10am – 6pm');
+    expect(openingTimes(hours, 6)).toBe('9am – noon, 2pm – 5pm');
+  });
+
+  it('says closed or unknown', () => {
+    expect(openingTimes(hours, 0)).toBe('closed');
+    expect(openingTimes(null, 0)).toBeNull();
+    expect(openingTimes([[3, 0, 24 * 60]], 3)).toBe('open all day');
   });
 });

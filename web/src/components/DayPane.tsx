@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { daySummary } from '../plan/outline';
+import { DayTimeline } from './DayTimeline';
+import { StarIcon } from './icons';
+
+type TimelineProps = ComponentProps<typeof DayTimeline>;
+
+interface Props extends TimelineProps {
+  readonly day: number;
+  /** A sheet over the map on a phone, or the column beside it on desktop. */
+  readonly variant: 'sheet' | 'column';
+  /** The day's header, at the top of the column on desktop. */
+  readonly header?: ReactNode;
+  /** Above the timeline, scrolling with it: Now and Next on the Today tab. */
+  readonly lead?: ReactNode;
+  readonly onAdjust: () => void;
+  /** Reports how tall the sheet is, so the map keeps the route above it. */
+  readonly onHeight?: (pixels: number) => void;
+}
+
+/**
+ * The day you're looking at: a one-line summary, its must-sees, then the timeline. On a phone
+ * it's a sheet over the lower part of the map that pulls up to read more; on desktop it's the
+ * column beside the map.
+ */
+export function DayPane({ variant, header, lead, onAdjust, onHeight, day, ...timeline }: Props) {
+  const { trip, view } = timeline;
+  const [tall, setTall] = useState(false);
+  const pane = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = pane.current;
+    if (!el || !onHeight) return;
+    const observer = new ResizeObserver(() => onHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onHeight]);
+
+  const mustSees = (view?.items ?? []).flatMap((item) =>
+    item.kind === 'stop' && item.info?.mustSee ? [item] : [],
+  );
+  const sheet = variant === 'sheet';
+  return (
+    <section
+      ref={pane}
+      aria-label="The day"
+      className={
+        sheet
+          ? `wl-sheet-in pointer-events-auto absolute inset-x-0 bottom-16 z-10 flex flex-col rounded-t-[22px] bg-sheet shadow-[0_-8px_28px_-12px_rgb(0_0_0/0.45)] transition-[height] duration-300 ease-[var(--ease-spring)] lg:hidden ${
+              tall ? 'h-[calc(100dvh-9rem)]' : 'h-[48dvh]'
+            }`
+          : 'pointer-events-auto absolute top-16 bottom-0 left-[72px] z-10 hidden w-[420px] flex-col border-r border-rail bg-sheet lg:flex'
+      }
+    >
+      {sheet && (
+        <button
+          type="button"
+          aria-label={tall ? 'Show more map' : 'Show more of the day'}
+          aria-expanded={tall}
+          className="mx-auto flex h-6 w-24 shrink-0 items-center justify-center"
+          onClick={() => setTall(!tall)}
+        >
+          <span aria-hidden="true" className="h-1.5 w-11 rounded-full bg-rail" />
+        </button>
+      )}
+      {header}
+      <div className={`shrink-0 px-4 ${sheet ? 'pb-2' : 'pt-2 pb-3'}`}>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-[13px] font-bold">{daySummary(trip, day)}</p>
+          <button
+            type="button"
+            className="shrink-0 text-[13px] font-extrabold underline decoration-2 underline-offset-2"
+            onClick={onAdjust}
+          >
+            Adjust
+          </button>
+        </div>
+        {mustSees.length > 0 && (
+          <div className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {mustSees.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#fff1b8] py-1 pr-2.5 pl-1.5 text-xs font-extrabold whitespace-nowrap transition hover:bg-[#ffe27a]"
+                onClick={() => timeline.onCurrent(m.key)}
+              >
+                <StarIcon className="h-3.5 w-3.5 fill-[#ffd34d]" />
+                {m.stop.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div data-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {lead}
+        <DayTimeline {...timeline} />
+      </div>
+    </section>
+  );
+}

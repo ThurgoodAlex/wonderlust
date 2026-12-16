@@ -1,4 +1,5 @@
 import type {
+  OpeningInterval,
   Plan,
   PlaceDescription,
   PlacePhoto,
@@ -44,6 +45,8 @@ export interface PlaceInfo {
   readonly lng: number;
   readonly neighborhood: string;
   readonly openingHours: string | null;
+  /** Parsed weekly hours (null: unknown). Missing on trips saved before the plan showed them. */
+  readonly hours?: readonly OpeningInterval[] | null;
   /** What the place is. Missing on trips saved before packs had descriptions. */
   readonly description?: PlaceDescription;
   /** On the city's must-see list. Missing on older saved trips. */
