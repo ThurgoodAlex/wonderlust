@@ -32,6 +32,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from .cities import RAW_DIR, relation_id
 from .describe import GetJson, get_json
 from .geo import haversine_meters
 from .opl import read_tags
@@ -189,7 +190,13 @@ def _wikipedia_count(sitelinks: Mapping[str, Any]) -> int:
     return sum(1 for site in sitelinks if site.endswith("wiki") and site not in _NOT_WIKIPEDIA)
 
 
-def _entities(qids: list[str], props: str, get: GetJson) -> dict[str, dict[str, Any]]:
+def wikipedia_editions(qids: list[str], get: GetJson) -> dict[str, int]:
+    """How many Wikipedia language editions have an article on each item."""
+    linked = entities(qids, "sitelinks", get)
+    return {qid: _wikipedia_count(e.get("sitelinks", {})) for qid, e in linked.items()}
+
+
+def entities(qids: list[str], props: str, get: GetJson) -> dict[str, dict[str, Any]]:
     """Wikidata entities keyed by the id asked for (redirects followed)."""
     entities: dict[str, dict[str, Any]] = {}
     for start in range(0, len(qids), WIKIDATA_BATCH):
@@ -203,7 +210,7 @@ def _entities(qids: list[str], props: str, get: GetJson) -> dict[str, dict[str, 
     return entities
 
 
-def _claim_values(entity: Mapping[str, Any], prop: str) -> list[Any]:
+def claim_values(entity: Mapping[str, Any], prop: str) -> list[Any]:
     values = []
     for claim in entity.get("claims", {}).get(prop, []):
         snak = claim.get("mainsnak", {})
@@ -259,10 +266,10 @@ def fetch_fame(
         if not place.get("chain")
         and re.fullmatch(r"Q\d+", qid := tags_by_id.get(place["osmId"], {}).get("wikidata", ""))
     }
-    linked = _entities(sorted(set(qid_of.values())), "sitelinks", get)
+    linked = entities(sorted(set(qid_of.values())), "sitelinks", get)
     sitelinks = {q: _wikipedia_count(e.get("sitelinks", {})) for q, e in linked.items()}
     top = sorted(sitelinks, key=lambda q: (-sitelinks[q], q))[:CANDIDATES]
-    claimed = _entities(top, "claims|labels|aliases", get)
+    claimed = entities(top, "claims|labels|aliases", get)
     enwiki = {
         q: title
         for q in top
@@ -276,8 +283,8 @@ def fetch_fame(
         if qid not in claimed:
             continue
         entity = claimed[qid]
-        kinds = {v.get("id") for v in _claim_values(entity, "P31")}
-        coords = _claim_values(entity, "P625")
+        kinds = {v.get("id") for v in claim_values(entity, "P31")}
+        coords = claim_values(entity, "P625")
         place = by_place[osm_id]
         offset = (
             min(
@@ -300,6 +307,13 @@ def fetch_fame(
             named=any(place["name"].casefold() in name.casefold() for name in names),
         )
     return fame
+
+
+def signals_path(city: str) -> Path:
+    """Curated cities' signals are committed for review; on-demand cities' stay with the build."""
+    if relation_id(city) is not None:
+        return RAW_DIR / city / "fame.json"
+    return MUST_SEE_DIR / f"{city}.json"
 
 
 def save_fame(fame: Mapping[str, Fame], path: Path) -> None:
@@ -325,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     pack = json.loads(args.pack.read_text(encoding="utf-8"))
-    signals = MUST_SEE_DIR / f"{args.city}.json"
+    signals = signals_path(args.city)
     if args.tags:
         with args.tags.open(encoding="utf-8") as lines:
             tags_by_id = read_tags(lines)

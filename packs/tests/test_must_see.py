@@ -245,3 +245,11 @@ def test_cli_needs_signals(tmp_path, monkeypatch) -> None:
     path.write_bytes(serialize({"id": "munich@v1", "city": "Munich", "places": []}))
     with pytest.raises(SystemExit):
         main(["munich", str(path)])
+
+
+def test_signals_of_on_demand_cities_stay_with_the_build() -> None:
+    from wonderlust_packs.cities import RAW_DIR
+    from wonderlust_packs.must_see import MUST_SEE_DIR, signals_path
+
+    assert signals_path("prague") == MUST_SEE_DIR / "prague.json"
+    assert signals_path("r5400890") == RAW_DIR / "r5400890" / "fame.json"

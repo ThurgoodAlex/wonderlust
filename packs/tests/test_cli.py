@@ -63,3 +63,66 @@ def test_print_bbox(capsys: pytest.CaptureFixture[str]) -> None:
 def test_unknown_city(build_dir: Path) -> None:
     with pytest.raises(ValueError, match="unknown city"):
         cli.main(["atlantis"])
+
+
+def test_quick_pack_for_an_on_demand_city(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from wonderlust_packs import relation, stations
+    from wonderlust_packs.must_see import Fame
+
+    monkeypatch.setattr(cli, "BUILD_DIR", tmp_path)
+    monkeypatch.setattr(relation, "RAW_DIR", tmp_path / "raw")
+    raw = tmp_path / "raw" / "r5400890"
+    raw.mkdir(parents=True)
+    (raw / "city.json").write_text(
+        json.dumps(
+            {
+                "slug": "r5400890",
+                "name": "Lisbon",
+                "boundary_relation_ids": [5400890],
+                "bbox": [-9.23, 38.69, -9.09, 38.8],
+                "country": "PT",
+                "circle": None,
+            }
+        )
+    )
+    sights = [
+        node(i, 38.7, -9.1 + i / 1e4, name=f"Sight {i}", tourism="museum") for i in range(200)
+    ]
+    for sight in sights[:6]:
+        sight["tags"]["wikidata"] = f"Q{sight['id'] + 1}"
+    food = [node(1000 + i, 38.71, -9.1, name=f"Tasca {i}", amenity="restaurant") for i in range(20)]
+    places = {
+        "osm3s": {"timestamp_osm_base": "2026-12-17T00:00:00Z"},
+        "elements": [*sights, *food, node(5000, 38.7, -9.1, name="Baixa", place="quarter")],
+    }
+    (raw / "places.json").write_text(json.dumps(places))
+    station = node(6000, 38.77, -9.1, name="Oriente", railway="station", wikidata="Q99")
+    (raw / "stations.json").write_text(json.dumps({"elements": [station]}))
+    monkeypatch.setattr(stations, "wikipedia_editions", lambda qids, _get: dict.fromkeys(qids, 9))
+
+    def fame(places: list, tags: dict, _get: object) -> dict:
+        return {
+            p["osmId"]: Fame(tags[p["osmId"]]["wikidata"], 50, 6000, False, 10, True)
+            for p in places
+            if "wikidata" in tags[p["osmId"]]
+        }
+
+    monkeypatch.setattr(cli, "fetch_fame", fame)
+    assert cli.main(["r5400890", "--quick"]) == 0
+    pack = json.loads((tmp_path / "r5400890.v1.json").read_text())
+    assert pack["id"] == "r5400890@v1"
+    assert pack["city"] == "Lisbon"
+    assert pack["walking"]["neighborsPerPlace"] == 0
+    assert all(p["walk"] == [] for p in pack["places"])
+    assert sum(1 for p in pack["places"] if p.get("mustSee")) == 6
+    assert pack["places"][0]["kind"] == "Museum"
+    assert [s["name"] for s in pack["stations"]] == ["Oriente"]
+    assert pack["country"] == "PT"
+    assert (raw / "fame.json").exists()
+
+
+def test_quick_pack_fails_the_quality_gate_for_a_thin_city(
+    build_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "fetch_fame", lambda *_a: {})
+    assert cli.main(["prague", "--quick"]) == 1

@@ -218,7 +218,7 @@ def test_add_descriptions_patches_the_pack() -> None:
             return {"query": {"pages": [{"title": "File:Hrad.jpg", "imageinfo": [info]}]}}
         return {"query": {"pages": [{"title": "Prague Castle", "extract": "A castle."}]}}
 
-    stats = add_descriptions(pack, "prague", tags, get_json)
+    stats = add_descriptions(pack, tags, get_json)
     assert pack["places"] == [
         {"osmId": "node/1", "name": "U Fleků", "kind": "Pub"},
         {
@@ -258,3 +258,11 @@ def test_describe_skips_wikidata_descriptions_that_only_name_a_kind() -> None:
         "text": "Park in Prague",
         "source": "wikidata",
     }
+
+
+def test_kinds_come_from_tags_alone() -> None:
+    from wonderlust_packs.describe import add_kinds
+
+    pack = {"places": [{"osmId": "node/1", "kind": "Old"}, {"osmId": "node/2"}]}
+    add_kinds(pack, {"node/1": {"amenity": "pub"}})
+    assert pack["places"] == [{"osmId": "node/1", "kind": "Pub"}, {"osmId": "node/2"}]

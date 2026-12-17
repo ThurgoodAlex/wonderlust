@@ -8,6 +8,17 @@
 | Rationale    | The slow parts of a build (extract, routing, tiles, photos) are not needed to see a first plan: the engine already estimates walks as straight line × detour when a leg has no route (`engine/src/pack/walking.ts`), and the online OpenFreeMap map (ADR-014) still works. A quick pack and its full pack share one place list, so plans and saved trips stay valid when the full pack lands. Each city is built once and then served as static files, so cost grows with cities, not users: zero marginal cost per traveler still holds (ADR-012). CodeBuild needs no servers or VPC, bills by the minute and has a built-in concurrency limit.                                                                                                                                                                                                                                                                                                                                            |
 | Consequences | On-demand cities need the backend: with no backend (local dev, a static deploy, or a tripped kill switch) the app offers only cities already built, and planning still works offline once a full pack is saved. A quick pack's walking times are estimates and it has no offline map, so "save offline" waits for the full pack and the app says so. Quick packs depend on public Overpass, which is sometimes busy: when it fails, the city goes straight to the full build (about 10 minutes). Packs built for strangers skip a human review, so the quality gate is what stands between a bad build and a traveler. On-demand cities have no evals cases and no hand-written icon checks; the gate runs the eval sanity checks instead. The five curated cities move to S3 too, so packs stop growing the repo.                                                                                                                                                                          |
 
+## Amendment, 2026-12-17: the quick pack ships first, routes and offline maps later
+
+A real test of the full build for Salzburg stalled for over 25 minutes on the Geofabrik regional
+download from a GitHub runner, so the "about 8 minutes" estimate below does not hold yet. Quick
+builds for Munich and Lisbon took about 3 minutes each with Overpass busy. Alex chose to ship
+on-demand cities as **quick packs**: estimated walking times, the online map (ADR-014), and
+descriptions and photos added in the background. Routed walking times and the offline map for
+on-demand cities wait until a fast extract source is proven (first candidate: the same download
+from inside AWS, measured in the infra PR). Curated cities keep their full packs. Where this ADR
+says "full pack" for an on-demand city, read it as that later upgrade.
+
 ## Expected waits
 
 | City                                               | Wait to plan                                   | Full detail (street walking times, offline map, photos) |

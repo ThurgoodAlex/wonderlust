@@ -22,18 +22,17 @@ USER_AGENT = "wonderlust-packs (+https://github.com/ThurgoodAlex/wonderlust)"
 
 def places_query(city: City) -> str:
     """Named candidate places plus suburb/quarter nodes for neighborhood names."""
-    areas = "".join(f"area(id:{area_id});" for area_id in city.overpass_area_ids)
-    area = f"({areas})->.city;"
+    setup, scope = city.overpass_scope()
     return f"""[out:json][timeout:300];
-{area}
+{setup}
 (
-  nwr["name"]["tourism"~"^(museum|gallery|viewpoint|attraction|zoo)$"](area.city);
-  nwr["name"]["historic"~"^(castle|monument|memorial|city_gate|ruins|archaeological_site)$"](area.city);
-  nwr["name"]["amenity"~"^(cafe|restaurant|bar|pub|biergarten|nightclub|theatre|marketplace|place_of_worship)$"](area.city);
-  nwr["name"]["leisure"~"^(park|garden)$"](area.city);
-  nwr["name"]["shop"~"^(books|second_hand|antiques|music)$"](area.city);
-  nwr["name"]["place"="square"]["wikidata"](area.city);
-  node["name"]["place"~"^(suburb|quarter)$"](area.city);
+  nwr["name"]["tourism"~"^(museum|gallery|viewpoint|attraction|zoo)$"]{scope};
+  nwr["name"]["historic"~"^(castle|monument|memorial|city_gate|ruins|archaeological_site)$"]{scope};
+  nwr["name"]["amenity"~"^(cafe|restaurant|bar|pub|biergarten|nightclub|theatre|marketplace|place_of_worship)$"]{scope};
+  nwr["name"]["leisure"~"^(park|garden)$"]{scope};
+  nwr["name"]["shop"~"^(books|second_hand|antiques|music)$"]{scope};
+  nwr["name"]["place"="square"]["wikidata"]{scope};
+  node["name"]["place"~"^(suburb|quarter)$"]{scope};
 );
 out center tags qt;
 """
@@ -62,8 +61,10 @@ def fetch(query: str, cache_path: Path, *, refresh: bool = False, retries: int =
             last_error = error
         if attempt == retries:
             raise RuntimeError(f"Overpass request failed after {retries} tries") from last_error
-        # Overpass asks clients to back off when busy (HTTP 429/502/504).
-        time.sleep(20 * attempt)
+        # A busy instance is often the only busy one, so try the next one at once. Overpass asks
+        # clients to back off when busy (HTTP 429/502/504): wait after each round of instances.
+        if attempt % len(OVERPASS_URLS) == 0:
+            time.sleep(20 * attempt // len(OVERPASS_URLS))
 
     if remark := data.get("remark"):
         # Overpass reports timeouts and memory limits here with a partial result.

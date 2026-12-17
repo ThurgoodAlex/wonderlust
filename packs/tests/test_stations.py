@@ -6,9 +6,15 @@ from pathlib import Path
 import pytest
 
 from wonderlust_packs import stations
-from wonderlust_packs.cities import CITIES, get_city
+from wonderlust_packs.cities import CITIES, City, get_city
 from wonderlust_packs.pack import serialize
-from wonderlust_packs.stations import STATIONS, pick_stations, stations_query
+from wonderlust_packs.stations import (
+    STATIONS,
+    auto_stations_query,
+    pick_stations,
+    rank_stations,
+    stations_query,
+)
 
 
 def element(kind: str, osm_id: int, name: str, lat: float, lng: float) -> dict:
@@ -61,3 +67,40 @@ def test_cli_fails_when_a_station_is_missing(
     path = tmp_path / "salzburg.v1.json"
     path.write_bytes(serialize({"id": "salzburg@v1", "places": []}))
     assert stations.main(["salzburg", str(path), "--cache", str(tmp_path)]) == 1
+
+
+def test_on_demand_cities_rank_stations_by_wikipedia_editions() -> None:
+    def station(kind: str, osm_id: int, name: str, qid: str) -> dict:
+        found = element(kind, osm_id, name, 38.7, -9.1)
+        found["tags"]["wikidata"] = qid
+        return found
+
+    elements = [
+        station("node", 5, "Cais do Sodré", "Q3"),
+        station("way", 2, "Santa Apolónia", "Q1"),
+        station("node", 3, "Santa Apolónia", "Q1"),  # same station as a node: preferred
+        station("node", 4, "Oriente", "Q2"),
+        station("node", 6, "Oriente bus terminal", "Q2"),  # same item, other name
+        station("node", 7, "Halt", "Q9"),  # no Wikipedia article
+    ]
+    editions = {"Q1": 30, "Q2": 40, "Q3": 10, "Q9": 0}
+    assert [s["name"] for s in rank_stations(elements, editions)] == [
+        "Oriente",
+        "Santa Apolónia",
+        "Cais do Sodré",
+    ]
+    assert rank_stations(elements, editions)[1]["osmId"] == "node/3"
+
+
+def test_on_demand_cities_query_stations_with_wikidata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lisbon = City("r5400890", "Lisbon", (5400890,), (-9.23, 38.69, -9.09, 38.8), "PT")
+    assert '["wikidata"](area.city)' in auto_stations_query(lisbon)
+    found = [element("node", 1, "Oriente", 38.77, -9.1)]
+    found[0]["tags"]["wikidata"] = "Q2"
+    monkeypatch.setattr(stations, "fetch", lambda *_a, **_k: {"elements": found})
+    monkeypatch.setattr(stations, "wikipedia_editions", lambda qids, _get: dict.fromkeys(qids, 5))
+    picked, missing = stations.fetch_stations(lisbon, tmp_path, refresh=False)
+    assert [s["name"] for s in picked] == ["Oriente"]
+    assert missing == []

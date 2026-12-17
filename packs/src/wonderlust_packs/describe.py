@@ -35,9 +35,9 @@ WIKIDATA_BATCH = 50  # wbgetentities' limit per request
 WIKIPEDIA_BATCH = 20  # prop=extracts' limit per request
 MAX_ABOUT_CHARS = 300  # two or three lines on a stop card
 
-# Cities whose plain OSM ``description`` tags are mostly in English. Elsewhere only
+# Countries whose plain OSM ``description`` tags are mostly in English. Elsewhere only
 # ``description:en`` is read, so the app never shows Czech or German text to an English reader.
-ENGLISH_CITIES = frozenset({"new-york"})
+ENGLISH_COUNTRIES = frozenset({"US", "GB", "IE", "AU", "NZ"})
 
 GetJson = Callable[[str, dict[str, str]], Any]
 
@@ -322,7 +322,6 @@ def get_json(url: str, params: dict[str, str], retries: int = 5) -> Any:
 
 def add_descriptions(
     pack: dict[str, Any],
-    city_slug: str,
     tags_by_id: Mapping[str, Mapping[str, str]],
     get_json: GetJson,
 ) -> Counter[str]:
@@ -348,17 +347,15 @@ def add_descriptions(
     photos = fetch_photos({f for f in files if f}, get_json)
 
     stats: Counter[str] = Counter()
-    english = city_slug in ENGLISH_CITIES
+    english = pack.get("country") in ENGLISH_COUNTRIES
+    add_kinds(pack, tags_by_id)
     for place, tags, file in zip(pack["places"], tagged, files, strict=True):
-        place.pop("kind", None)
         place.pop("about", None)
         place.pop("photo", None)
         if tags is None:
             # OSM changed between the pack build and the extract; the app falls back to category.
             stats["no tags"] += 1
             continue
-        if kind := kind_of(tags):
-            place["kind"] = kind
         about = describe(tags, items, extracts, english=english)
         if about:
             place["about"] = about
@@ -367,6 +364,15 @@ def add_descriptions(
             place["photo"] = photo
             stats["photo"] += 1
     return stats
+
+
+def add_kinds(pack: dict[str, Any], tags_by_id: Mapping[str, Mapping[str, str]]) -> None:
+    """Set ``kind`` on the pack's places from their tags alone (no network)."""
+    for place in pack["places"]:
+        place.pop("kind", None)
+        tags = tags_by_id.get(place["osmId"])
+        if tags and (kind := kind_of(tags)):
+            place["kind"] = kind
 
 
 def _photo_file(tags: Mapping[str, str] | None, items: Mapping[str, WikidataItem]) -> str | None:
@@ -398,7 +404,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--tags is required")
     with args.tags.open(encoding="utf-8") as lines:
         tags_by_id = read_tags(lines)
-    stats = add_descriptions(pack, args.city, tags_by_id, get_json)
+    stats = add_descriptions(pack, tags_by_id, get_json)
     data = serialize(pack)
     size = compressed_size(data)
     counts = ", ".join(f"{source} {n}" for source, n in stats.most_common())

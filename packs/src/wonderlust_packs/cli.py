@@ -3,15 +3,23 @@
 Places come from the Overpass API. The walking network comes from an OSM extract in osmium's
 OPL format (see ``.github/workflows/build-pack.yml`` for how it is made), because Overpass
 can't reliably serve a whole city's footpaths.
+
+``--quick`` makes an on-demand city's first pack in about a minute (ADR-019): no walking
+network (the app estimates walks from straight-line distance), with kinds and must-sees from
+the same Overpass answer, checked by the quality gate. The full build later reuses the cached
+places, so both packs list the same places in the same order.
 """
 
 import argparse
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import pack_id
 from .cities import get_city
+from .describe import add_kinds, get_json
+from .must_see import fetch_fame, load_overrides, mark_must_sees, rank_must_sees, save_fame
 from .neighborhoods import extract_neighborhoods
 from .opl import read_opl
 from .overpass import fetch, places_query
@@ -24,6 +32,7 @@ from .pack import (
     serialize,
 )
 from .places import extract_places
+from .quality import check_pack
 from .stations import add_stations, fetch_stations
 from .walking import DEFAULT_NEIGHBORS, WalkGraph, walking_neighbors
 
@@ -46,6 +55,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--out", type=Path, help="also copy the pack here")
     parser.add_argument("--neighbors", type=int, default=DEFAULT_NEIGHBORS)
+    parser.add_argument(
+        "--quick", action="store_true", help="no walking network; add kinds and must-sees"
+    )
     args = parser.parse_args(argv)
 
     city = get_city(args.city)
@@ -54,11 +66,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     raw_dir = BUILD_DIR / "raw" / city.slug
     walking_opl = args.walking_opl or raw_dir / "walking.opl"
-    if not walking_opl.exists():
+    if not args.quick and not walking_opl.exists():
         log(f"Walking network not found at {walking_opl}; see the Build city pack workflow.")
         return 1
 
     log(f"Fetching places for {city.name}…")
+    # Stations are a separate, small Overpass query: ask for them while the places load.
+    background = ThreadPoolExecutor(max_workers=1)
+    stations_job = background.submit(fetch_stations, city, raw_dir, refresh=args.refresh)
     places_data = fetch(places_query(city), raw_dir / "places.json", refresh=args.refresh)
     places = extract_places(places_data["elements"])
     neighborhoods = extract_neighborhoods(places_data["elements"])
@@ -67,11 +82,15 @@ def main(argv: list[str] | None = None) -> int:
         log("No places found; check the city boundary relation.")
         return 1
 
-    log(f"Reading the walking network from {walking_opl}…")
-    with walking_opl.open(encoding="utf-8") as lines:
-        graph = WalkGraph.from_elements(read_opl(lines))
-    log(f"Walking graph: {len(graph)} vertices. Routing {args.neighbors} neighbors per place…")
-    walking = walking_neighbors([(p.lat, p.lng) for p in places], graph, k=args.neighbors)
+    if args.quick:
+        walking: list[list[tuple[int, int]]] = [[] for _ in places]
+        args.neighbors = 0
+    else:
+        log(f"Reading the walking network from {walking_opl}…")
+        with walking_opl.open(encoding="utf-8") as lines:
+            graph = WalkGraph.from_elements(read_opl(lines))
+        log(f"Walking graph: {len(graph)} vertices. Routing {args.neighbors} neighbors per place…")
+        walking = walking_neighbors([(p.lat, p.lng) for p in places], graph, k=args.neighbors)
 
     pack = build_pack(
         city,
@@ -81,10 +100,17 @@ def main(argv: list[str] | None = None) -> int:
         osm_timestamp=places_data["osm3s"]["timestamp_osm_base"],
         neighbors_per_place=args.neighbors,
     )
-    stations, missing_stations = fetch_stations(city, raw_dir, refresh=args.refresh)
+    stations, missing_stations = stations_job.result()
+    background.shutdown()
     if missing_stations:
         log(f"Warning: stations not found: {', '.join(missing_stations)}")
     add_stations(pack, city, stations)
+    if args.quick:
+        tags_by_id = {f"{e['type']}/{e['id']}": e.get("tags", {}) for e in places_data["elements"]}
+        add_kinds(pack, tags_by_id)
+        fame = fetch_fame(pack["places"], tags_by_id, get_json)
+        save_fame(fame, raw_dir / "fame.json")
+        mark_must_sees(pack, rank_must_sees(pack["places"], fame, load_overrides(city.slug)))
     data = serialize(pack)
     size = compressed_size(data)
     report(pack, len(data), size)
@@ -94,6 +120,10 @@ def main(argv: list[str] | None = None) -> int:
     if (rate := hours_parse_rate(pack)) < MIN_HOURS_PARSE_RATE:
         # A new city's opening-hours style needs parser support before its plans can be trusted.
         log(f"Only {rate:.0%} of tagged opening hours parse, under {MIN_HOURS_PARSE_RATE:.0%}.")
+        return 1
+    if args.quick and (problems := check_pack(pack, routed=False)):
+        for problem in problems:
+            log(f"Quality check failed: {problem}")
         return 1
 
     file_name = f"{pack_id(city.slug).replace('@', '.')}.json"

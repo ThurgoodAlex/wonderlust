@@ -11,6 +11,8 @@ build-pack = "wonderlust_packs.cli:main"
 rank-must-sees = "wonderlust_packs.must_see:main"
 add-stations = "wonderlust_packs.stations:main"
 add-descriptions = "wonderlust_packs.describe:main"
+check-pack = "wonderlust_packs.quality:main"
+pick-extract = "wonderlust_packs.geofabrik:main"
 
 [dependency-groups]
 dev = ["pytest>=9", "ruff>=0.14"]

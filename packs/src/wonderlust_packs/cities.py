@@ -1,6 +1,15 @@
-"""Cities that have a pack, and where their OSM data comes from."""
+"""Cities that have a pack, and where their OSM data comes from.
 
+Curated cities are listed here. Any other city is named by its OSM boundary relation, e.g.
+``r62428``, and described from OSM itself the first time it is built (``relation.py``, ADR-019).
+"""
+
+import re
 from dataclasses import dataclass
+from pathlib import Path
+
+# Raw downloads and on-demand cities' descriptions and signals, per city (gitignored).
+RAW_DIR = Path(__file__).resolve().parents[2] / "build" / "raw"
 
 
 @dataclass(frozen=True)
@@ -15,10 +24,21 @@ class City:
     bbox: tuple[float, float, float, float]
     # ISO 3166-1 alpha-2, for the travel board's country count.
     country: str
+    # Set when the boundary is too big to cover whole (a metro area like Tokyo): the pack covers
+    # a circle around the city centre instead, as (lat, lng, meters).
+    circle: tuple[float, float, int] | None = None
 
     @property
     def overpass_area_ids(self) -> tuple[int, ...]:
         return tuple(3_600_000_000 + relation for relation in self.boundary_relation_ids)
+
+    def overpass_scope(self) -> tuple[str, str]:
+        """An Overpass statement that sets up the city, and the filter that limits a query to it."""
+        if self.circle:
+            lat, lng, meters = self.circle
+            return "", f"(around:{meters},{lat},{lng})"
+        areas = "".join(f"area(id:{area_id});" for area_id in self.overpass_area_ids)
+        return f"({areas})->.city;", "(area.city)"
 
 
 CITIES: dict[str, City] = {
@@ -62,9 +82,23 @@ CITIES: dict[str, City] = {
 }
 
 
+RELATION_SLUG = re.compile(r"r(\d+)")
+
+
+def relation_id(slug: str) -> int | None:
+    """The OSM relation an on-demand city's slug names, or None for a curated slug."""
+    match = RELATION_SLUG.fullmatch(slug)
+    return int(match.group(1)) if match else None
+
+
 def get_city(slug: str) -> City:
-    try:
+    """A curated city, or an on-demand one described from OSM (cached after the first time)."""
+    if slug in CITIES:
         return CITIES[slug]
-    except KeyError:
-        known = ", ".join(sorted(CITIES))
-        raise ValueError(f"unknown city {slug!r}; known cities: {known}") from None
+    if relation_id(slug) is not None:
+        # Imported here: describing a city needs Overpass, which curated builds never touch.
+        from .relation import load_city
+
+        return load_city(slug)
+    known = ", ".join(sorted(CITIES))
+    raise ValueError(f"unknown city {slug!r}; known cities: {known}, or r<OSM relation id>")

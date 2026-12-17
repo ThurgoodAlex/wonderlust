@@ -9,13 +9,14 @@ on:
   workflow_dispatch:
     inputs:
       city:
-        description: City slug (see packs/src/wonderlust_packs/cities.py)
+        description: City slug (see packs/src/wonderlust_packs/cities.py), or r<OSM relation id>
         required: true
         default: prague
       extract_url:
-        description: OSM .pbf extract that contains the city (Geofabrik or BBBike)
+        # e.g. https://download.bbbike.org/osm/bbbike/Prag/Prag.osm.pbf for Prague
+        description: OSM .pbf extract that contains the city, or auto for Geofabrik's smallest
         required: true
-        default: https://download.bbbike.org/osm/bbbike/Prag/Prag.osm.pbf
+        default: auto
       build:
         description: What to build
         required: true
@@ -24,7 +25,8 @@ on:
         # stations: only add the curated stations and country to the committed pack (ADR-017).
         # descriptions: only add kinds and descriptions to the committed pack.
         # must-sees: only rank the committed pack's must-sees again, with fresh signals.
-        options: [both, pack, tiles, stations, descriptions, must-sees]
+        # quick: an on-demand city's first pack from Overpass alone (ADR-019), no extract.
+        options: [both, pack, tiles, stations, descriptions, must-sees, quick]
 
 permissions:
   contents: write
@@ -54,13 +56,22 @@ jobs:
       - name: Add stations to the committed pack
         if: inputs.build == 'stations'
         run: uv run add-stations "$CITY" "../web/public/packs/${CITY}.v1.json" 2>&1 | tee build.log
+      - name: Build a quick pack
+        if: inputs.build == 'quick'
+        run: uv run build-pack "$CITY" --quick --refresh --out ../web/public/packs 2>&1 | tee build.log
+      - name: Pick the smallest Geofabrik extract
+        if: inputs.build != 'stations' && inputs.build != 'quick' && inputs.extract_url == 'auto'
+        # A new name: a job-level env value would win over one set here.
+        run: |
+          url=$(uv run pick-extract "$CITY")
+          echo "PICKED_EXTRACT_URL=$url" >> "$GITHUB_ENV"
       - name: Install osmium
-        if: inputs.build != 'stations'
+        if: inputs.build != 'stations' && inputs.build != 'quick'
         run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - name: Extract the walking network
-        if: inputs.build != 'stations'
+        if: inputs.build != 'stations' && inputs.build != 'quick'
         run: |
-          curl -fsSL --retry 3 --max-time 1800 -o country.osm.pbf "$EXTRACT_URL"
+          curl -fsSL --retry 3 --max-time 1800 -o country.osm.pbf "${PICKED_EXTRACT_URL:-$EXTRACT_URL}"
           bbox=$(uv run build-pack "$CITY" --print-bbox)
           osmium extract --bbox "$bbox" --strategy complete_ways country.osm.pbf -o city.osm.pbf
           osmium tags-filter city.osm.pbf w/highway -o walking.osm.pbf
@@ -71,7 +82,7 @@ jobs:
         if: inputs.build == 'both' || inputs.build == 'pack'
         run: uv run build-pack "$CITY" --refresh --out ../web/public/packs 2>&1 | tee build.log
       - name: Add descriptions
-        if: inputs.build != 'tiles' && inputs.build != 'stations' && inputs.build != 'must-sees'
+        if: contains(fromJSON('["both", "pack", "descriptions"]'), inputs.build)
         run: |
           pack="../web/public/packs/${CITY}.v1.json"
           uv run add-descriptions "$CITY" "$pack" --print-ids > place-ids.txt
@@ -110,6 +121,9 @@ jobs:
             --languages=en --exclude-ids --maxzoom=14 --force \
             --output="../web/public/packs/${CITY}.v1.pmtiles" 2>&1 | tail -40 | tee -a build.log
           ls -lh "../web/public/packs/${CITY}.v1.pmtiles" | tee -a build.log
+      - name: Quality check an on-demand city
+        if: startsWith(inputs.city, 'r') && (inputs.build == 'both' || inputs.build == 'pack')
+        run: uv run check-pack "../web/public/packs/${CITY}.v1.json" --routed 2>&1 | tee -a build.log
       - name: Push pack to a branch
         run: |
           branch="pack/${CITY}-${BUILD}-$(date -u +%Y%m%d-%H%M)"
