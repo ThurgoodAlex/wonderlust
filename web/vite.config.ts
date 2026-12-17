@@ -19,6 +19,7 @@ export default defineConfig({
     // (src/offline/offline.ts), in the cache named below, and served from it here.
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Wonderlust',
