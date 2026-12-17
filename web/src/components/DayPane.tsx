@@ -9,6 +9,7 @@ import {
 import { daySummary } from '../plan/outline';
 import { DayTimeline } from './DayTimeline';
 import { StarIcon } from './icons';
+import { useSheetPull } from './useSheetPull';
 
 type TimelineProps = ComponentProps<typeof DayTimeline>;
 
@@ -46,33 +47,9 @@ export function DayPane({
   ...timeline
 }: Props) {
   const { trip, view } = timeline;
-  const [tall, setTall] = useState(false);
+  // Three resting heights: a peek (handle and day title, most of the map), short and tall.
+  const [snap, setSnap] = useState<Snap>('short');
   const pane = useRef<HTMLElement>(null);
-  // Dragging the handle: the sheet follows the finger, then settles tall or short. A tap toggles.
-  const grab = useRef<{ y0: number; t0: number; h0: number } | null>(null);
-  const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const heights = () => ({ tall: window.innerHeight - 144, short: window.innerHeight * 0.48 });
-  const onGrab = (e: PointerEvent) => {
-    grab.current = { y0: e.clientY, t0: e.timeStamp, h0: pane.current?.offsetHeight ?? 0 };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const onDrag = (e: PointerEvent) => {
-    const g = grab.current;
-    if (!g || Math.abs(e.clientY - g.y0) < 6) return;
-    const h = heights();
-    setDragHeight(Math.min(h.tall, Math.max(h.short * 0.6, g.h0 - (e.clientY - g.y0))));
-  };
-  const onRelease = (e: PointerEvent) => {
-    const g = grab.current;
-    grab.current = null;
-    setDragHeight(null);
-    if (!g || e.type === 'pointercancel') return;
-    const dy = e.clientY - g.y0;
-    const speed = Math.abs(dy) / Math.max(1, e.timeStamp - g.t0);
-    if (Math.abs(dy) < 6) setTall(!tall);
-    else if (dy < -40 || (dy < -12 && speed > 0.4)) setTall(true);
-    else if (dy > 40 || (dy > 12 && speed > 0.4)) setTall(false);
-  };
   useEffect(() => {
     const el = pane.current;
     if (!el || !onHeight) return;
@@ -80,6 +57,41 @@ export function DayPane({
     observer.observe(el);
     return () => observer.disconnect();
   }, [onHeight]);
+  // Dragging the handle: the sheet follows the finger, then settles on the nearest resting
+  // height, allowing for a flick. A tap steps up, and from the top back down.
+  const grab = useRef<{ y0: number; t0: number; h0: number } | null>(null);
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  // Pulling the list down from its top lowers the sheet a step, rather than bouncing the page.
+  useSheetPull(scroller, {
+    onPull: () => undefined,
+    onEnd: (dy, speed) => {
+      if (dy > 60 || (dy > 24 && speed > 0.4)) setSnap(snap === 'tall' ? 'short' : 'peek');
+    },
+  });
+  const onGrab = (e: PointerEvent) => {
+    grab.current = { y0: e.clientY, t0: e.timeStamp, h0: pane.current?.offsetHeight ?? 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onDrag = (e: PointerEvent) => {
+    const g = grab.current;
+    if (!g || Math.abs(e.clientY - g.y0) < 6) return;
+    const h = snapHeights();
+    setDragHeight(Math.min(h.tall, Math.max(h.peek, g.h0 - (e.clientY - g.y0))));
+  };
+  const onRelease = (e: PointerEvent) => {
+    const g = grab.current;
+    grab.current = null;
+    setDragHeight(null);
+    if (!g || e.type === 'pointercancel') return;
+    const dy = e.clientY - g.y0;
+    if (Math.abs(dy) < 6) {
+      setSnap(snap === 'short' ? 'tall' : snap === 'peek' ? 'short' : 'short');
+      return;
+    }
+    const speed = dy / Math.max(1, e.timeStamp - g.t0);
+    setSnap(nearestSnap(g.h0 - dy - speed * 120));
+  };
 
   const mustSees = (view?.items ?? []).flatMap((item) =>
     item.kind === 'stop' && item.info?.mustSee ? [item] : [],
@@ -93,7 +105,7 @@ export function DayPane({
       className={
         sheet
           ? `wl-sheet-in pointer-events-auto absolute inset-x-0 bottom-16 z-10 flex flex-col rounded-t-[22px] bg-sheet shadow-[0_-8px_28px_-12px_rgb(0_0_0/0.45)] transition-[height] duration-300 ease-[var(--ease-spring)] lg:hidden ${
-              tall ? 'h-[calc(100dvh-9rem)]' : 'h-[48dvh]'
+              SNAP_CLASS[snap]
             }`
           : 'pointer-events-auto absolute top-16 bottom-0 left-[72px] z-10 hidden w-[420px] flex-col border-r border-rail bg-sheet lg:flex'
       }
@@ -101,8 +113,8 @@ export function DayPane({
       {sheet && (
         <button
           type="button"
-          aria-label={tall ? 'Show more map' : 'Show more of the day'}
-          aria-expanded={tall}
+          aria-label={snap === 'tall' ? 'Show more map' : 'Show more of the day'}
+          aria-expanded={snap === 'tall'}
           className="mx-auto flex h-10 w-full shrink-0 touch-none items-center justify-center"
           onPointerDown={onGrab}
           onPointerMove={onDrag}
@@ -111,7 +123,7 @@ export function DayPane({
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              setTall(!tall);
+              setSnap(snap === 'short' ? 'tall' : 'short');
             }
           }}
         >
@@ -147,7 +159,7 @@ export function DayPane({
           </div>
         )}
       </div>
-      <div data-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={scroller} data-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {line ?? (
           <>
             {lead}
@@ -156,6 +168,29 @@ export function DayPane({
         )}
       </div>
     </section>
+  );
+}
+
+type Snap = 'peek' | 'short' | 'tall';
+
+/** Peek leaves the handle and the day's title; the others match these classes. */
+const PEEK_PX = 148;
+const SNAP_CLASS: Record<Snap, string> = {
+  peek: 'h-[148px]',
+  short: 'h-[48dvh]',
+  tall: 'h-[calc(100dvh-9rem)]',
+};
+
+function snapHeights() {
+  return { peek: PEEK_PX, short: window.innerHeight * 0.48, tall: window.innerHeight - 144 };
+}
+
+/** The resting height nearest to a height the sheet is heading for. */
+function nearestSnap(height: number): Snap {
+  const h = snapHeights();
+  const order: Snap[] = ['peek', 'short', 'tall'];
+  return order.reduce((best, k) =>
+    Math.abs(h[k] - height) < Math.abs(h[best] - height) ? k : best,
   );
 }
 

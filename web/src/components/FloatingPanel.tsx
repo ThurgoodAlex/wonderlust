@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { CloseIcon } from './icons';
+import { useSheetPull } from './useSheetPull';
 
 interface Props {
   readonly title: string;
@@ -49,6 +50,16 @@ export function FloatingPanel({ title, rail = true, aboveTabs = false, onClose, 
     setPull(0);
   };
 
+  // Pulling down on the content while it's scrolled to the top does the same.
+  const scroller = useRef<HTMLDivElement>(null);
+  useSheetPull(scroller, {
+    onPull: setPull,
+    onEnd: (dy, speed, cancelled) => {
+      if (!cancelled && onClose && (dy > 70 || (dy > 24 && speed > 0.4))) onClose();
+      setPull(0);
+    },
+  });
+
   return (
     <section
       aria-label={title}
@@ -75,7 +86,9 @@ export function FloatingPanel({ title, rail = true, aboveTabs = false, onClose, 
           <CloseIcon />
         </button>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {children}
+      </div>
     </section>
   );
 }
