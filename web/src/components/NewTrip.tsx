@@ -63,16 +63,16 @@ export function NewTrip({ onCancel, onDone, solveSample, loadPack, onPreview }: 
 
   if (step === 'where') {
     return (
-      <section aria-label="New trip" className="flex min-h-full flex-col px-5 py-6">
+      <section aria-label="New trip" className="flex min-h-full flex-col px-5 py-4 sm:py-6">
         <p className={`${LABEL} text-muted`}>New trip</p>
-        <h2 className="mt-1 mb-5 pr-12 text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
+        <h2 className="mt-1 mb-3 pr-12 text-2xl sm:mb-5 sm:text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
           Where and when?
         </h2>
-        <div className="wl-sheet-in flex-1 space-y-6">
+        <div className="wl-sheet-in flex-1 space-y-4 sm:space-y-6">
           <CityPicker trip={draft} onChange={(change) => setDraft((t) => change(t))} />
           <DatesPicker trip={draft} onChange={(change) => setDraft((t) => change(t))} />
         </div>
-        <div className="mt-8 flex items-center gap-2">
+        <div className="mt-5 flex items-center gap-2 sm:mt-8">
           {onCancel && (
             <button type="button" className={BUTTON.quiet} onClick={onCancel}>
               Cancel

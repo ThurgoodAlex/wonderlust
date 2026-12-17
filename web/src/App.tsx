@@ -4,6 +4,7 @@ import { useReplay } from './board/useReplay';
 import { buildCardModel } from './card/model';
 import { BoardMap } from './components/BoardMap';
 import { AccountSection } from './components/AccountSection';
+import { Welcome } from './components/Welcome';
 import { BoardPanel } from './components/BoardPanel';
 import { FloatingPanel } from './components/FloatingPanel';
 import { RefreshIcon } from './components/icons';
@@ -216,7 +217,10 @@ export function App() {
 
   // With no trip yet, the app opens on New trip. Your trips still opens: sign-in is in there.
   const firstRun = planner.listed && !trip && !shared.trip;
-  const shown: Panel = shared.trip ? null : firstRun && panel !== 'trips' ? 'new' : panel;
+  const [started, setStarted] = useState(false);
+  const welcoming = firstRun && !started && panel !== 'trips';
+  const shown: Panel =
+    shared.trip || welcoming ? null : firstRun && panel !== 'trips' ? 'new' : panel;
   const open = (next: Panel) => {
     setPanel(next);
     setPlaying(false);
@@ -560,6 +564,7 @@ export function App() {
           </FloatingPanel>
         )}
 
+        {welcoming && <Welcome account={account} onStart={() => setStarted(true)} />}
         {shown === 'trips' && (
           <FloatingPanel
             rail={Boolean(trip && !firstRun)}

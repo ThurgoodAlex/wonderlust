@@ -50,7 +50,11 @@ export function CityPicker({ trip, onChange }: Props) {
             ? 'Tap a city to add or drop it'
             : 'Tap more cities to visit them in that order'}
         </p>
-        <div role="group" aria-label="Cities" className="grid grid-cols-2 gap-2">
+        <div
+          role="group"
+          aria-label="Cities"
+          className="grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2"
+        >
           {PACK_SOURCES.map((p) => {
             const at = order.get(p.source);
             const on = at !== undefined;
@@ -61,24 +65,26 @@ export function CityPicker({ trip, onChange }: Props) {
                 type="button"
                 aria-pressed={on}
                 disabled={!on && full && !demo && p.source !== 'demo'}
-                className={`flex min-h-14 items-center gap-2.5 rounded-md border-2 px-3 py-2.5 text-left transition duration-200 ease-[var(--ease-spring)] active:scale-95 disabled:opacity-40 ${
+                className={`flex min-h-11 items-center gap-1.5 rounded-md border-2 px-1.5 py-1.5 text-left sm:min-h-14 sm:gap-2.5 sm:px-3 sm:py-2.5 transition duration-200 ease-[var(--ease-spring)] active:scale-95 disabled:opacity-40 ${
                   on ? 'border-ink bg-ink text-white' : 'border-rail bg-sheet hover:border-ink'
-                } ${p.source === 'demo' ? 'col-span-2 border-dashed' : ''}`}
+                } ${p.source === 'demo' ? 'border-dashed sm:col-span-2' : ''}`}
                 onClick={() => tap(p.source)}
               >
                 <span
                   aria-hidden="true"
-                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-black ${
+                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-black sm:h-7 sm:w-7 sm:text-sm ${
                     on ? 'bg-sheet text-ink' : 'border-2 border-dashed border-muted text-muted'
                   }`}
                 >
                   {on ? multi ? at + 1 : <CheckIcon className="h-3.5 w-3.5" /> : '+'}
                 </span>
                 <span className="min-w-0 leading-tight">
-                  <span className="block truncate font-extrabold">{cityName(p.source)}</span>
+                  <span className="block truncate text-[13px] font-extrabold sm:text-base">
+                    {cityName(p.source)}
+                  </span>
                   {p.label !== cityName(p.source) && (
                     <span
-                      className={`block truncate text-xs ${on ? 'text-white/70' : 'text-muted'}`}
+                      className={`hidden truncate text-xs sm:block ${on ? 'text-white/70' : 'text-muted'}`}
                     >
                       {p.label.replace(/^.*\((.*)\)$/, '$1')}
                     </span>
