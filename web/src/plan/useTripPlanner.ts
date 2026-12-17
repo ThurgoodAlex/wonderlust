@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SolverClient, SolverError } from '../solver/client';
 import type { PackInfo, PackSource, Solved } from '../solver/protocol';
+import { rememberCity } from './onDemand';
 import type { SearchHit } from '../solver/search';
 import { deleteTrip, listTrips, saveTrip } from '../storage/trips';
 import { moveNote, type Move } from './move';
@@ -93,6 +94,7 @@ export function useTripPlanner() {
     try {
       const info = await client.call({ type: 'load', source });
       known.current = { ...known.current, [source]: info };
+      rememberCity(source, { name: info.city, country: info.country });
       setPacks(known.current);
       return info;
     } catch (error) {

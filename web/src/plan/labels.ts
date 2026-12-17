@@ -1,5 +1,6 @@
 import { INTERESTS, type Budget, type Interest, type Pace } from '@wonderlust/engine';
 import { PACK_SOURCES } from '../solver/packs';
+import { knownCity } from './onDemand';
 import type { PackSource } from '../solver/protocol';
 import { dateOfDay, tripDays, type Trip } from './trip';
 
@@ -37,6 +38,8 @@ const YEAR = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'UTC'
 /** A city's short name, e.g. `New York` (the pack list's label can say more). */
 export function cityName(source: PackSource): string {
   if (source === 'demo') return 'Demo city';
+  const city = knownCity(source);
+  if (city) return city.name;
   const label = PACK_SOURCES.find((p) => p.source === source)?.label ?? source;
   return label.replace(/ \(.*\)$/, '');
 }

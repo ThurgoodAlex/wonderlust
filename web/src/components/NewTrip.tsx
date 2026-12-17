@@ -18,6 +18,7 @@ import type { PackInfo, PackSource, PlaceInfo, Solved } from '../solver/protocol
 import { dayColor } from './dayColors';
 import { ArrowIcon, BackIcon, CheckIcon, CloseIcon } from './icons';
 import { MustSeeList } from './MustSeesPanel';
+import type { CityBuilder } from '../plan/useCityBuilder';
 import { CitySearch } from './CitySearch';
 import { DatesPicker } from './PreferencesPanel';
 import { BUTTON, LABEL } from './styles';
@@ -45,6 +46,8 @@ interface Props {
   readonly loadPack: (source: PackSource) => Promise<PackInfo | null>;
   /** The sample day in front, for the map behind the panel. */
   readonly onPreview: (preview: Preview | null) => void;
+  /** Finds and builds cities that aren't ready yet (ADR-019). */
+  readonly cityBuilder?: CityBuilder;
 }
 
 /** A sample day on the map behind New trip, and the city it's planned in. */
@@ -58,7 +61,14 @@ export interface Preview {
  * planned in that city. What you love tells the planner what you're into (no form to fill).
  * Last, tick the must-sees of every city, so the first plan is already built around them.
  */
-export function NewTrip({ onCancel, onDone, solveSample, loadPack, onPreview }: Props) {
+export function NewTrip({
+  onCancel,
+  onDone,
+  solveSample,
+  loadPack,
+  onPreview,
+  cityBuilder,
+}: Props) {
   const [draft, setDraft] = useState(() => newTrip('prague', crypto.randomUUID(), new Date()));
   const [step, setStep] = useState<'where' | 'taste' | 'mustSees'>('where');
 
@@ -70,7 +80,11 @@ export function NewTrip({ onCancel, onDone, solveSample, loadPack, onPreview }: 
           Where are you going?
         </h2>
         <div className="wl-sheet-in flex-1 space-y-4 sm:space-y-6">
-          <CitySearch trip={draft} onChange={(change) => setDraft((t) => change(t))} />
+          <CitySearch
+            trip={draft}
+            onChange={(change) => setDraft((t) => change(t))}
+            {...(cityBuilder ? { builder: cityBuilder } : {})}
+          />
           <DatesPicker trip={draft} onChange={(change) => setDraft((t) => change(t))} />
         </div>
         <div className="mt-5 flex items-center gap-2 sm:mt-8">

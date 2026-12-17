@@ -1,3 +1,4 @@
+import type { CityState } from '../plan/cityBuild';
 import type { Trip } from '../plan/trip';
 import type { PutResult, RemoteTrip, SyncApi } from './engine';
 
@@ -67,6 +68,15 @@ export class Api implements SyncApi {
 
   async revokeShare(shareId: string): Promise<void> {
     await this.call('DELETE', `/shares/${shareId}`);
+  }
+
+  /** Ask for a city nobody has built yet to be built (ADR-019), or learn its state. */
+  async requestCity(id: string): Promise<CityState> {
+    return (await this.call('POST', '/cities', { id })) as unknown as CityState;
+  }
+
+  async cityStatus(id: string): Promise<CityState> {
+    return (await this.call('GET', `/cities/${id}`)) as unknown as CityState;
   }
 
   async deleteAccount(): Promise<void> {

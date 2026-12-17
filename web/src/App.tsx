@@ -49,6 +49,7 @@ import {
 import { stopKey, useTripPlanner, type Status } from './plan/useTripPlanner';
 import type { PackInfo } from './solver/protocol';
 import { forkTrip, loadShared, ShareGoneError, shareIdFrom, type SharedTrip } from './sync/share';
+import { useCityBuilder } from './plan/useCityBuilder';
 import { useAccount, type Account } from './sync/useAccount';
 
 /** How long Play the day stays on each stop. */
@@ -58,6 +59,7 @@ export function App() {
   const planner = useTripPlanner();
   const { trip, packs, status, notice } = planner;
   const account = useAccount(planner.syncedChanges);
+  const cityBuilder = useCityBuilder(account.api);
   const shared = useSharedTrip();
   const [panel, setPanel] = useState<Panel>(null);
   const [cardOpen, setCardOpen] = useState(false);
@@ -599,6 +601,7 @@ export function App() {
               solveSample={planner.solveSample}
               loadPack={planner.loadPack}
               onPreview={setPreview}
+              cityBuilder={cityBuilder}
               onCancel={firstRun ? null : () => open('trips')}
               onDone={(fresh) => {
                 // Must-sees were picked in New trip, so the first plan is built around them.

@@ -1,6 +1,7 @@
 import { formatTime, haversineMeters } from '@wonderlust/engine';
 import { dayColor } from '../components/dayColors';
 import { cityName, routeName } from '../plan/labels';
+import { knownCity } from '../plan/onDemand';
 import {
   calendarDays,
   dateOfDay,
@@ -17,14 +18,24 @@ import type { PackSource } from '../solver/protocol';
  */
 
 /** Where each pack's city is. The demo pack is fictional, so it never counts. */
-export const PACK_PLACES: Readonly<Record<PackSource, { city: string; country: string } | null>> = {
+const CURATED_PLACES: Readonly<Record<string, { city: string; country: string }>> = {
   prague: { city: 'Prague', country: 'Czechia' },
   vienna: { city: 'Vienna', country: 'Austria' },
   salzburg: { city: 'Salzburg', country: 'Austria' },
   munich: { city: 'Munich', country: 'Germany' },
   'new-york': { city: 'New York', country: 'United States' },
-  demo: null,
 };
+
+const COUNTRY_NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
+
+/** Where a pack's city is; null for the fictional demo and for cities we don't know yet. */
+export function packPlace(source: PackSource): { city: string; country: string } | null {
+  const curated = CURATED_PLACES[source];
+  if (curated) return curated;
+  const city = knownCity(source);
+  if (!city?.country) return null;
+  return { city: city.name, country: COUNTRY_NAMES.of(city.country) ?? city.country };
+}
 
 /**
  * Straight-line distance between visits, times the pack's detour factor, as walked
@@ -91,7 +102,7 @@ const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
 
 /** `today` is the local date, `YYYY-MM-DD`. */
 export function buildBoard(trips: readonly Trip[], today: string): Board {
-  const real = trips.filter((t) => t.legs.some((leg) => PACK_PLACES[leg.source] !== null));
+  const real = trips.filter((t) => t.legs.some((leg) => packPlace(leg.source) !== null));
   const boardTrips = real
     .map((trip) => boardTrip(trip, today))
     .filter((t) => t.visitedCount > 0 || t.upcoming)
@@ -116,7 +127,7 @@ export function buildBoard(trips: readonly Trip[], today: string): Board {
 function visitedPlaces(trip: Trip): { city: string; country: string }[] {
   const dates = new Set(Object.values(trip.visited).map((v) => v.date));
   return trip.legs.flatMap((leg, i) => {
-    const place = PACK_PLACES[leg.source];
+    const place = packPlace(leg.source);
     const start = legStart(trip, i);
     const days = Array.from({ length: leg.days }, (_, d) =>
       dateOfDay(trip.startDate, start + d)
@@ -134,7 +145,7 @@ function boardTrip(trip: Trip, today: string): BoardTrip {
     id: trip.id,
     title: tripTitle(trip, city),
     city,
-    sources: trip.legs.map((leg) => leg.source).filter((s) => PACK_PLACES[s] !== null),
+    sources: trip.legs.map((leg) => leg.source).filter((s) => packPlace(s) !== null),
     startDate: trip.startDate,
     route: tripRoute(trip),
     visitedCount,

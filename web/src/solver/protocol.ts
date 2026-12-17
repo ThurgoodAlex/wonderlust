@@ -10,8 +10,19 @@ import type {
 } from '@wonderlust/engine';
 import type { SearchHit } from './search';
 
-/** Where a city pack comes from. Real packs are static files built by `packs/`. */
-export type PackSource = 'prague' | 'vienna' | 'salzburg' | 'munich' | 'new-york' | 'demo';
+/** A city built on demand (ADR-019): `r` and its OpenStreetMap relation id, e.g. `r5400890`. */
+export type OnDemandSource = `r${number}`;
+
+/**
+ * Where a city pack comes from. Curated packs are static files built by `packs/`; any other
+ * city is built the first time someone asks for it.
+ */
+export type PackSource =
+  'prague' | 'vienna' | 'salzburg' | 'munich' | 'new-york' | 'demo' | OnDemandSource;
+
+export function isOnDemand(source: string): source is OnDemandSource {
+  return /^r[1-9][0-9]{0,11}$/.test(source);
+}
 
 export interface PackInfo {
   readonly source: PackSource;
