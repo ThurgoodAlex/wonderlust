@@ -594,7 +594,7 @@ export function App() {
           <FloatingPanel
             rail={Boolean(trip && !firstRun)}
             title="New trip"
-            onClose={firstRun ? null : () => open(null)}
+            onClose={firstRun ? () => setStarted(false) : () => open(null)}
           >
             <NewTrip
               solveSample={planner.solveSample}
