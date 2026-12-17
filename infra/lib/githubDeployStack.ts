@@ -2,7 +2,11 @@ import { CfnOutput, Duration, Stack, type StackProps, aws_iam as iam } from 'aws
 import type { Construct } from 'constructs';
 
 export interface GitHubDeployProps extends StackProps {
-  /** `owner/name` of the repository allowed to deploy. */
+  /**
+   * The repository allowed to deploy, as GitHub names it in the OIDC subject. Repositories created
+   * since mid-2026 carry permanent ids: `owner@ownerId/name@repoId`. Look it up with
+   * `gh api repos/{owner}/{name}/actions/oidc/customization/sub`.
+   */
   readonly repository: string;
   /** An existing GitHub OIDC provider's ARN; an account can only have one. */
   readonly oidcProviderArn: string | null;

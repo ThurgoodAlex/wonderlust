@@ -10,7 +10,9 @@ const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_
 new WonderlustStack(app, `Wonderlust-${settings.stage}`, settings, { env });
 new GitHubDeployStack(app, 'WonderlustGitHubDeploy', {
   env,
-  repository: String(app.node.tryGetContext('githubRepository') ?? 'ThurgoodAlex/wonderlust'),
+  repository: String(
+    app.node.tryGetContext('githubRepository') ?? 'ThurgoodAlex@122423724/wonderlust@1497085604',
+  ),
   oidcProviderArn: (app.node.tryGetContext('githubOidcProviderArn') as string | undefined) ?? null,
 });
 Tags.of(app).add('project', 'wonderlust');
