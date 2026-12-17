@@ -214,9 +214,9 @@ export function App() {
   );
   const board = useMemo(() => buildBoard(allTrips, today), [allTrips, today]);
 
-  // With no trip yet, the app opens on New trip and there's nothing to go back to.
+  // With no trip yet, the app opens on New trip. Your trips still opens: sign-in is in there.
   const firstRun = planner.listed && !trip && !shared.trip;
-  const shown: Panel = shared.trip ? null : firstRun ? 'new' : panel;
+  const shown: Panel = shared.trip ? null : firstRun && panel !== 'trips' ? 'new' : panel;
   const open = (next: Panel) => {
     setPanel(next);
     setPlaying(false);
@@ -346,7 +346,7 @@ export function App() {
             canShare={Boolean(trip && isPlanned(trip) && !busy)}
             offline={offline}
             onTab={onTab}
-            onPanel={(p) => (firstRun ? undefined : open(p))}
+            onPanel={open}
             onShare={() => setCardOpen(true)}
           />
         }

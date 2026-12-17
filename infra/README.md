@@ -8,13 +8,14 @@ the app works fully signed out and offline.
 CloudFront ─┬─ /            → S3 site bucket: the web app, its city packs, config.json
             ├─ /s/{shareId} → S3 shares bucket: share snapshots (public, read-only)
             └─ /api/*       → API Gateway HTTP API (Cognito JWT) → one Lambda → DynamoDB
-Cognito user pool (Lite): email + password, optional Google and Apple, hosted sign-in with PKCE
+Cognito user pool (Essentials): email + password, optional Google and Apple, hosted sign-in with PKCE
 ```
 
 | Path                       | What                                                              |
 | -------------------------- | ----------------------------------------------------------------- |
 | `bin/app.ts`               | CDK app: `Wonderlust-{stage}` and `WonderlustGitHubDeploy` stacks |
 | `lib/wonderlustStack.ts`   | Every resource, the caps and the outputs                          |
+| `lib/signInBranding.ts`    | Look of the hosted sign-in pages; images in `assets/`             |
 | `lib/githubDeployStack.ts` | OIDC role GitHub Actions assumes from `main`; no keys in GitHub   |
 | `src/api/service.ts`       | API rules: revisions, 409 conflicts, quotas, share snapshots      |
 | `src/api/router.ts`        | HTTP API event → service call                                     |

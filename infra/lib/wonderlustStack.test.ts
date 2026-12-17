@@ -18,13 +18,22 @@ describe('WonderlustStack', () => {
     template = synth({ alertEmail: 'alerts@example.com' });
   });
 
-  it('caps sign-ups with a pre-sign-up trigger on a Lite user pool', () => {
+  it('caps sign-ups with a pre-sign-up trigger on the user pool', () => {
     template.hasResourceProperties('AWS::Cognito::UserPool', {
-      UserPoolTier: 'LITE',
       LambdaConfig: { PreSignUp: Match.anyValue() },
     });
     template.hasResourceProperties('AWS::Lambda::Function', {
       Environment: { Variables: { MAX_USERS: '5000' } },
+    });
+  });
+
+  it('styles the hosted sign-in pages to match the app', () => {
+    // Branding needs the Essentials plan and the newer managed login (version 2).
+    template.hasResourceProperties('AWS::Cognito::UserPool', { UserPoolTier: 'ESSENTIALS' });
+    template.hasResourceProperties('AWS::Cognito::UserPoolDomain', { ManagedLoginVersion: 2 });
+    template.hasResourceProperties('AWS::Cognito::ManagedLoginBranding', {
+      ClientId: Match.anyValue(),
+      Assets: Match.arrayWith([Match.objectLike({ Category: 'FORM_LOGO' })]),
     });
   });
 

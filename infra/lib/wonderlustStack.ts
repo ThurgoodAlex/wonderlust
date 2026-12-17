@@ -26,6 +26,7 @@ import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import type { Construct } from 'constructs';
 import { fileURLToPath } from 'node:url';
+import { SIGN_IN_SETTINGS, signInAssets } from './signInBranding';
 import type { Settings } from './settings';
 
 const SOURCE = fileURLToPath(new URL('../src/', import.meta.url));
@@ -80,7 +81,8 @@ export class WonderlustStack extends Stack {
     );
 
     const pool = new cognito.UserPool(this, 'Users', {
-      featurePlan: cognito.FeaturePlan.LITE,
+      // Lite can't style the sign-in pages. Both plans are free to 10,000 monthly users.
+      featurePlan: cognito.FeaturePlan.ESSENTIALS,
       selfSignUpEnabled: true,
       signInAliases: { email: true },
       autoVerify: { email: true },
@@ -93,6 +95,7 @@ export class WonderlustStack extends Stack {
     });
     const domain = pool.addDomain('Domain', {
       cognitoDomain: { domainPrefix: settings.authDomainPrefix },
+      managedLoginVersion: cognito.ManagedLoginVersion.NEWER_MANAGED_LOGIN,
     });
 
     const providers: cognito.UserPoolClientIdentityProvider[] = [
@@ -245,6 +248,12 @@ export class WonderlustStack extends Stack {
       enableTokenRevocation: true,
     });
     for (const idp of idps) client.node.addDependency(idp);
+    new cognito.CfnManagedLoginBranding(this, 'SignInBranding', {
+      userPoolId: pool.userPoolId,
+      clientId: client.userPoolClientId,
+      settings: SIGN_IN_SETTINGS,
+      assets: signInAssets(),
+    });
 
     const authorizer = new HttpUserPoolAuthorizer('Cognito', pool, { userPoolClients: [client] });
     const integration = new HttpLambdaIntegration('Api', apiFn);
