@@ -12,6 +12,8 @@ import {
   isoDate,
   legStart,
   moveLeg,
+  moveTargets,
+  moveToDay,
   reorderLeg,
   toggleCity,
   nextStop,
@@ -114,6 +116,26 @@ describe('trip', () => {
     expect(pinned.legs[0]?.pins).toEqual([{ place: 3, dayIndex: 0 }]);
     expect(togglePin(pinned, day, 3).legs[0]?.pins).toEqual([]);
     expect(removePlace(pinned, 0, 3).legs[0]).toMatchObject({ pins: [], exclude: [3] });
+  });
+
+  it('moves a stop to another day by pinning it there, leaving other pins alone', () => {
+    const pinned = togglePin(
+      togglePin(trip, { leg: 0, dayIndex: 0 }, 3),
+      { leg: 0, dayIndex: 0 },
+      4,
+    );
+    const moved = moveToDay(pinned, 0, 3, 2);
+    expect(moved.legs[0]?.pins).toEqual([
+      { place: 4, dayIndex: 0 },
+      { place: 3, dayIndex: 2 },
+    ]);
+    expect(moveToDay(trip, 0, 7, 1).legs[0]?.pins).toEqual([{ place: 7, dayIndex: 1 }]);
+  });
+
+  it("offers the other days of the stop's own city as places to move it", () => {
+    expect(moveTargets(trip, { leg: 0, dayIndex: 1 })).toEqual([0, 2]);
+    const route = withLegDays(addLeg(trip, 'vienna'), 1, 2);
+    expect(moveTargets(route, { leg: 1, dayIndex: 0 })).toEqual([1]);
   });
 
   it('clamps the number of days and drops pins past the end', () => {

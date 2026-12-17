@@ -101,6 +101,13 @@ export const GlobeIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Two arrows, swapping places: move to another day. */
+export const MoveIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />
+  </Icon>
+);
+
 export const ArrowIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M5 12h14M13 6l6 6-6 6" />

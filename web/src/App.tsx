@@ -509,6 +509,10 @@ export function App() {
             }}
             onPin={planner.togglePin}
             onRemove={planner.removeStop}
+            onMove={(move) => {
+              setPlaying(false);
+              planner.moveStop(move);
+            }}
             onNote={(osmId, note) => planner.updateDetails((t) => setNote(t, osmId, note))}
             onVisited={(stop, at) =>
               planner.updateDetails((t) =>

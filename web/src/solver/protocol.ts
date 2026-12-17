@@ -79,6 +79,15 @@ export type SolverCall =
       readonly plan: Plan;
       readonly dayIndex: number;
     }
+  /** Move a stop to another day; both days are re-planned (engine `moveStop`). */
+  | {
+      readonly type: 'moveStop';
+      readonly source: PackSource;
+      readonly request: PlanRequest;
+      readonly plan: Plan;
+      readonly place: number;
+      readonly toDay: number;
+    }
   | {
       readonly type: 'replanRestOfDay';
       readonly source: PackSource;

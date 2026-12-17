@@ -1,6 +1,7 @@
 // Runs the engine off the main thread so the UI stays responsive while plans are solved.
 import {
   describePlace,
+  moveStop,
   replanDay,
   replanRestOfDay,
   solvePlan,
@@ -114,6 +115,10 @@ async function handle(
   const current = pack;
   if (message.type === 'places') return placesOf(current, message.plan);
   if (message.type === 'solve') return solved(current, () => solvePlan(current, message.request));
+  if (message.type === 'moveStop') {
+    const { request, plan, place, toDay } = message;
+    return solved(current, () => moveStop(current, request, plan, place, toDay));
+  }
   if (message.type === 'replanRestOfDay') {
     const { request, plan, dayIndex, now, adjust, from } = message;
     const options = { now, adjust, ...(from && { from }) };

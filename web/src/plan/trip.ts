@@ -298,6 +298,23 @@ export function togglePin(trip: Trip, part: LegDay, place: number): Trip {
   }));
 }
 
+/**
+ * Move a planned stop to another day of its city: it is pinned there, so later re-plans keep it
+ * on that day. Only the stop's own pin changes; pins of other places stay.
+ */
+export function moveToDay(trip: Trip, legIndex: number, place: number, toDay: number): Trip {
+  return withLeg(trip, legIndex, (leg) => ({
+    ...leg,
+    pins: [...leg.pins.filter((p) => p.place !== place), { place, dayIndex: toDay }],
+  }));
+}
+
+/** The other days of a stop's city it can move to, as 0-based days of that city. */
+export function moveTargets(trip: Pick<Trip, 'legs'>, part: LegDay): number[] {
+  const days = trip.legs[part.leg]?.days ?? 0;
+  return Array.from({ length: days }, (_, i) => i).filter((i) => i !== part.dayIndex);
+}
+
 /** Fewest calendar days a leg can have: one night, when the trip has more than one city. */
 export function minLegDays(trip: Pick<Trip, 'legs'>): number {
   return trip.legs.length > 1 ? 2 : 1;

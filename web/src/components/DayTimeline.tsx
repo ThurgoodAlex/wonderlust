@@ -9,9 +9,17 @@ import {
   type RestOfDayAdjust,
   type Weekday,
 } from '@wonderlust/engine';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import type { DayItem, DayView } from '../plan/dayView';
+import type { Move } from '../plan/move';
 import { freeTimeBefore } from '../plan/labels';
 import type { PackInfos } from '../plan/route';
 import { calendarIndex, type LegDay, type Transfer, type Trip } from '../plan/trip';
@@ -21,6 +29,7 @@ import { cityName } from '../plan/labels';
 import {
   CheckIcon,
   CloseIcon,
+  MoveIcon,
   HomeIcon,
   NoteIcon,
   PinIcon,
@@ -29,6 +38,8 @@ import {
   TrainIcon,
   WalkIcon,
 } from './icons';
+import { MoveChooser, MoveTray } from './MoveStop';
+import { useStopDrag } from './useStopDrag';
 import { Photo } from './Photo';
 import { TransferCard } from './TransferCard';
 
@@ -56,6 +67,8 @@ interface Props {
   readonly onCurrent: (key: string) => void;
   readonly onPin: (part: LegDay, place: number) => void;
   readonly onRemove: (part: LegDay, place: number) => void;
+  /** Move a stop to another day of its city: by dragging it, or with Move. */
+  readonly onMove: (move: Move) => void;
   readonly onNote: (osmId: string, note: string) => void;
   readonly onVisited: (stop: PlannedStop, part: LegDay) => void;
   readonly onTransfer: (index: number, change: Partial<Transfer>) => void;
@@ -78,6 +91,12 @@ export function DayTimeline(props: Props) {
   const rows = useRef(new Map<string, HTMLElement>());
   const items = view?.items ?? [];
   const stopCount = items.filter((i) => i.kind === 'stop').length;
+  const { onMove } = props;
+  const drag = useStopDrag(
+    ({ part, place, name }, toDay) =>
+      onMove({ leg: part.leg, place, name, fromDay: part.dayIndex, toDay }),
+    !props.busy,
+  );
 
   // Keep the open row in view when it changes from elsewhere (map, Play the day, a new day).
   useEffect(() => {
@@ -100,6 +119,7 @@ export function DayTimeline(props: Props) {
 
   return (
     <div className="pb-6">
+      {drag.dragging && <MoveTray trip={props.trip} dragging={drag.dragging} />}
       {props.shift && <ShiftNote {...props.shift} />}
       {stopCount > 0 && (
         <div className="flex flex-wrap items-center gap-2 px-4 pb-2">
@@ -194,6 +214,17 @@ export function DayTimeline(props: Props) {
                   first={firstHere && !out}
                   last={lastHere && !back}
                   setRef={setRef(item.key)}
+                  held={
+                    drag.dragging?.part === item.part && drag.dragging.place === item.stop.place
+                  }
+                  onPress={(event) =>
+                    drag.press(event, {
+                      part: item.part,
+                      place: item.stop.place,
+                      name: item.stop.name,
+                    })
+                  }
+                  wasDrag={drag.wasDrag}
                 />
                 {back && (
                   <>
@@ -308,6 +339,10 @@ function StopRow({
   onRemove,
   onNote,
   onVisited,
+  onMove,
+  held,
+  onPress,
+  wasDrag,
 }: Props & {
   item: Extract<DayItem, { kind: 'stop' }>;
   color: string;
@@ -315,11 +350,16 @@ function StopRow({
   first: boolean;
   last: boolean;
   setRef: (el: HTMLElement | null) => void;
+  /** This stop is being dragged to another day. */
+  held: boolean;
+  onPress: (event: PointerEvent<HTMLButtonElement>) => void;
+  wasDrag: () => boolean;
 }) {
   const { stop, info, part, number, key } = item;
   const note = trip.notes[stop.osmId] ?? '';
   const visited = stop.osmId in trip.visited;
   const [editing, setEditing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const fresh = changed.has(key);
   const description = info?.description;
   const kind = description?.kind ?? CATEGORY_LABELS[stop.category];
@@ -336,13 +376,26 @@ function StopRow({
       aria-current={on ? 'true' : undefined}
       className={`relative rounded-[16px] transition-[background-color,box-shadow] duration-200 ${
         on ? 'bg-sheet shadow-[0_0_0_2.5px_var(--color-ink)]' : 'hover:bg-steel/50'
-      } ${fresh ? 'wl-fresh' : ''}`}
+      } ${fresh ? 'wl-fresh' : ''} ${held ? 'opacity-40' : ''}`}
     >
       <button
         type="button"
         aria-expanded={on}
-        className="flex w-full items-stretch gap-2 rounded-[16px] px-0 py-2 text-left"
-        onClick={() => onCurrent(key)}
+        title="Drag to another day to move it"
+        className="flex w-full items-stretch gap-2 rounded-[16px] px-0 py-2 text-left select-none [-webkit-touch-callout:none]"
+        onPointerDown={onPress}
+        onContextMenu={(e) => {
+          // A long press picks the stop up to drag; it shouldn't also open the phone's menu.
+          if (
+            e.nativeEvent instanceof globalThis.PointerEvent &&
+            e.nativeEvent.pointerType === 'touch'
+          ) {
+            e.preventDefault();
+          }
+        }}
+        onClick={() => {
+          if (!wasDrag()) onCurrent(key);
+        }}
       >
         <span
           className={`${TIME_COLUMN} shrink-0 pt-1.5 text-right text-xs font-extrabold tabular-nums`}
@@ -456,6 +509,14 @@ function StopRow({
               onClick={() => onPin(part, stop.place)}
             />
             <Action
+              icon={<MoveIcon />}
+              label="Move"
+              active={moving}
+              title="Move it to another day; you can also drag it onto one"
+              disabled={busy}
+              onClick={() => setMoving(!moving)}
+            />
+            <Action
               icon={<NoteIcon />}
               label="Note"
               title="Notes are saved on this device"
@@ -469,6 +530,23 @@ function StopRow({
               onClick={() => onRemove(part, stop.place)}
             />
           </div>
+          {moving && (
+            <MoveChooser
+              trip={trip}
+              part={part}
+              busy={busy}
+              onMove={(toDay) => {
+                setMoving(false);
+                onMove({
+                  leg: part.leg,
+                  place: stop.place,
+                  name: stop.name,
+                  fromDay: part.dayIndex,
+                  toDay,
+                });
+              }}
+            />
+          )}
         </div>
       )}
       {!on && note && (
@@ -620,8 +698,17 @@ function ChangeToday(props: { busy: boolean; onAdjust: (adjust: RestOfDayAdjust)
 
 /** What the last change to today did, with Undo. */
 function ShiftNote(props: { text: string; onUndo: (() => void) | null; onClose: () => void }) {
+  const note = useRef<HTMLDivElement>(null);
+  // A change made further down the day (a moved stop) shouldn't leave its Undo out of sight.
+  useEffect(() => {
+    note.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [props.text]);
   return (
-    <div role="status" className="wl-rise-in mx-4 mb-2 flex items-start gap-2">
+    <div
+      ref={note}
+      role="status"
+      className="wl-rise-in mx-4 mb-2 flex scroll-mt-2 items-start gap-2"
+    >
       <p className="flex-1 rounded-[14px] bg-ink px-3.5 py-2.5 text-xs leading-snug font-semibold text-white">
         {props.text}
       </p>

@@ -51,6 +51,7 @@ export {
 } from './solver/lodging';
 export type { HomeLeg } from './solver/lodging';
 export { replanDay } from './solver/replan';
+export { moveStop } from './solver/move';
 export { replanRestOfDay } from './solver/restOfDay';
 export type { RestOfDayAdjust, RestOfDayOptions } from './solver/restOfDay';
 export { describeShift } from './explain/shift';

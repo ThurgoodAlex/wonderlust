@@ -30,6 +30,20 @@ export function replanDay(
   plan: Plan,
   dayIndex: number,
 ): Plan {
+  return replanDayFirst(pack, request, plan, dayIndex, []);
+}
+
+/**
+ * `replanDay`, placing `first` before the day's other stops, so that when the day can't hold
+ * everything it is one of the planner's own stops that goes, not these.
+ */
+export function replanDayFirst(
+  pack: CityPack,
+  request: PlanRequest,
+  plan: Plan,
+  dayIndex: number,
+  first: readonly number[],
+): Plan {
   const current = plan.days[dayIndex];
   if (!current) throw new RangeError(`no day ${dayIndex} in the plan`);
 
@@ -43,7 +57,7 @@ export function replanDay(
       .map((p) => p.place),
   );
   const kept = current.stops.map((s) => s.place).filter((p) => !excluded.has(p));
-  const fixed = [...new Set([...kept, ...userPins])].filter((p) => !elsewhere.has(p));
+  const fixed = [...new Set([...first, ...userPins, ...kept])].filter((p) => !elsewhere.has(p));
 
   const weekday: Weekday = current.weekday;
   const ctx = dayContext(pack, request, dayIndex, weekday, createWalkMinutes(pack));

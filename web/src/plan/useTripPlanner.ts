@@ -10,11 +10,13 @@ import { SolverClient, SolverError } from '../solver/client';
 import type { PackInfo, PackSource, Solved } from '../solver/protocol';
 import type { SearchHit } from '../solver/search';
 import { deleteTrip, listTrips, saveTrip } from '../storage/trips';
+import { moveNote, type Move } from './move';
 import { legRequest, type PackInfos } from './route';
 import {
   fasterDay,
   isoDate,
   isPlanned,
+  moveToDay,
   newLeg,
   newPlaces,
   removePlace,
@@ -260,6 +262,36 @@ export function useTripPlanner() {
     [apply, fail],
   );
 
+  /** Move a stop to another day of its city; both days are re-planned, with Undo. */
+  const moveStop = useCallback(
+    async (before: Trip, move: Move) => {
+      const client = solver.current;
+      const leg = before.legs[move.leg];
+      if (!client || !leg?.plan) return;
+      const call = ++latestCall.current;
+      const next = moveToDay(before, move.leg, move.place, move.toDay);
+      setTrip(next);
+      setStatus({ kind: 'solving' });
+      try {
+        const solved = await client.call({
+          type: 'moveStop',
+          source: leg.source,
+          request: legRequest(next, move.leg, known.current),
+          plan: leg.plan,
+          place: move.place,
+          toDay: move.toDay,
+        });
+        apply(call, next, new Map([[move.leg, solved]]), before, false, solved.milliseconds);
+        if (call === latestCall.current) {
+          setShift({ before, text: moveNote(before, move, leg.plan, solved.plan) });
+        }
+      } catch (error) {
+        fail(call, error);
+      }
+    },
+    [apply, fail],
+  );
+
   // First load: open the trip that's on today, else the most recent one. With no trips yet,
   // nothing opens and the app starts a new one with the user.
   useEffect(() => {
@@ -363,6 +395,10 @@ export function useTripPlanner() {
       setShift(null);
     },
     dismissShift: () => setShift(null),
+    /** Move a stop to another day of its city (drag between days). */
+    moveStop: (move: Move) => {
+      if (trip) void moveStop(trip, move);
+    },
     togglePin: (part: LegDay, place: number) => {
       if (trip) void replanDays(togglePin(trip, part, place), [part]);
     },
