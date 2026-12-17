@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { daySummary } from '../plan/outline';
 import { DayTimeline } from './DayTimeline';
 import { StarIcon } from './icons';
@@ -41,6 +48,31 @@ export function DayPane({
   const { trip, view } = timeline;
   const [tall, setTall] = useState(false);
   const pane = useRef<HTMLElement>(null);
+  // Dragging the handle: the sheet follows the finger, then settles tall or short. A tap toggles.
+  const grab = useRef<{ y0: number; t0: number; h0: number } | null>(null);
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
+  const heights = () => ({ tall: window.innerHeight - 144, short: window.innerHeight * 0.48 });
+  const onGrab = (e: PointerEvent) => {
+    grab.current = { y0: e.clientY, t0: e.timeStamp, h0: pane.current?.offsetHeight ?? 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onDrag = (e: PointerEvent) => {
+    const g = grab.current;
+    if (!g || Math.abs(e.clientY - g.y0) < 6) return;
+    const h = heights();
+    setDragHeight(Math.min(h.tall, Math.max(h.short * 0.6, g.h0 - (e.clientY - g.y0))));
+  };
+  const onRelease = (e: PointerEvent) => {
+    const g = grab.current;
+    grab.current = null;
+    setDragHeight(null);
+    if (!g || e.type === 'pointercancel') return;
+    const dy = e.clientY - g.y0;
+    const speed = Math.abs(dy) / Math.max(1, e.timeStamp - g.t0);
+    if (Math.abs(dy) < 6) setTall(!tall);
+    else if (dy < -40 || (dy < -12 && speed > 0.4)) setTall(true);
+    else if (dy > 40 || (dy > 12 && speed > 0.4)) setTall(false);
+  };
   useEffect(() => {
     const el = pane.current;
     if (!el || !onHeight) return;
@@ -56,6 +88,7 @@ export function DayPane({
   return (
     <section
       ref={pane}
+      style={dragHeight !== null ? { height: dragHeight, transition: 'none' } : undefined}
       aria-label="The day"
       className={
         sheet
@@ -70,8 +103,17 @@ export function DayPane({
           type="button"
           aria-label={tall ? 'Show more map' : 'Show more of the day'}
           aria-expanded={tall}
-          className="mx-auto flex h-6 w-24 shrink-0 items-center justify-center"
-          onClick={() => setTall(!tall)}
+          className="mx-auto flex h-10 w-full shrink-0 touch-none items-center justify-center"
+          onPointerDown={onGrab}
+          onPointerMove={onDrag}
+          onPointerUp={onRelease}
+          onPointerCancel={onRelease}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setTall(!tall);
+            }
+          }}
         >
           <span aria-hidden="true" className="h-1.5 w-11 rounded-full bg-rail" />
         </button>

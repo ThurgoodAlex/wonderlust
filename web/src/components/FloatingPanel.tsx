@@ -26,31 +26,38 @@ export function FloatingPanel({ title, rail = true, aboveTabs = false, onClose, 
   }, [onClose]);
 
   // On phones the sheet can be pulled down by its handle to dismiss it.
-  const start = useRef<number | null>(null);
+  // The pull lives in a ref and is read at release, so a quick flick isn't lost to a stale render.
+  const gesture = useRef<{ y0: number; t0: number; dy: number } | null>(null);
   const [pull, setPull] = useState(0);
   const onDown = (e: PointerEvent) => {
-    start.current = e.clientY;
+    gesture.current = { y0: e.clientY, t0: e.timeStamp, dy: 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent) => {
-    if (start.current !== null) setPull(Math.max(0, e.clientY - start.current));
+    const g = gesture.current;
+    if (!g) return;
+    g.dy = Math.max(0, e.clientY - g.y0);
+    setPull(g.dy);
   };
-  const onUp = () => {
-    if (start.current === null) return;
-    start.current = null;
-    if (pull > 90 && onClose) onClose();
+  const onUp = (e: PointerEvent) => {
+    const g = gesture.current;
+    gesture.current = null;
+    if (!g) return;
+    const dy = Math.max(0, e.clientY - g.y0);
+    const speed = dy / Math.max(1, e.timeStamp - g.t0);
+    if (e.type === 'pointerup' && onClose && (dy > 70 || (dy > 24 && speed > 0.4))) onClose();
     setPull(0);
   };
 
   return (
     <section
       aria-label={title}
-      style={pull ? { transform: `translateY(${pull}px)`, transition: 'none' } : undefined}
+      style={pull ? { transform: `translateY(${pull}px)` } : undefined}
       className={`wl-panel-in pointer-events-auto absolute inset-x-0 ${aboveTabs ? 'bottom-16 max-h-[78dvh]' : 'bottom-0 max-h-[88dvh]'} z-40 flex flex-col rounded-t-[22px] bg-panel shadow-[0_-10px_40px_-12px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:top-[84px] sm:bottom-20 sm:left-4 sm:max-h-none sm:w-[26rem] sm:rounded-[20px] sm:shadow-[0_12px_40px_-12px_rgb(0_0_0/0.5)] lg:top-16 lg:bottom-0 lg:z-20 lg:w-[420px] lg:rounded-none lg:border-r lg:border-rail lg:shadow-none ${rail ? 'lg:left-[72px]' : 'lg:left-0'}`}
     >
       <div
         aria-hidden="true"
-        className={`flex h-8 shrink-0 touch-none justify-center pt-2 sm:hidden ${onClose ? '' : 'pointer-events-none'}`}
+        className={`flex h-10 shrink-0 touch-none justify-center pt-3 sm:hidden ${onClose ? '' : 'pointer-events-none'}`}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}

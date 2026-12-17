@@ -18,7 +18,8 @@ import type { PackInfo, PackSource, PlaceInfo, Solved } from '../solver/protocol
 import { dayColor } from './dayColors';
 import { ArrowIcon, BackIcon, CheckIcon, CloseIcon } from './icons';
 import { MustSeeList } from './MustSeesPanel';
-import { CityPicker, DatesPicker } from './PreferencesPanel';
+import { CitySearch } from './CitySearch';
+import { DatesPicker } from './PreferencesPanel';
 import { BUTTON, LABEL } from './styles';
 
 /** A sample day: one traveller profile, planned by the real solver in the chosen city. */
@@ -66,10 +67,10 @@ export function NewTrip({ onCancel, onDone, solveSample, loadPack, onPreview }: 
       <section aria-label="New trip" className="flex min-h-full flex-col px-5 py-4 sm:py-6">
         <p className={`${LABEL} text-muted`}>New trip</p>
         <h2 className="mt-1 mb-3 pr-12 text-2xl sm:mb-5 sm:text-3xl leading-none font-extrabold tracking-tight [font-stretch:90%]">
-          Where and when?
+          Where are you going?
         </h2>
         <div className="wl-sheet-in flex-1 space-y-4 sm:space-y-6">
-          <CityPicker trip={draft} onChange={(change) => setDraft((t) => change(t))} />
+          <CitySearch trip={draft} onChange={(change) => setDraft((t) => change(t))} />
           <DatesPicker trip={draft} onChange={(change) => setDraft((t) => change(t))} />
         </div>
         <div className="mt-5 flex items-center gap-2 sm:mt-8">
@@ -291,20 +292,27 @@ function SampleCard({
   sample: Sample;
   onVerdict: (verdict: Verdict) => void;
 }) {
-  const [drag, setDrag] = useState<{ start: number; dx: number } | null>(null);
+  // The drag lives in a ref and is read at release, so a quick flick isn't lost to a stale render.
+  const gesture = useRef<{ x0: number; t0: number } | null>(null);
+  const [dragDx, setDragDx] = useState<number | null>(null);
   const [leaving, setLeaving] = useState<Verdict | null>(null);
-  const dx = leaving ? (leaving === 'love' ? 1 : -1) * 600 : (drag?.dx ?? 0);
+  const drag = dragDx !== null;
+  const dx = leaving ? (leaving === 'love' ? 1 : -1) * 600 : (dragDx ?? 0);
   const stops = sample.solved.plan.days[0]?.stops ?? [];
   const hint = dx > 30 ? 'love' : dx < -30 ? 'pass' : null;
 
-  const release = () => {
-    if (!drag) return;
-    if (Math.abs(drag.dx) > SWIPE_PX) {
-      const verdict: Verdict = drag.dx > 0 ? 'love' : 'pass';
+  const release = (e: PointerEvent) => {
+    const g = gesture.current;
+    gesture.current = null;
+    setDragDx(null);
+    if (!g || leaving) return;
+    const moved = e.clientX - g.x0;
+    const speed = Math.abs(moved) / Math.max(1, e.timeStamp - g.t0);
+    if (Math.abs(moved) > SWIPE_PX || (Math.abs(moved) > 40 && speed > 0.5)) {
+      const verdict: Verdict = moved > 0 ? 'love' : 'pass';
       setLeaving(verdict);
       setTimeout(() => onVerdict(verdict), 180);
     }
-    setDrag(null);
   };
 
   return (
@@ -315,14 +323,18 @@ function SampleCard({
       }`}
       style={{ transform: `translateX(${dx}px) rotate(${dx / 25}deg)` }}
       onPointerDown={(e: PointerEvent) => {
+        gesture.current = { x0: e.clientX, t0: e.timeStamp };
         e.currentTarget.setPointerCapture(e.pointerId);
-        setDrag({ start: e.clientX, dx: 0 });
+        setDragDx(0);
       }}
-      onPointerMove={(e: PointerEvent) =>
-        drag && setDrag({ start: drag.start, dx: e.clientX - drag.start })
-      }
+      onPointerMove={(e: PointerEvent) => {
+        if (gesture.current) setDragDx(e.clientX - gesture.current.x0);
+      }}
       onPointerUp={release}
-      onPointerCancel={() => setDrag(null)}
+      onPointerCancel={() => {
+        gesture.current = null;
+        setDragDx(null);
+      }}
     >
       {hint && (
         <span

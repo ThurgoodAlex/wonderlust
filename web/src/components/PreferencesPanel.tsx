@@ -104,7 +104,7 @@ export function CityPicker({ trip, onChange }: Props) {
  * The route in order: drag a city by its handle (or use the arrow keys on it) to reorder,
  * and set nights in each. The order only changes on drop, so the plan re-solves once.
  */
-function RouteList({ trip, onChange }: Props) {
+export function RouteList({ trip, onChange }: Props) {
   const items = useRef<(HTMLLIElement | null)[]>([]);
   const [drag, setDrag] = useState<{ from: number; to: number; dy: number; y0: number } | null>(
     null,
