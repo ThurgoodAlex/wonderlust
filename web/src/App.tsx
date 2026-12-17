@@ -218,7 +218,7 @@ export function App() {
   // With no trip yet, the app opens on New trip. Your trips still opens: sign-in is in there.
   const firstRun = planner.listed && !trip && !shared.trip;
   const [started, setStarted] = useState(false);
-  const welcoming = firstRun && !started && panel !== 'trips';
+  const welcoming = firstRun && !started && !account.session && panel !== 'trips';
   const shown: Panel =
     shared.trip || welcoming ? null : firstRun && panel !== 'trips' ? 'new' : panel;
   const open = (next: Panel) => {
@@ -228,6 +228,9 @@ export function App() {
     setPicking(null);
     if (next !== 'board') replay.stop();
   };
+  // With no trip yet, New trip closes back to the welcome screen, which signed-in people don't get.
+  const backToWelcome = account.session ? null : () => setStarted(false);
+  const closeNewTrip = firstRun ? backToWelcome : () => open(null);
   const boardMode = shown === 'board';
   const previewing = shown === 'new' && preview !== null;
   const busy = status.kind === 'solving' || status.kind === 'loading';
@@ -591,11 +594,7 @@ export function App() {
           </FloatingPanel>
         )}
         {shown === 'new' && (
-          <FloatingPanel
-            rail={Boolean(trip && !firstRun)}
-            title="New trip"
-            onClose={firstRun ? () => setStarted(false) : () => open(null)}
-          >
+          <FloatingPanel rail={Boolean(trip && !firstRun)} title="New trip" onClose={closeNewTrip}>
             <NewTrip
               solveSample={planner.solveSample}
               loadPack={planner.loadPack}
