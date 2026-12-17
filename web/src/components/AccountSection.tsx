@@ -15,6 +15,11 @@ export function AccountSection({ account }: { account: Account }) {
       className="mx-4 mb-6 rounded-md bg-sheet px-4 py-3 ring-1 ring-rail"
     >
       <h3 className={`${LABEL} mb-1.5 text-muted`}>Account</h3>
+      {account.testCopy && (
+        <p className="mb-2 rounded bg-notice px-2.5 py-1.5 text-sm">
+          <strong>Test copy.</strong> Accounts and trips here are separate from the real app.
+        </p>
+      )}
       {session ? (
         <>
           <p className="text-sm">

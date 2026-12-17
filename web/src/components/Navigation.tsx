@@ -156,6 +156,7 @@ export function AppBar(props: {
   todayOn: boolean;
   panel: Panel;
   canShare: boolean;
+  testCopy: boolean;
   offline: OfflineState | null;
   onTab: (tab: Tab) => void;
   onPanel: (panel: Panel) => void;
@@ -197,6 +198,11 @@ export function AppBar(props: {
         </button>
       ) : (
         <span className="text-[17px] font-extrabold tracking-tight">Wonderlust</span>
+      )}
+      {props.testCopy && (
+        <span className="shrink-0 rounded bg-fresh px-2 py-1 text-xs font-extrabold">
+          Test copy
+        </span>
       )}
       {trip && (
         <nav aria-label="Main" className="ml-4 flex gap-1 rounded-full bg-steel p-1">

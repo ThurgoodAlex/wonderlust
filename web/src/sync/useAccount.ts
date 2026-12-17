@@ -20,6 +20,8 @@ export type SyncStatus =
 export interface Account {
   /** The backend exists for this deploy; without it, sign-in is hidden. */
   readonly available: boolean;
+  /** This is the test copy of the app, with its own accounts and trips. */
+  readonly testCopy: boolean;
   readonly session: Session | null;
   readonly status: SyncStatus;
   /** Signed-in API, for share links. */
@@ -37,6 +39,7 @@ export interface Account {
  */
 export function useAccount(onSynced: (ids: ReadonlySet<string>) => void): Account {
   const [auth, setAuth] = useState<Auth | null>(null);
+  const [testCopy, setTestCopy] = useState(false);
   const [api, setApi] = useState<Api | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<SyncStatus>({ kind: 'idle' });
@@ -85,6 +88,7 @@ export function useAccount(onSynced: (ids: ReadonlySet<string>) => void): Accoun
     void connect().then((started) => {
       if (cancelled || !started) return;
       setAuth(started.auth);
+      setTestCopy(started.testCopy);
       if (started.error) setStatus(statusFor(started.error));
       if (!started.session) return;
       setSession(started.session);
@@ -121,6 +125,7 @@ export function useAccount(onSynced: (ids: ReadonlySet<string>) => void): Accoun
 
   return {
     available: auth !== null,
+    testCopy,
     session,
     status,
     api,
@@ -149,6 +154,7 @@ export function useAccount(onSynced: (ids: ReadonlySet<string>) => void): Accoun
 interface Started {
   readonly auth: Auth;
   readonly api: string;
+  readonly testCopy: boolean;
   readonly session: Session | null;
   readonly error: unknown;
 }
@@ -163,6 +169,7 @@ function connect(): Promise<Started | null> {
   connecting ??= (async () => {
     const config = await loadConfig();
     if (!config) return null;
+    const { api, testCopy } = config;
     const auth = new Auth(config.auth, `${location.origin}/`);
     const params = new URLSearchParams(location.search);
     if (params.has('code')) {
@@ -174,9 +181,9 @@ function connect(): Promise<Started | null> {
     try {
       const session = await auth.start(params);
       if (session) await startSync(session.sub);
-      return { auth, api: config.api, session, error: null };
+      return { auth, api, testCopy, session, error: null };
     } catch (error) {
-      return { auth, api: config.api, session: null, error };
+      return { auth, api, testCopy, session: null, error };
     }
   })();
   return connecting;

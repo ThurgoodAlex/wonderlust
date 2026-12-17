@@ -144,8 +144,15 @@ describe('parseConfig', () => {
       parseConfig({ api: '/api/', auth: { url: 'https://x.example/', clientId: 'c' } }),
     ).toEqual({
       api: '/api',
+      testCopy: false,
       auth: { url: 'https://x.example', clientId: 'c' },
     });
+  });
+
+  it('marks the test copy only when the stack says so', () => {
+    const auth = { url: 'https://x.example', clientId: 'c' };
+    expect(parseConfig({ api: '/api', testCopy: true, auth })?.testCopy).toBe(true);
+    expect(parseConfig({ api: '/api', testCopy: 'yes', auth })?.testCopy).toBe(false);
   });
 
   it('rejects anything else', () => {

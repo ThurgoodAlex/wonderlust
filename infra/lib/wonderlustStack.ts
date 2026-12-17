@@ -276,6 +276,7 @@ export class WonderlustStack extends Stack {
       sources: [
         s3deploy.Source.jsonData('config.json', {
           api: '/api',
+          testCopy: settings.stage !== 'prod',
           auth: { url: domain.baseUrl(), clientId: client.userPoolClientId },
         }),
       ],

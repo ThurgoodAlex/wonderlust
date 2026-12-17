@@ -344,6 +344,7 @@ export function App() {
             todayOn={todayOn}
             panel={shown}
             canShare={Boolean(trip && isPlanned(trip) && !busy)}
+            testCopy={account.testCopy}
             offline={offline}
             onTab={onTab}
             onPanel={open}
