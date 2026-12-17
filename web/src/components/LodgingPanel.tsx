@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { searchAddress, type AddressHit } from '../plan/geocode';
 import { cityName } from '../plan/labels';
 import { inCity, parseLocation, type LodgingDraft } from '../plan/lodging';
 import type { Lodging, Trip } from '../plan/trip';
@@ -20,9 +21,10 @@ interface Props {
 }
 
 /**
- * Where the traveler sleeps in one city. Packs have no hotels or addresses, so it is placed by
- * hand: on the map, from the phone's location, or from a map app's share link; a landmark or
- * station by name moves the map close first. Stays on the traveler's devices; never shared.
+ * Where the traveler sleeps in one city. Packs have no hotels or addresses, so it is placed on
+ * the map, from the phone's location, from a map app's share link, or by a street address looked
+ * up online (ADR-018) when the traveler asks; a landmark or station by name moves the map close
+ * first. Stays on the traveler's devices and is never in a share link.
  */
 export function LodgingPanel(props: Props) {
   const { trip, draft, info } = props;
@@ -32,6 +34,12 @@ export function LodgingPanel(props: Props) {
   const [found, setFound] = useState<{ query: string; hits: readonly SearchHit[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const [addresses, setAddresses] = useState<{
+    query: string;
+    hits: readonly AddressHit[] | 'searching';
+  } | null>(null);
+  const lookup = useRef<AbortController | null>(null);
+  useEffect(() => () => lookup.current?.abort(), []);
   const pasted = parseLocation(query);
   const source = leg?.source ?? null;
   // The latest search function, so a new one each render doesn't restart the lookup.
@@ -82,7 +90,31 @@ export function LodgingPanel(props: Props) {
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     );
   };
+  const findAddress = () => {
+    const asked = query.trim();
+    if (!info || pasted || asked.length < 3) return;
+    lookup.current?.abort();
+    const controller = new AbortController();
+    lookup.current = controller;
+    setError(null);
+    setAddresses({ query, hits: 'searching' });
+    searchAddress(asked, info.center, { signal: controller.signal }).then(
+      (found) => {
+        if (lookup.current === controller) setAddresses({ query, hits: found });
+      },
+      (reason: unknown) => {
+        if (lookup.current !== controller) return;
+        setAddresses(null);
+        setError(
+          reason instanceof Error && reason.message === 'offline'
+            ? 'Address search needs a connection. Place your stay on the map or paste a map link instead.'
+            : 'Address search isn’t answering right now. Try again, place your stay on the map or paste a map link.',
+        );
+      },
+    );
+  };
   const hits = found?.query === query ? found.hits : null;
+  const addressHits = addresses?.query === query ? addresses.hits : null;
   const start = draft.point ?? (info ? { lat: info.center[1], lng: info.center[0] } : null);
 
   return (
@@ -142,11 +174,18 @@ export function LodgingPanel(props: Props) {
           Find it
           <input
             className="mt-1.5 block w-full rounded border-2 border-ink bg-sheet px-3 py-2 text-base font-medium tracking-normal text-ink normal-case"
-            placeholder="A nearby landmark or station, or paste a map link"
+            placeholder="Street address, nearby landmark, or paste a map link"
+            enterKeyHint="search"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                findAddress();
+              }
             }}
           />
         </label>
@@ -161,10 +200,41 @@ export function LodgingPanel(props: Props) {
         ) : (
           query.trim().length >= 2 && (
             <ul className="mt-2 overflow-hidden rounded-[12px] bg-sheet">
-              {hits?.length === 0 && (
+              {Array.isArray(addressHits) &&
+                addressHits.map((hit) => (
+                  <li key={`address:${hit.title}:${hit.lat}:${hit.lng}`}>
+                    <button
+                      type="button"
+                      className="flex w-full items-start gap-2 px-3 py-2 text-left transition hover:bg-steel"
+                      onClick={() => {
+                        setAddresses(null);
+                        setError(null);
+                        setQuery('');
+                        props.onDraft({
+                          ...draft,
+                          name: draft.name.trim() === '' && hit.name ? hit.name : draft.name,
+                          point: { lat: hit.lat, lng: hit.lng },
+                        });
+                      }}
+                    >
+                      <HomeIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>
+                        <span className="block text-sm font-bold">{hit.title}</span>
+                        {hit.detail && (
+                          <span className="block text-xs text-muted">{hit.detail}</span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              {addressHits?.length === 0 && (
                 <li className="px-3 py-2.5 text-sm text-muted">
-                  Nothing by that name. Try a landmark near your stay, or paste a link from your
-                  maps app.
+                  No address like that in {city}. Check the spelling, or place your stay on the map.
+                </li>
+              )}
+              {hits?.length === 0 && addressHits === null && (
+                <li className="px-3 py-2.5 text-sm text-muted">
+                  No landmark or station by that name.
                 </li>
               )}
               {hits?.map((hit) => (
@@ -184,6 +254,25 @@ export function LodgingPanel(props: Props) {
                   </button>
                 </li>
               ))}
+              {addressHits === null && query.trim().length >= 3 && (
+                <li>
+                  <button
+                    type="button"
+                    className="block w-full border-t border-steel px-3 py-2 text-left text-sm font-bold transition hover:bg-steel"
+                    onClick={findAddress}
+                  >
+                    Search street addresses for “{query.trim()}”
+                    <span className="block text-xs font-medium text-muted">
+                      Looks it up online with Photon, an OpenStreetMap search
+                    </span>
+                  </button>
+                </li>
+              )}
+              {addressHits === 'searching' && (
+                <li className="border-t border-steel px-3 py-2.5 text-sm text-muted">
+                  Searching addresses…
+                </li>
+              )}
             </ul>
           )
         )}
