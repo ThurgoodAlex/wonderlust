@@ -55,7 +55,7 @@ A traveler picks a city, dates and what they're into (*bookshops, viewpoints, sl
 - Native mobile apps (an installable PWA is enough)
 - Social feeds, followers or comments (sharing and forking trip cards is in scope later)
 - Hosted AI paid for by me for other users
-- Every city in the world (start with a handful of curated city packs)
+- Hand-curating every city (curated packs for my own trip; any other city is built on demand, once, under hard caps: ADR-019)
 
 ---
 
@@ -150,8 +150,8 @@ The engine runs entirely in the browser. It is the core of the product and works
 A city pack is a precomputed, static JSON (or compressed binary) file for one city, built offline from OpenStreetMap.
 
 - **Contents:** candidate places with OSM ID, name, coordinates, category, parsed opening hours, quality signals and a neighborhood/cluster ID; plus a precomputed walking-time matrix or a grid for fast estimates
-- **Built by:** a Python pipeline in the repo (Overpass or an OSM extract → filter → enrich → score signals → write pack), run manually or by a scheduled GitHub Action
-- **Served from:** static hosting / CDN alongside the app
+- **Built by:** a Python pipeline in the repo (Overpass or an OSM extract → filter → enrich → score signals → write pack), run by a GitHub Action for curated cities, and on AWS Lambda (quick pack) and CodeBuild (full pack) when a traveler picks a city nobody has built yet (ADR-019)
+- **Served from:** static hosting / CDN alongside the app (S3 behind CloudFront, ADR-019)
 - **First pack:** Prague, then Vienna, Salzburg and Munich for my own trip
 - **Target size:** under ~2–3 MB per city, compressed
 
@@ -457,6 +457,7 @@ Each milestone is sized for a few evenings or a weekend.
 | M7 | **Offline PWA** | App, pack and tiles cached; on-device re-plan of the current day |
 | M7.5 | **Accounts, sync and sharing** | Optional sign-in; a trip edited offline on one device appears on another after reconnecting; share links open read-only and fork; spending caps and budget kill switch tested (ADR-015) |
 | M7.6 | **Multi-city trips** | A trip spans several city packs as legs with transfers; travel days, plan view, map, cards, board, replay and offline handle city changes (ADR-017); multi-city eval cases pass |
+| M7.7 | **On-demand cities** | Any city can be picked: a new one plans in about a minute from a quick pack and gets its full pack (routes, offline map, photos) in the background on AWS CodeBuild; each is built once, checked by an automatic quality gate and served from S3 to everyone, under hard caps (ADR-019) |
 | M8 | **AI mode** | Bring-your-own-key agent that sets preferences, runs the solver and proposes diffs |
 | M9 | **Soft launch** | Packs for 5+ cities; 10–20 friends using it; feedback collected |
 
