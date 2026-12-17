@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import pack_id
-from .cities import get_city
+from .cities import BUILD_DIR, get_city
 from .describe import add_kinds, get_json
 from .must_see import fetch_fame, load_overrides, mark_must_sees, rank_must_sees, save_fame
 from .neighborhoods import extract_neighborhoods
@@ -35,8 +35,6 @@ from .places import extract_places
 from .quality import check_pack
 from .stations import add_stations, fetch_stations
 from .walking import DEFAULT_NEIGHBORS, WalkGraph, walking_neighbors
-
-BUILD_DIR = Path(__file__).resolve().parents[2] / "build"
 
 
 def main(argv: list[str] | None = None) -> int:

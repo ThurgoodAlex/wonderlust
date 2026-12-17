@@ -13,6 +13,7 @@ import {
   aws_dynamodb as dynamodb,
   aws_iam as iam,
   aws_lambda as lambda,
+  aws_lambda_event_sources as eventSources,
   aws_lambda_nodejs as nodejs,
   aws_logs as logs,
   aws_s3 as s3,
@@ -30,6 +31,8 @@ import { SIGN_IN_SETTINGS, signInAssets } from './signInBranding';
 import type { Settings } from './settings';
 
 const SOURCE = fileURLToPath(new URL('../src/', import.meta.url));
+/** The Python pack builder, which has no dependencies, so it ships as plain source. */
+const PACK_BUILDER = fileURLToPath(new URL('../../packs/src/', import.meta.url));
 
 /**
  * Accounts, trip sync and share links (ADR-015): Cognito, an HTTP API on Lambda, one DynamoDB
@@ -48,6 +51,8 @@ export class WonderlustStack extends Stack {
       partitionKey: { name: 'PK', type: dynamodb.AttributeType.STRING },
       sortKey: { name: 'SK', type: dynamodb.AttributeType.STRING },
       billing: dynamodb.Billing.onDemand(),
+      // Newly queued cities start a build (ADR-019): the stream invokes the build Lambda.
+      dynamoStream: dynamodb.StreamViewType.NEW_IMAGE,
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: prod },
       deletionProtection: prod,
       removalPolicy,
@@ -64,6 +69,50 @@ export class WonderlustStack extends Stack {
     const site = new s3.Bucket(this, 'SiteBucket', bucketDefaults);
     /** Share snapshots at `s/{shareId}`; only the API writes here. */
     const shares = new s3.Bucket(this, 'SharesBucket', bucketDefaults);
+
+    /** On-demand cities' packs at `cities/{id}/...`, served at `/cities/*`; only the builder writes. */
+    const cityPacks = new s3.Bucket(this, 'CityPacksBucket', bucketDefaults);
+
+    // On-demand cities (ADR-019) ---------------------------------------------------------------
+
+    const cityBuild = new lambda.Function(this, 'CityBuild', {
+      code: lambda.Code.fromAsset(PACK_BUILDER, { exclude: ['**/__pycache__', '**/*.pyc'] }),
+      handler: 'wonderlust_packs.lambda_build.handler',
+      runtime: lambda.Runtime.PYTHON_3_13,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 1024,
+      // A quick build is mostly waiting on Overpass and Wikidata: about 3 minutes, longer when
+      // Overpass is busy. Stuck builds stop here.
+      timeout: Duration.minutes(8),
+      environment: {
+        TABLE_NAME: table.tableName,
+        PACKS_BUCKET: cityPacks.bucketName,
+        // A Lambda can only write to /tmp.
+        WONDERLUST_BUILD_DIR: '/tmp/build',
+      },
+      logGroup: new logs.LogGroup(this, 'CityBuildLogs', {
+        retention: logs.RetentionDays.ONE_MONTH,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+    });
+    table.grantWriteData(cityBuild);
+    cityPacks.grantPut(cityBuild);
+    cityBuild.addEventSource(
+      new eventSources.DynamoEventSource(table, {
+        startingPosition: lambda.StartingPosition.LATEST,
+        batchSize: 1,
+        // A failed build records its own reason; retrying would build the city again.
+        retryAttempts: 0,
+        filters: [
+          lambda.FilterCriteria.filter({
+            dynamodb: {
+              Keys: { PK: { S: lambda.FilterRule.beginsWith('CITY#') } },
+              NewImage: { status: { S: ['queued'] } },
+            },
+          }),
+        ],
+      }),
+    );
 
     // Sign-in --------------------------------------------------------------------------------
 
@@ -218,6 +267,11 @@ export class WonderlustStack extends Stack {
           cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
           originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
         },
+        '/cities/*': {
+          origin: origins.S3BucketOrigin.withOriginAccessControl(cityPacks),
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        },
         '/s/*': {
           origin: origins.S3BucketOrigin.withOriginAccessControl(shares),
           viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
@@ -264,6 +318,8 @@ export class WonderlustStack extends Stack {
       [apigw.HttpMethod.POST, '/api/trips/{id}/share'],
       [apigw.HttpMethod.GET, '/api/shares'],
       [apigw.HttpMethod.DELETE, '/api/shares/{shareId}'],
+      [apigw.HttpMethod.POST, '/api/cities'],
+      [apigw.HttpMethod.GET, '/api/cities/{cityId}'],
       [apigw.HttpMethod.DELETE, '/api/me'],
     ];
     for (const [method, path] of routes) {

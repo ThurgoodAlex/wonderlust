@@ -4,12 +4,18 @@ Curated cities are listed here. Any other city is named by its OSM boundary rela
 ``r62428``, and described from OSM itself the first time it is built (``relation.py``, ADR-019).
 """
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
-# Raw downloads and on-demand cities' descriptions and signals, per city (gitignored).
-RAW_DIR = Path(__file__).resolve().parents[2] / "build" / "raw"
+# Where builds read and write (gitignored). A Lambda's only writable folder is /tmp, so it sets
+# WONDERLUST_BUILD_DIR.
+BUILD_DIR = Path(
+    os.environ.get("WONDERLUST_BUILD_DIR") or Path(__file__).resolve().parents[2] / "build"
+)
+# Raw downloads and on-demand cities' descriptions and signals, per city.
+RAW_DIR = BUILD_DIR / "raw"
 
 
 @dataclass(frozen=True)

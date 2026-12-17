@@ -4,6 +4,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { MemoryIdentity, MemoryPublisher, MemoryStore } from '../src/api/memoryStore';
 import { route } from '../src/api/router';
 import { createService, LIMITS } from '../src/api/service';
+import { MemoryCityStore } from '../src/cities/memoryStore';
+import { CITY_LIMITS, createCityService } from '../src/cities/service';
 
 // The sync and share API on this machine, with a stand-in for Cognito's hosted sign-in, so the
 // web app's sign-in, sync and share links can be tried without AWS. Data lives in memory.
@@ -22,6 +24,13 @@ const service = createService({
   randomId: () => randomBytes(16).toString('base64url'),
 });
 
+// On-demand cities: requests are counted and queued but nothing builds them locally.
+const cities = createCityService({
+  store: new MemoryCityStore(),
+  limits: CITY_LIMITS,
+  now: () => new Date(),
+});
+
 const ROUTES: [method: string, pattern: RegExp, key: string, params: string[]][] = [
   ['GET', /^\/api\/trips$/, 'GET /api/trips', []],
   ['PUT', /^\/api\/trips\/([^/]+)$/, 'PUT /api/trips/{id}', ['id']],
@@ -29,6 +38,8 @@ const ROUTES: [method: string, pattern: RegExp, key: string, params: string[]][]
   ['POST', /^\/api\/trips\/([^/]+)\/share$/, 'POST /api/trips/{id}/share', ['id']],
   ['GET', /^\/api\/shares$/, 'GET /api/shares', []],
   ['DELETE', /^\/api\/shares\/([^/]+)$/, 'DELETE /api/shares/{shareId}', ['shareId']],
+  ['POST', /^\/api\/cities$/, 'POST /api/cities', []],
+  ['GET', /^\/api\/cities\/([^/]+)$/, 'GET /api/cities/{cityId}', ['cityId']],
   ['DELETE', /^\/api\/me$/, 'DELETE /api/me', []],
 ];
 
@@ -101,7 +112,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     isBase64Encoded: false,
     requestContext: { authorizer: { jwt: { claims, scopes: [] } } },
   } as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
-  const result = await route(service, event);
+  const result = await route(service, cities, event);
   if (typeof result === 'string') return page(res, result);
   res.writeHead(result.statusCode ?? 200, result.headers as Record<string, string>);
   res.end(result.body ?? '');

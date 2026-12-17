@@ -37,6 +37,31 @@ describe('WonderlustStack', () => {
     });
   });
 
+  it('builds a queued city with a Python Lambda started by the table stream', () => {
+    template.hasResourceProperties('AWS::DynamoDB::GlobalTable', {
+      StreamSpecification: { StreamViewType: 'NEW_IMAGE' },
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Handler: 'wonderlust_packs.lambda_build.handler',
+      Runtime: 'python3.13',
+      Timeout: 480,
+      Environment: { Variables: Match.objectLike({ WONDERLUST_BUILD_DIR: '/tmp/build' }) },
+    });
+    template.hasResourceProperties('AWS::Lambda::EventSourceMapping', {
+      MaximumRetryAttempts: 0,
+      BatchSize: 1,
+      FilterCriteria: { Filters: [{ Pattern: Match.stringLikeRegexp('queued') }] },
+    });
+  });
+
+  it('serves city packs from their own bucket at /cities/*', () => {
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: {
+        CacheBehaviors: Match.arrayWith([Match.objectLike({ PathPattern: '/cities/*' })]),
+      },
+    });
+  });
+
   it('throttles the API stage', () => {
     template.hasResourceProperties('AWS::ApiGatewayV2::Stage', {
       StageName: '$default',
@@ -51,8 +76,10 @@ describe('WonderlustStack', () => {
       'DELETE /api/me',
       'DELETE /api/shares/{shareId}',
       'DELETE /api/trips/{id}',
+      'GET /api/cities/{cityId}',
       'GET /api/shares',
       'GET /api/trips',
+      'POST /api/cities',
       'POST /api/trips/{id}/share',
       'PUT /api/trips/{id}',
     ]);

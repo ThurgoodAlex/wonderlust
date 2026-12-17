@@ -1,9 +1,11 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyResultV2 } from 'aws-lambda';
+import type { CityService } from '../cities/service';
 import type { Caller, Reply, Service } from './service';
 
 /** Turn an API Gateway HTTP API request into a service call, and its reply into a response. */
 export async function route(
   service: Service,
+  cities: CityService,
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> {
   const claims = event.requestContext.authorizer.jwt.claims;
@@ -39,6 +41,10 @@ export async function route(
       return respond(await service.listShares(caller));
     case 'DELETE /api/shares/{shareId}':
       return respond(await service.revokeShare(caller, params.shareId ?? ''));
+    case 'POST /api/cities':
+      return respond(await cities.request(caller, body));
+    case 'GET /api/cities/{cityId}':
+      return respond(await cities.status(params.cityId ?? ''));
     case 'DELETE /api/me':
       return respond(await service.deleteAccount(caller));
     default:
