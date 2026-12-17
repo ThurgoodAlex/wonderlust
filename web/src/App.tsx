@@ -21,6 +21,7 @@ import { DayPane } from './components/DayPane';
 import { BUTTON, LABEL } from './components/styles';
 import { AppBar, DayHeader, DaysRail, TabBar, type Panel, type Tab } from './components/Navigation';
 import { TripCardDialog } from './components/TripCardDialog';
+import { TripLine } from './components/TripLine';
 import { TripOutline } from './components/TripOutline';
 import { TripsView } from './components/TripsView';
 import { useOfflinePhotos } from './offline/useOfflinePhotos';
@@ -74,6 +75,8 @@ export function App() {
   const [locationError, setLocationError] = useState<string | null>(null);
   /** The Today tab: today's day with Now and Next on top, while the trip is on. */
   const [todayTab, setTodayTab] = useState(false);
+  /** The Trip tab shows the whole trip as one line, the map following it, instead of a day. */
+  const [lineOn, setLineOn] = useState(false);
   /** Where the traveler stays in one city, while it's being set. */
   const [draft, setDraft] = useState<LodgingDraft | null>(null);
   /** Placing the lodging on the map: where the map started, and where its middle is now. */
@@ -191,6 +194,13 @@ export function App() {
     setChosen(null);
     setPlaying(false);
   };
+  /** The whole-trip line scrolled to a row: the map shows its day and stop, or the route. */
+  const follow = useCallback((d: number, key: string | null, riding: boolean) => {
+    setOverview(riding);
+    setActiveDay(d);
+    setChosen(key);
+    setPlaying(false);
+  }, []);
   /** Jump to a city: its first full day; its arrival day is one tap to the left. */
   const cityFirstDay = (i: number) => {
     if (!trip) return;
@@ -405,6 +415,26 @@ export function App() {
             variant={desktop ? 'column' : 'sheet'}
             day={shownDay}
             {...(desktop && { header: dayHeader(false) })}
+            {...(!todayShown && { onLine: setLineOn })}
+            {...(lineOn &&
+              !todayShown && {
+                line: (
+                  <TripLine
+                    trip={trip}
+                    packs={packs}
+                    day={shownDay}
+                    // What was picked, not what's next: the line shouldn't pull to Next up.
+                    current={chosen}
+                    today={todayIndex}
+                    onFollow={follow}
+                    onOpen={(d, key) => {
+                      setLineOn(false);
+                      goToDay(d);
+                      setChosen(key);
+                    }}
+                  />
+                ),
+              })}
             {...(todayState &&
               trip && {
                 lead: (

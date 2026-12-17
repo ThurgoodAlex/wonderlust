@@ -13,6 +13,10 @@ interface Props extends TimelineProps {
   readonly header?: ReactNode;
   /** Above the timeline, scrolling with it: Now and Next on the Today tab. */
   readonly lead?: ReactNode;
+  /** The whole trip as one line, shown in place of the day while it's on. */
+  readonly line?: ReactNode;
+  /** Switch between the day and the whole trip; unset where only the day makes sense. */
+  readonly onLine?: (on: boolean) => void;
   readonly onAdjust: () => void;
   /** Reports how tall the sheet is, so the map keeps the route above it. */
   readonly onHeight?: (pixels: number) => void;
@@ -23,7 +27,17 @@ interface Props extends TimelineProps {
  * it's a sheet over the lower part of the map that pulls up to read more; on desktop it's the
  * column beside the map.
  */
-export function DayPane({ variant, header, lead, onAdjust, onHeight, day, ...timeline }: Props) {
+export function DayPane({
+  variant,
+  header,
+  lead,
+  line,
+  onLine,
+  onAdjust,
+  onHeight,
+  day,
+  ...timeline
+}: Props) {
   const { trip, view } = timeline;
   const [tall, setTall] = useState(false);
   const pane = useRef<HTMLElement>(null);
@@ -64,7 +78,8 @@ export function DayPane({ variant, header, lead, onAdjust, onHeight, day, ...tim
       )}
       {header}
       <div className={`shrink-0 px-4 ${sheet ? 'pb-2' : 'pt-2 pb-3'}`}>
-        <div className="flex items-baseline justify-between gap-3">
+        {onLine && <ViewSwitch line={Boolean(line)} onLine={onLine} />}
+        <div className={`flex items-baseline justify-between gap-3 ${line ? 'hidden' : ''}`}>
           <p className="text-[13px] font-bold">{daySummary(trip, day)}</p>
           <button
             type="button"
@@ -74,7 +89,7 @@ export function DayPane({ variant, header, lead, onAdjust, onHeight, day, ...tim
             Adjust
           </button>
         </div>
-        {mustSees.length > 0 && (
+        {!line && mustSees.length > 0 && (
           <div className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {mustSees.map((m) => (
               <button
@@ -91,9 +106,40 @@ export function DayPane({ variant, header, lead, onAdjust, onHeight, day, ...tim
         )}
       </div>
       <div data-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {lead}
-        <DayTimeline {...timeline} />
+        {line ?? (
+          <>
+            {lead}
+            <DayTimeline {...timeline} />
+          </>
+        )}
       </div>
     </section>
+  );
+}
+
+/** Day, or the whole trip as one line. */
+function ViewSwitch({ line, onLine }: { line: boolean; onLine: (on: boolean) => void }) {
+  const options = [
+    { on: false, label: 'This day' },
+    { on: true, label: 'Whole trip' },
+  ];
+  return (
+    <div role="group" aria-label="Show" className="mb-2 flex gap-1 rounded-full bg-steel p-1">
+      {options.map((o) => (
+        <button
+          key={o.label}
+          type="button"
+          aria-pressed={line === o.on}
+          className={`flex-1 rounded-full px-3 py-1 text-[13px] transition ${
+            line === o.on
+              ? 'bg-sheet font-extrabold shadow-[0_1px_0_var(--color-rail)]'
+              : 'font-bold text-ink-soft hover:text-ink'
+          }`}
+          onClick={() => onLine(o.on)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }

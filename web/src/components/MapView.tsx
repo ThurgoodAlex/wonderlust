@@ -331,11 +331,11 @@ export function MapView(props: Props) {
       bounds.extend([c.lng, c.lat]);
     });
     const { width, height } = instance.getContainer().getBoundingClientRect();
-    // No stop cards under the overview; room around the dots for the city names.
+    // Clear of the header and the day's sheet, with room around the dots for the city names.
     const padding = fitPadding(
       {
         top: insets.top + CITY_LABEL_PX.y,
-        bottom: CITY_LABEL_PX.y,
+        bottom: insets.bottom + CITY_LABEL_PX.y,
         left: insets.left + CITY_LABEL_PX.x,
         right: insets.right + CITY_LABEL_PX.x,
       },
