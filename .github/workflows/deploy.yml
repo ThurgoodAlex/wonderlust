@@ -43,7 +43,7 @@ jobs:
           npx cdk deploy "Wonderlust-$STAGE" --require-approval never --outputs-file outputs.json
           -c stage="$STAGE"
           -c alertEmail="${{ vars.ALERT_EMAIL }}"
-          -c authDomainPrefix="${{ vars.AUTH_DOMAIN_PREFIX }}"
+          -c authDomainPrefix="${{ vars[format('AUTH_DOMAIN_PREFIX_{0}', inputs.stage)] }}"
           -c googleClientId="${{ vars.GOOGLE_CLIENT_ID }}"
       - name: Upload the app
         run: |

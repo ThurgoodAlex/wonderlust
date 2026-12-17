@@ -94,7 +94,8 @@ A later `cdk deploy` also restores the configured throttle.
    GitHub OIDC provider, add `-c githubOidcProviderArn=arn:aws:iam::…:oidc-provider/token.actions.githubusercontent.com`.
 4. In the GitHub repository's Settings → Secrets and variables → Actions → Variables, set
    `AWS_DEPLOY_ROLE_ARN` (the stack's `DeployRoleArn` output), `AWS_REGION`, `ALERT_EMAIL`, and
-   `AUTH_DOMAIN_PREFIX` (a globally unique prefix such as `wonderlust-dev-<something>`).
+   `AUTH_DOMAIN_PREFIX_DEV` and `AUTH_DOMAIN_PREFIX_PROD` (a different, globally unique prefix for
+   each stage, such as `wonderlust-dev-<something>`).
 5. Run the **Deploy** workflow from `main` with stage `dev`. The `AppUrl` output is the app.
 6. Confirm the budget alert email AWS sends to `ALERT_EMAIL`.
 
