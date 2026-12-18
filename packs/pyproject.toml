@@ -14,6 +14,7 @@ add-descriptions = "wonderlust_packs.describe:main"
 check-pack = "wonderlust_packs.quality:main"
 pick-extract = "wonderlust_packs.geofabrik:main"
 full-build = "wonderlust_packs.full_build:main"
+build-walk-graph = "wonderlust_packs.walkgraph:main"
 
 [dependency-groups]
 dev = ["pytest>=9", "ruff>=0.14"]

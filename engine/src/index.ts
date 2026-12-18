@@ -18,6 +18,10 @@ export type {
   WalkingParams,
   Weekday,
 } from './pack/types';
+export { parseWalkGraph, WalkGraphFormatError } from './walkgraph/parse';
+export type { WalkGraph } from './walkgraph/parse';
+export { routeWalk } from './walkgraph/route';
+
 export { createWalkMinutes } from './pack/walking';
 export type { WalkMinutes } from './pack/walking';
 
