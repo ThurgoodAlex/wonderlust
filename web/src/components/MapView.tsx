@@ -7,9 +7,11 @@ import {
   type ExpressionSpecification,
   type GeoJSONSource,
 } from 'maplibre-gl';
-import { useEffect, useRef } from 'react';
+import type { WalkGraph } from '@wonderlust/engine';
+import { useEffect, useRef, useState } from 'react';
 import type { PlaceInfo } from '../solver/protocol';
 import type { PackSource } from '../solver/protocol';
+import { loadWalkGraph, walkingPath } from '../solver/walkGraph';
 import { createBaseMap, showCity } from './baseMap';
 import { fitPadding, type Insets } from './fitPadding';
 import { dayColor } from './dayColors';
@@ -87,6 +89,20 @@ export function MapView(props: Props) {
   useEffect(() => {
     onCityRef.current = props.onCity;
   }, [props.onCity]);
+  // The city's footpaths, once they have loaded: routes follow them instead of straight lines.
+  const [loaded, setLoaded] = useState<{ city: PackSource; graph: WalkGraph } | null>(null);
+  const graph = loaded && loaded.city === city ? loaded.graph : null;
+  useEffect(() => {
+    let current = true;
+    if (city) {
+      void loadWalkGraph(city, import.meta.env.BASE_URL).then((loadedGraph) => {
+        if (current && loadedGraph) setLoaded({ city, graph: loadedGraph });
+      });
+    }
+    return () => {
+      current = false;
+    };
+  }, [city]);
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const markers = useRef<Marker[]>([]);
@@ -119,11 +135,20 @@ export function MapView(props: Props) {
     const features: Feature[] = [];
     for (const day of plan?.days ?? []) {
       const coordinates: [number, number][] = [];
+      let before: ({ readonly id: number } & { lat: number; lng: number }) | null = null;
       day.stops.forEach((stop, i) => {
         const info = places[stop.place];
         if (!info) return;
         const lngLat: [number, number] = [info.lng, info.lat];
-        coordinates.push(lngLat);
+        const here = { id: stop.place, lat: info.lat, lng: info.lng };
+        // Along the footpaths between stops when we have them, else a straight line.
+        for (const point of before ? walkingPath(graph, before, here) : [here]) {
+          const last = coordinates[coordinates.length - 1];
+          if (!last || last[0] !== point.lng || last[1] !== point.lat) {
+            coordinates.push([point.lng, point.lat]);
+          }
+        }
+        before = here;
         // MapLibre positions the outer element with a transform, so style the inner one.
         const element = document.createElement('div');
         element.dataset['day'] = String(day.dayIndex);
@@ -151,12 +176,21 @@ export function MapView(props: Props) {
         });
       }
     }
-    data.current = { ...data.current, routes: { type: 'FeatureCollection', features } };
+    const route = features.find((f) => f.properties?.['day'] === data.current.activeDay);
+    data.current = {
+      ...data.current,
+      routes: { type: 'FeatureCollection', features },
+      // The footpaths can arrive after the day was drawn: swap the line without redrawing it.
+      ...(graph && route
+        ? { active: { type: 'FeatureCollection' as const, features: [route] } }
+        : {}),
+    };
     instance.getSource<GeoJSONSource>('routes')?.setData(data.current.routes);
+    if (graph && route) instance.getSource<GeoJSONSource>('active')?.setData(data.current.active);
     if (features.length === 0 && markers.current.length === 0 && center) {
       instance.jumpTo({ center: [center[0], center[1]], zoom: 12 });
     }
-  }, [plan, places, center, dayOffset]);
+  }, [plan, places, center, dayOffset, graph]);
 
   // The station of a travel day: a dark train sign, part of the day's fit.
   const stationMarker = useRef<Marker | null>(null);
