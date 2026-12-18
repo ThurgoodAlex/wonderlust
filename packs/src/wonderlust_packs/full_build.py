@@ -14,6 +14,7 @@ import io
 import json
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
@@ -21,10 +22,12 @@ from pathlib import Path
 from typing import Protocol
 
 from . import cli, describe, geofabrik, must_see, walkgraph
-from .cities import BUILD_DIR, RAW_DIR, get_city
+from .cities import BUILD_DIR, RAW_DIR, City, get_city
 from .lambda_build import PACK_CACHE, AwsPorts, Ports, iso
+from .overpass import fetch, places_query
 from .pack import ATTRIBUTION
 from .quality import check_pack
+from .stations import fetch_stations
 
 CITY_CACHE = "no-cache"
 # Only the layers the app's map style draws, as in the Build city pack workflow.
@@ -57,6 +60,14 @@ class FullPorts(Ports, Protocol):
     def upload_file(self, key: str, path: Path, content_type: str, cache_control: str) -> None: ...
 
     def read_object(self, key: str) -> bytes | None: ...
+
+    def fetch_region(self, key: str, target: Path) -> bool:
+        """Copy a saved regional extract to ``target``; False when there is none."""
+        ...
+
+    def store_region(self, key: str, path: Path) -> None:
+        """Keep a regional extract so the next city in that region doesn't download it."""
+        ...
 
 
 def run_command(command: Sequence[str], cwd: Path | None = None) -> None:
@@ -118,12 +129,15 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
     # Cities quick-built before the raw files were kept have none: their places are fetched again
     # (the list can differ a little from the quick pack's).
     refresh = ports.download_raw(slug, RAW_DIR / slug) == 0
-    if refresh:
-        print("No saved places: fetching them again", file=sys.stderr, flush=True)
     quick = ports.read_object(f"cities/{slug}/city.json")
     if quick is None:
         raise FullBuildError("the city has no quick pack to upgrade")
     city = get_city(slug)
+    if refresh:
+        # Fetched before the long download, so a busy Overpass fails the build in minutes, not
+        # after the extract has been downloaded and routed on a paid instance.
+        step("No saved places: fetching them again")
+        _fetch_raw(city)
 
     step("Pick and download the extract")
     region = geofabrik.pick_region(
@@ -133,7 +147,12 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
         raise FullBuildError(f"no Geofabrik region contains {city.name}")
     print(f"Region: {region['properties']['name']}", file=sys.stderr, flush=True)
     country = work / "country.osm.pbf"
-    run(download_command(region["properties"]["urls"]["pbf"], country))
+    region_key = f"regions/{region['properties']['id']}.osm.pbf"
+    if ports.fetch_region(region_key, country):
+        print("Extract: from the saved copy", file=sys.stderr, flush=True)
+    else:
+        run(download_command(region["properties"]["urls"]["pbf"], country))
+        ports.store_region(region_key, country)
     print(f"Extract: {country.stat().st_size:,} bytes", file=sys.stderr, flush=True)
 
     step("Clip the extract to the city")
@@ -147,7 +166,10 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
     run(["osmium", "cat", str(walking), "-f", "opl,add_metadata=false", "-o", str(opl),
          "--overwrite"])  # fmt: skip
 
-    cli_argv = [slug, "--walking-opl", str(opl), *(["--refresh"] if refresh else [])]
+    cli_argv = [slug, "--walking-opl", str(opl)]
+    # The map's tiles need only the extract, and routing is one slow thread of Python: do both
+    # at once.
+    tiles_job = _in_background(lambda: _build_tiles(slug, bbox, country, work, run))
     cli_step(cli.main, cli_argv, "Route footpaths and build the pack")
     pack_path = BUILD_DIR / f"{slug}.v1.json"
     _add_descriptions_and_must_sees(slug, pack_path, clipped, work, run)
@@ -159,7 +181,7 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
     if problems:
         raise FullBuildError("quality check failed: " + "; ".join(problems))
 
-    tiles = _build_tiles(slug, bbox, country, work, run)
+    tiles = tiles_job()
 
     step("Publish")
     build = now().strftime("%Y%m%d%H%M%S")
@@ -186,6 +208,38 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
         f"cities/{slug}/city.json", json.dumps(info).encode(), "application/json", CITY_CACHE
     )
     return build
+
+
+def _fetch_raw(city: City) -> None:
+    """The places and stations Overpass has, saved where the pack builder reads them."""
+    raw_dir = RAW_DIR / city.slug
+    fetch(places_query(city), raw_dir / "places.json", refresh=True)
+    fetch_stations(city, raw_dir, refresh=True)
+
+
+def _in_background(job: Callable[[], Path]) -> Callable[[], Path]:
+    """Start ``job`` now; the returned function waits for it and gives its result or error."""
+    outcome: dict[str, Path | BaseException] = {}
+
+    def work_it() -> None:
+        try:
+            outcome["result"] = job()
+        except BaseException as error:
+            outcome["error"] = error
+
+    # A daemon thread, so a build that fails while it runs isn't held up waiting for it.
+    thread = threading.Thread(target=work_it, daemon=True)
+    thread.start()
+
+    def wait() -> Path:
+        thread.join()
+        if "error" in outcome:
+            raise outcome["error"]  # type: ignore[misc]
+        result = outcome["result"]
+        assert isinstance(result, Path)
+        return result
+
+    return wait
 
 
 def _build_walk_graph(slug: str, opl: Path) -> Path | None:
@@ -272,6 +326,28 @@ class AwsFullPorts(AwsPorts):
             return s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
         except s3.exceptions.NoSuchKey:
             return None
+
+    def fetch_region(self, key: str, target: Path) -> bool:
+        import boto3
+        from botocore.exceptions import ClientError
+
+        s3 = self._s3 = self._s3 or boto3.client("s3")
+        try:
+            s3.download_file(self.bucket, key, str(target))
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") in {"404", "NoSuchKey"}:
+                return False
+            raise
+        return True
+
+    def store_region(self, key: str, path: Path) -> None:
+        import boto3
+
+        s3 = self._s3 = self._s3 or boto3.client("s3")
+        try:
+            s3.upload_file(str(path), self.bucket, key)
+        except Exception as error:
+            print(f"Couldn't save the extract: {error}", file=sys.stderr, flush=True)
 
 
 def main(argv: list[str] | None = None) -> int:

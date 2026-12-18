@@ -62,6 +62,16 @@ describe('WonderlustStack', () => {
     });
   });
 
+  it('forgets saved regional extracts after a week', () => {
+    template.hasResourceProperties('AWS::S3::Bucket', {
+      LifecycleConfiguration: {
+        Rules: Match.arrayWith([
+          Match.objectLike({ Prefix: 'regions/', ExpirationInDays: 7, Status: 'Enabled' }),
+        ]),
+      },
+    });
+  });
+
   it('serves the curated packs and map tiles from the same bucket at /packs/*', () => {
     template.hasResourceProperties('AWS::CloudFront::Distribution', {
       DistributionConfig: {

@@ -29,6 +29,7 @@ class FakePorts:
         self.objects: dict[str, tuple[bytes, str, str]] = {}
         self.uploads: dict[str, str] = {}
         self.states: list[dict] = []
+        self.regions: dict[str, bytes] = {}
 
     def put_object(self, key: str, body: bytes, content_type: str, cache_control: str) -> None:
         self.objects[key] = (body, content_type, cache_control)
@@ -47,6 +48,15 @@ class FakePorts:
 
     def read_object(self, key: str) -> bytes | None:
         return json.dumps(self.quick).encode() if self.quick else None
+
+    def fetch_region(self, key: str, target: Path) -> bool:
+        if key not in self.regions:
+            return False
+        target.write_bytes(self.regions[key])
+        return True
+
+    def store_region(self, key: str, path: Path) -> None:
+        self.regions[key] = path.read_bytes()
 
 
 def test_download_gives_up_on_a_stalled_connection() -> None:
@@ -119,10 +129,16 @@ def test_a_full_build_swaps_in_the_routed_pack_and_the_map(
             Path(target).parent.mkdir(parents=True, exist_ok=True)
             Path(target).write_bytes(b"x")
 
+    fetched: list[str] = []
+    monkeypatch.setattr(full_build, "_fetch_raw", lambda city: fetched.append(city.slug))
     ports = FakePorts(raw_files=raw_files)
     assert build("r5400890", ports, tmp_path, run, NOW) is True
-    # Cities quick-built before raw files were kept get their places fetched again.
-    assert ("--refresh" in cli_argv) is refreshes
+    # Cities quick-built before raw files were kept get their places fetched again, before the
+    # long download; the pack builder then reads them like any other city's.
+    assert (fetched == ["r5400890"]) is refreshes
+    assert "--refresh" not in cli_argv
+    # The extract is kept for the next city in the region.
+    assert ports.regions == {"regions/portugal.osm.pbf": b"pbf"}
 
     assert ports.uploads == {
         "cities/r5400890/20261217060000.v1.json": "r5400890.v1.json",
@@ -195,3 +211,46 @@ def test_a_city_without_a_footpath_graph_is_still_upgraded(
     monkeypatch.setattr(full_build, "BUILD_DIR", build_dir)
     monkeypatch.setattr(full_build.walkgraph, "main", lambda _argv: 1)
     assert full_build._build_walk_graph("r5400890", tmp_path / "walking.opl") is None
+
+
+def test_a_saved_region_is_not_downloaded_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build_dir = tmp_path / "build"
+    build_dir.mkdir()
+    monkeypatch.setattr(full_build, "BUILD_DIR", build_dir)
+    monkeypatch.setattr(full_build, "RAW_DIR", build_dir / "raw")
+    monkeypatch.setattr(full_build, "get_city", lambda _slug: LISBON)
+    ring = [[-10, 36], [-6, 36], [-6, 42], [-10, 42], [-10, 36]]
+    region = {
+        "properties": {"id": "portugal", "name": "Portugal", "urls": {"pbf": "https://x/pt.pbf"}},
+        "geometry": {"type": "Polygon", "coordinates": [ring]},
+    }
+    monkeypatch.setattr(full_build.geofabrik, "load_index", lambda _path: [region])
+    commands: list[Sequence[str]] = []
+
+    def run(command: Sequence[str]) -> None:
+        commands.append(command)
+        raise FullBuildError("stop after the download step")
+
+    ports = FakePorts()
+    ports.regions["regions/portugal.osm.pbf"] = b"saved"
+    assert build("r5400890", ports, tmp_path, run, NOW) is False
+    assert not any(c[0] == "curl" for c in commands)
+    assert commands[0][:2] == ["osmium", "extract"]
+
+
+def test_a_busy_overpass_fails_before_the_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(full_build, "get_city", lambda _slug: LISBON)
+
+    def busy(_city: City) -> None:
+        raise RuntimeError("Overpass request failed after 6 tries")
+
+    monkeypatch.setattr(full_build, "_fetch_raw", busy)
+    commands: list[Sequence[str]] = []
+    ports = FakePorts(raw_files=0)
+    assert build("r5400890", ports, tmp_path, commands.append, NOW) is False
+    assert commands == []
+    assert ports.states[-1]["upgrade"] == "failed"

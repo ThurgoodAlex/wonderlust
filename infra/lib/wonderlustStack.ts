@@ -80,7 +80,11 @@ export class WonderlustStack extends Stack {
      * `/packs/*`, uploaded by the deploy workflow) and on-demand cities at `cities/{id}/...`
      * (served at `/cities/*`, written by the builder).
      */
-    const cityPacks = new s3.Bucket(this, 'CityPacksBucket', bucketDefaults);
+    const cityPacks = new s3.Bucket(this, 'CityPacksBucket', {
+      ...bucketDefaults,
+      // Regional map extracts the full builds keep so a region downloads once a week at most.
+      lifecycleRules: [{ prefix: 'regions/', expiration: Duration.days(7) }],
+    });
 
     // On-demand cities (ADR-019) ---------------------------------------------------------------
 
