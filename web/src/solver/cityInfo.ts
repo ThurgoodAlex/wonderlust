@@ -14,6 +14,8 @@ export interface CityInfo {
   readonly pack: string;
   /** The offline map's path, once the city has a full pack. */
   readonly tiles?: string;
+  /** The footpath graph the map routes over (ADR-021), once the city has a full pack. */
+  readonly walk?: string;
 }
 
 /** Reads the city's `city.json`. It is revalidated on every load (`no-cache`), so it's current. */
@@ -30,6 +32,7 @@ export async function fetchCityInfo(source: PackSource, baseUrl: string): Promis
     pack: info.pack,
     ...(info.stage === 'quick' || info.stage === 'full' ? { stage: info.stage } : {}),
     ...(typeof info.tiles === 'string' ? { tiles: info.tiles } : {}),
+    ...(typeof info.walk === 'string' ? { walk: info.walk } : {}),
   };
 }
 
@@ -37,6 +40,8 @@ export async function fetchCityInfo(source: PackSource, baseUrl: string): Promis
 export interface ResolvedFiles {
   readonly pack: string;
   readonly tiles: string | null;
+  /** The footpath graph; curated cities keep it beside their pack, so it isn't listed here. */
+  readonly walk?: string | null;
 }
 
 /**
@@ -56,6 +61,7 @@ export async function resolveCityFiles(
     return {
       pack: `${baseUrl}${info.pack}`,
       tiles: info.tiles ? `${baseUrl}${info.tiles}` : null,
+      walk: info.walk ? `${baseUrl}${info.walk}` : null,
     };
   } catch {
     return null;
