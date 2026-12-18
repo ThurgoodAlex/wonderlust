@@ -176,7 +176,7 @@ describe('GitHubDeployStack', () => {
   it('lets only main of the repository assume the deploy role', () => {
     const app = new App();
     const stack = new GitHubDeployStack(app, 'Deploy', {
-      repository: 'ThurgoodAlex@122423724/wonderlust@1497085604',
+      repository: 'ThurgoodAlex@122423724/wonderlust@1501407772',
       oidcProviderArn: null,
     });
     Template.fromStack(stack).hasResourceProperties('AWS::IAM::Role', {
@@ -187,7 +187,7 @@ describe('GitHubDeployStack', () => {
               StringEquals: {
                 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
                 'token.actions.githubusercontent.com:sub':
-                  'repo:ThurgoodAlex@122423724/wonderlust@1497085604:ref:refs/heads/main',
+                  'repo:ThurgoodAlex@122423724/wonderlust@1501407772:ref:refs/heads/main',
               },
             },
           }),
