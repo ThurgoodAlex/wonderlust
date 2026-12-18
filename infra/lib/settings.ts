@@ -18,6 +18,10 @@ export interface Settings {
    * reserving any of it then fails the deploy. The stage throttle bounds cost either way.
    */
   readonly lambdaConcurrency: number | null;
+  /** Own domain for the app, e.g. `wonderlustapp.com`. Needs `certificateArn` too. */
+  readonly customDomain: string | null;
+  /** ACM certificate for `customDomain`. CloudFront only accepts one from us-east-1. */
+  readonly certificateArn: string | null;
   /** Cognito hosted sign-in domain prefix; must be unique across AWS in the region. */
   readonly authDomainPrefix: string;
   /** Google sign-in. The client secret lives in Secrets Manager at `wonderlust/google`. */
@@ -37,6 +41,8 @@ export function readSettings(context: Context): Settings {
   const appleServicesId = text(context('appleServicesId'));
   const appleTeamId = text(context('appleTeamId'));
   const appleKeyId = text(context('appleKeyId'));
+  const customDomain = text(context('customDomain'));
+  const certificateArn = text(context('certificateArn'));
   return {
     stage,
     extraOrigins:
@@ -47,6 +53,8 @@ export function readSettings(context: Context): Settings {
     rateLimit: number(context('rateLimit')) ?? 50,
     burstLimit: number(context('burstLimit')) ?? 100,
     lambdaConcurrency: number(context('lambdaConcurrency')),
+    customDomain: customDomain && certificateArn ? customDomain : null,
+    certificateArn: customDomain && certificateArn ? certificateArn : null,
     authDomainPrefix: text(context('authDomainPrefix')) ?? `wonderlust-${stage}`,
     googleClientId: text(context('googleClientId')),
     apple:
