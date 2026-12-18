@@ -33,7 +33,7 @@ jobs:
           cache: npm
       - uses: aws-actions/configure-aws-credentials@v5
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - run: npm ci
       - run: npm run build
@@ -42,9 +42,9 @@ jobs:
         run: >
           npx cdk deploy "Wonderlust-$STAGE" --require-approval never --outputs-file outputs.json
           -c stage="$STAGE"
-          -c alertEmail="${{ vars.ALERT_EMAIL }}"
+          -c alertEmail="${{ secrets.ALERT_EMAIL }}"
           -c authDomainPrefix="${{ vars[format('AUTH_DOMAIN_PREFIX_{0}', inputs.stage)] }}"
-          -c googleClientId="${{ vars.GOOGLE_CLIENT_ID }}"
+          -c googleClientId="${{ secrets.GOOGLE_CLIENT_ID }}"
           -c customDomain="${{ vars[format('CUSTOM_DOMAIN_{0}', inputs.stage)] }}"
           -c certificateArn="${{ vars[format('CERTIFICATE_ARN_{0}', inputs.stage)] }}"
       - name: Upload the app
