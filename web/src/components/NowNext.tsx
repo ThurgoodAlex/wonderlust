@@ -74,7 +74,8 @@ function Hero({
 }) {
   const { stop, info } = item;
   const kind = info?.description?.kind ?? CATEGORY_LABELS[stop.category];
-  const walk = stop.walkMinutesFromPrevious;
+  const walk =
+    stop.walkMinutesFromPrevious > 0 ? Math.max(1, Math.round(stop.walkMinutesFromPrevious)) : 0;
   return (
     <article
       aria-label={`${label}: ${stop.name}`}
