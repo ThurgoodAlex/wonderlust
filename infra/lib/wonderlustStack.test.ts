@@ -163,6 +163,33 @@ describe('WonderlustStack', () => {
     prod.hasResourceProperties('AWS::Cognito::UserPool', { DeletionProtection: 'ACTIVE' });
   });
 
+  it('serves the app from a custom domain only when one is configured', () => {
+    expect(template.findResources('AWS::CloudFront::Distribution')).toBeDefined();
+    const arn = 'arn:aws:acm:us-east-1:123456789012:certificate/abc';
+    const custom = synth({ customDomain: 'wonderlustapp.com', certificateArn: arn });
+    custom.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        Aliases: ['wonderlustapp.com'],
+        ViewerCertificate: Match.objectLike({ AcmCertificateArn: arn }),
+      }),
+    });
+    custom.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      CallbackURLs: Match.arrayWith(['https://wonderlustapp.com/']),
+      LogoutURLs: Match.arrayWith(['https://wonderlustapp.com/']),
+    });
+    const plain = template.findResources('AWS::CloudFront::Distribution');
+    for (const dist of Object.values(plain)) {
+      expect(dist.Properties.DistributionConfig.Aliases).toBeUndefined();
+    }
+  });
+
+  it('ignores a custom domain without its certificate', () => {
+    const half = synth({ customDomain: 'wonderlustapp.com' });
+    for (const dist of Object.values(half.findResources('AWS::CloudFront::Distribution'))) {
+      expect(dist.Properties.DistributionConfig.Aliases).toBeUndefined();
+    }
+  });
+
   it('adds Google sign-in only when configured', () => {
     expect(template.findResources('AWS::Cognito::UserPoolIdentityProvider')).toEqual({});
     synth({ googleClientId: 'abc.apps.googleusercontent.com' }).hasResourceProperties(

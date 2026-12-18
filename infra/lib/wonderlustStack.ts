@@ -7,6 +7,7 @@ import {
   Stack,
   type StackProps,
   aws_budgets as budgets,
+  aws_certificatemanager as acm,
   aws_cloudfront as cloudfront,
   aws_codebuild as codebuild,
   aws_cloudfront_origins as origins,
@@ -305,6 +306,16 @@ export class WonderlustStack extends Stack {
     const packsOrigin = origins.S3BucketOrigin.withOriginAccessControl(cityPacks);
     const distribution = new cloudfront.Distribution(this, 'Cdn', {
       defaultRootObject: 'index.html',
+      ...(settings.customDomain && settings.certificateArn
+        ? {
+            domainNames: [settings.customDomain],
+            certificate: acm.Certificate.fromCertificateArn(
+              this,
+              'Certificate',
+              settings.certificateArn,
+            ),
+          }
+        : {}),
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       defaultBehavior: {
         origin: siteOrigin,
@@ -340,7 +351,10 @@ export class WonderlustStack extends Stack {
       parameterName: distributionParameter,
       stringValue: distribution.distributionId,
     });
-    const appUrl = `https://${distribution.distributionDomainName}`;
+    const cloudFrontUrl = `https://${distribution.distributionDomainName}`;
+    const appUrl = settings.customDomain ? `https://${settings.customDomain}` : cloudFrontUrl;
+    // Keep the CloudFront address signing in too, so a DNS slip never locks everyone out.
+    const appUrls = [...new Set([appUrl, cloudFrontUrl])];
 
     const client = pool.addClient('WebClient', {
       generateSecret: false,
@@ -348,8 +362,8 @@ export class WonderlustStack extends Stack {
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
-        callbackUrls: [`${appUrl}/`, ...settings.extraOrigins.map((o) => `${o}/`)],
-        logoutUrls: [`${appUrl}/`, ...settings.extraOrigins.map((o) => `${o}/`)],
+        callbackUrls: [...appUrls, ...settings.extraOrigins].map((o) => `${o}/`),
+        logoutUrls: [...appUrls, ...settings.extraOrigins].map((o) => `${o}/`),
       },
       supportedIdentityProviders: providers,
       preventUserExistenceErrors: true,
