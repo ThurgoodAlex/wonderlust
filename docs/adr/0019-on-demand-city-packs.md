@@ -19,6 +19,20 @@ on-demand cities wait until a fast extract source is proven (first candidate: th
 from inside AWS, measured in the infra PR). Curated cities keep their full packs. Where this ADR
 says "full pack" for an on-demand city, read it as that later upgrade.
 
+## Amendment, 2026-12-18: the full pack is built after the quick one
+
+The test of a faster extract source worked. From inside AWS the Geofabrik download is not the
+bottleneck: on the dev stack, Lisbon's full build on CodeBuild (x86 `LARGE`, 8 vCPUs) took 6 min
+45 s end to end. The 431 MB Portugal extract downloaded in 156 s, clipping took 5 s, and footpath
+routing plus the offline map took about 3 min 40 s. Every on-demand city is therefore upgraded in
+the background right after its quick pack is published: the quick Lambda saves its raw Overpass
+answers under `raw/<id>/` (not served by CloudFront) and starts the build, which reads them back
+so both packs list the same places. The build is `full-build` in `packs/` (image: `Dockerfile.full`),
+the project is capped at 2 concurrent builds and 30 minutes, and a download that stays under
+1 MB/s for a minute is abandoned. The result is a `city.json` with `stage: full` and a `tiles`
+path; if the build fails the quick pack stays. Not yet done: the 7-day region cache in S3,
+photos, and showing the upgrade state in the app beyond the offline-save check.
+
 ## Expected waits
 
 | City                                               | Wait to plan                                   | Full detail (street walking times, offline map, photos) |
