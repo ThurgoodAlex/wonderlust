@@ -56,3 +56,7 @@ CI runs lint, typecheck, tests and build for all parts on every push and pull re
 ## Data and attribution
 
 Place data is © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the ODbL. Descriptions and photos come from Wikipedia and Wikimedia Commons under their own licenses, credited per photo in the app.
+
+## License
+
+[MIT](LICENSE) for the code. Map data is ODbL (see above); Wikipedia text and Commons photos keep their own licenses.
