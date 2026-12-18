@@ -2,23 +2,33 @@
 
 A local-first trip planner for self-directed solo travelers. Wonderlust builds realistic day-by-day itineraries from real OpenStreetMap places with an on-device solver, and shows exactly why every stop was chosen.
 
-- Planning runs in the browser: no server, no per-user compute
-- Works offline during a trip
-- Every stop's `why` comes from its score breakdown
+## What it does
+
+- Builds day-by-day itineraries from real OpenStreetMap places (every stop has an OSM id from a city pack; nothing is invented)
+- Plans with a solver that runs in the browser (Web Worker): opening hours, walking times, pacing, budget, lodging, multi-city legs
+- Explains every stop: the "why" is rendered from the stop's actual score breakdown
+- Works offline during a trip (PWA with an offline map)
+- Optional accounts, trip sync and share links on AWS serverless (planning stays on the device)
 - Optional AI mode with your own API key
 
-See [PRD.md](PRD.md) for the full product plan and architecture decisions, and [CLAUDE.md](CLAUDE.md) for conventions.
+## How it is built
 
-**Status:** M1 (Prague city pack). The pack builder is in `packs/`.
+- **Zero marginal cost by design.** The app and city packs are static files; no server-side per-user compute. The optional backend is capped and the app works without it.
+- **Pure TypeScript engine** (`engine/`) with no DOM, React or Node APIs, enforced by tsconfig and ESLint, so it runs in a Worker and in unit tests.
+- **City packs** are built from OSM extracts by a Python pipeline (`packs/`), validated once at load.
+- **Plan-quality evals** (`evals/`) run test trips on real packs and commit results with every scoring or solver change.
+
+See [PRD.md](PRD.md) for product scope and architecture, [docs/adr/](docs/adr/) for architecture decisions, and [CLAUDE.md](CLAUDE.md) for conventions. The project is developed with Claude Code.
 
 ## Repo layout
 
 ```
 web/      Vite + React + TypeScript + Tailwind UI
-engine/   Scoring and solver: pure TypeScript, runs in a Web Worker
+engine/   Scoring, solver and explanations: pure TypeScript
 packs/    Python city pack builder (uv, ruff, pytest)
-evals/    Plan-quality eval suite (from M4)
-docs/adr/ Architecture decision records (ADR-014 onwards)
+infra/    AWS CDK app and Lambda API (optional sign-in, sync, share links)
+evals/    Plan-quality eval suite
+docs/adr/ Architecture decision records
 ```
 
 ## Setup
@@ -29,7 +39,7 @@ Requirements: Node 22.12+ (24 recommended, see `.nvmrc`) and [uv](https://docs.a
 # web + engine
 npm install
 npm run dev        # http://localhost:5173
-npm test           # engine unit tests (Vitest)
+npm test           # unit tests (Vitest)
 npm run lint       # ESLint + Prettier
 npm run typecheck
 npm run build
@@ -42,3 +52,7 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 CI runs lint, typecheck, tests and build for all parts on every push and pull request.
+
+## Data and attribution
+
+Place data is © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the ODbL. Descriptions and photos come from Wikipedia and Wikimedia Commons under their own licenses, credited per photo in the app.
