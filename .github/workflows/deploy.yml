@@ -45,6 +45,7 @@ jobs:
           -c alertEmail="${{ secrets.ALERT_EMAIL }}"
           -c authDomainPrefix="${{ vars[format('AUTH_DOMAIN_PREFIX_{0}', inputs.stage)] }}"
           -c googleClientId="${{ secrets.GOOGLE_CLIENT_ID }}"
+          -c extraOrigins="${{ vars[format('EXTRA_ORIGINS_{0}', inputs.stage)] }}"
           -c customDomain="${{ vars[format('CUSTOM_DOMAIN_{0}', inputs.stage)] }}"
           -c certificateArn="${{ vars[format('CERTIFICATE_ARN_{0}', inputs.stage)] }}"
       - name: Upload the app

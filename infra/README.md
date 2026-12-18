@@ -113,5 +113,8 @@ Settings are CDK context (`-c key=value`), read in `lib/settings.ts`: `stage`, `
 `monthlyBudgetUsd`, `maxUsers`, `rateLimit`, `burstLimit`, `lambdaConcurrency`,
 `authDomainPrefix`, `googleClientId`, `customDomain` + `certificateArn`, `extraOrigins` (dev defaults to `http://localhost:5173`).
 
+A domain served through Cloudflare (no ACM certificate) goes in `extraOrigins`, so sign-in accepts it:
+set the repo variable `EXTRA_ORIGINS_PROD` to `https://wonderlustapp.com`.
+
 Dev stacks delete their data on `cdk destroy`; prod stacks keep the table, user pool and buckets
 and turn on deletion protection and point-in-time recovery.
