@@ -111,7 +111,7 @@ Optional, before or after:
 
 Settings are CDK context (`-c key=value`), read in `lib/settings.ts`: `stage`, `alertEmail`,
 `monthlyBudgetUsd`, `maxUsers`, `rateLimit`, `burstLimit`, `lambdaConcurrency`,
-`authDomainPrefix`, `googleClientId`, `extraOrigins` (dev defaults to `http://localhost:5173`).
+`authDomainPrefix`, `googleClientId`, `customDomain` + `certificateArn`, `extraOrigins` (dev defaults to `http://localhost:5173`).
 
 Dev stacks delete their data on `cdk destroy`; prod stacks keep the table, user pool and buckets
 and turn on deletion protection and point-in-time recovery.
