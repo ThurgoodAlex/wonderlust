@@ -115,8 +115,11 @@ def full_build(
 
 def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], datetime]) -> str:
     step("Read the quick build's places")
-    if ports.download_raw(slug, RAW_DIR / slug) == 0:
-        raise FullBuildError("the quick build left no places to build on")
+    # Cities quick-built before the raw files were kept have none: their places are fetched again
+    # (the list can differ a little from the quick pack's).
+    refresh = ports.download_raw(slug, RAW_DIR / slug) == 0
+    if refresh:
+        print("No saved places: fetching them again", file=sys.stderr, flush=True)
     quick = ports.read_object(f"cities/{slug}/city.json")
     if quick is None:
         raise FullBuildError("the city has no quick pack to upgrade")
@@ -144,7 +147,8 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
     run(["osmium", "cat", str(walking), "-f", "opl,add_metadata=false", "-o", str(opl),
          "--overwrite"])  # fmt: skip
 
-    cli_step(cli.main, [slug, "--walking-opl", str(opl)], "Route footpaths and build the pack")
+    cli_argv = [slug, "--walking-opl", str(opl), *(["--refresh"] if refresh else [])]
+    cli_step(cli.main, cli_argv, "Route footpaths and build the pack")
     pack_path = BUILD_DIR / f"{slug}.v1.json"
     _add_descriptions_and_must_sees(slug, pack_path, clipped, work, run)
 

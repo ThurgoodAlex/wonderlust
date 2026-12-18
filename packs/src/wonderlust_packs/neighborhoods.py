@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from .geo import GridIndex
 from .places import Element
 
-NEIGHBORHOOD_PLACE_TYPES = frozenset({"suburb", "quarter"})
+# Some cities tag few suburbs or quarters (Rome has 31 over 130 km2, so the Pantheon was "in" the
+# Vatican); `neighbourhood` nodes name the parts a visitor walks between.
+NEIGHBORHOOD_PLACE_TYPES = frozenset({"suburb", "quarter", "neighbourhood"})
 
 
 @dataclass(frozen=True)
@@ -17,7 +19,7 @@ class Neighborhood:
 
 
 def extract_neighborhoods(elements: Iterable[Element]) -> list[Neighborhood]:
-    """Named suburb and quarter nodes, sorted by name then position for a stable order."""
+    """Named suburb, quarter and neighbourhood nodes, sorted by name then position."""
     found = {
         Neighborhood(name=tags["name"], lat=float(e["lat"]), lng=float(e["lon"]))
         for e in elements

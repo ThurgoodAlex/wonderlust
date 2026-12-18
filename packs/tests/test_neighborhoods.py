@@ -8,15 +8,16 @@ def place_node(osm_id: int, name: str, place: str, lat: float, lng: float) -> di
     return {"type": "node", "id": osm_id, "lat": lat, "lon": lng, "tags": tags}
 
 
-def test_extracts_suburbs_and_quarters_sorted_by_name() -> None:
+def test_extracts_suburbs_quarters_and_neighbourhoods_sorted_by_name() -> None:
     neighborhoods = extract_neighborhoods(
         [
             place_node(1, "Žižkov", "suburb", 50.08, 14.45),
             place_node(2, "Hradčany", "quarter", 50.09, 14.40),
-            place_node(3, "Praha", "city", 50.08, 14.42),
+            place_node(3, "Monti", "neighbourhood", 50.07, 14.41),
+            place_node(4, "Praha", "city", 50.08, 14.42),
         ]
     )
-    assert [n.name for n in neighborhoods] == ["Hradčany", "Žižkov"]
+    assert [n.name for n in neighborhoods] == ["Hradčany", "Monti", "Žižkov"]
 
 
 def test_locates_nearest_neighborhood() -> None:

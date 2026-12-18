@@ -21,7 +21,7 @@ USER_AGENT = "wonderlust-packs (+https://github.com/ThurgoodAlex/wonderlust)"
 
 
 def places_query(city: City) -> str:
-    """Named candidate places plus suburb/quarter nodes for neighborhood names."""
+    """Named candidate places plus place nodes (suburb, quarter, neighbourhood) for area names."""
     setup, scope = city.overpass_scope()
     return f"""[out:json][timeout:300];
 {setup}
@@ -32,7 +32,7 @@ def places_query(city: City) -> str:
   nwr["name"]["leisure"~"^(park|garden)$"]{scope};
   nwr["name"]["shop"~"^(books|second_hand|antiques|music)$"]{scope};
   nwr["name"]["place"="square"]["wikidata"]{scope};
-  node["name"]["place"~"^(suburb|quarter)$"]{scope};
+  node["name"]["place"~"^(suburb|quarter|neighbourhood)$"]{scope};
 );
 out center tags qt;
 """

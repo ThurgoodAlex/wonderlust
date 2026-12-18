@@ -56,14 +56,6 @@ def test_download_gives_up_on_a_stalled_connection() -> None:
     assert command[-1] == "https://example.org/x.pbf"
 
 
-def test_a_city_with_no_quick_places_is_marked_not_upgraded(tmp_path: Path) -> None:
-    ports = FakePorts(raw_files=0)
-    ran: list[Sequence[str]] = []
-    assert build("r5400890", ports, tmp_path, ran.append, NOW) is False
-    assert ran == []
-    assert [s["upgrade"] for s in ports.states] == ["building", "failed"]
-
-
 def test_a_failing_step_keeps_the_quick_pack(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -76,8 +68,9 @@ def test_a_failing_step_keeps_the_quick_pack(
     assert ports.objects == {}
 
 
+@pytest.mark.parametrize(("raw_files", "refreshes"), [(3, False), (0, True)])
 def test_a_full_build_swaps_in_the_routed_pack_and_the_map(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, raw_files: int, refreshes: bool
 ) -> None:
     build_dir = tmp_path / "build"
     build_dir.mkdir()
@@ -92,7 +85,10 @@ def test_a_full_build_swaps_in_the_routed_pack_and_the_map(
     monkeypatch.setattr(full_build.geofabrik, "load_index", lambda _path: [region])
     pack = {"city": "Lisbon", "places": []}
 
+    cli_argv: list[str] = []
+
     def cli_main(argv: list[str]) -> int:
+        cli_argv[:] = argv
         (build_dir / "r5400890.v1.json").write_text(json.dumps(pack))
         return 0
 
@@ -123,8 +119,10 @@ def test_a_full_build_swaps_in_the_routed_pack_and_the_map(
             Path(target).parent.mkdir(parents=True, exist_ok=True)
             Path(target).write_bytes(b"x")
 
-    ports = FakePorts()
+    ports = FakePorts(raw_files=raw_files)
     assert build("r5400890", ports, tmp_path, run, NOW) is True
+    # Cities quick-built before raw files were kept get their places fetched again.
+    assert ("--refresh" in cli_argv) is refreshes
 
     assert ports.uploads == {
         "cities/r5400890/20261217060000.v1.json": "r5400890.v1.json",
