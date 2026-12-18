@@ -10,7 +10,7 @@ import type {
   Weekday,
 } from '@wonderlust/engine';
 import { DEFAULT_PREFERENCES, PLANNER_VERSION } from '@wonderlust/engine';
-import type { PackSource, PlaceInfo } from '../solver/protocol';
+import { canonicalSource, type PackSource, type PlaceInfo } from '../solver/protocol';
 
 /** Most calendar days in one city: a week. */
 export const MAX_DAYS = 7;
@@ -465,6 +465,16 @@ interface TripV1 {
  * A trip saved before a field existed, brought up to the current shape. A one-city trip from
  * before ADR-017 becomes one leg with no transfers, with nothing for the user to do.
  */
+/**
+ * A leg saved against a quick-built copy of a city that has a pack of its own (it was found by
+ * searching): move it to that pack, and plan it again, since the two number their places apart.
+ */
+function moveToCuratedPack(leg: Leg): Leg {
+  const source = canonicalSource(leg.source);
+  if (source === leg.source) return leg;
+  return { ...leg, source, packId: null, plan: null, plannerVersion: null, places: {} };
+}
+
 export function upgradeTrip(saved: Trip): Trip {
   const raw = saved as Trip & Partial<TripV1>;
   const legs: readonly Leg[] =
@@ -492,7 +502,7 @@ export function upgradeTrip(saved: Trip): Trip {
     title: raw.title ?? '',
     startDate: raw.startDate,
     preferences: raw.preferences,
-    legs: legs.map((leg) => ({
+    legs: legs.map(moveToCuratedPack).map((leg) => ({
       ...leg,
       mustSees: leg.mustSees ?? [],
       dayPaces: leg.dayPaces ?? {},

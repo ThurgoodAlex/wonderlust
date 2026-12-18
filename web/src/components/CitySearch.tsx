@@ -3,6 +3,7 @@ import { bundledCities, matchCities, type CityEntry } from '../plan/cities';
 import { CityUnavailable, type Progress } from '../plan/cityBuild';
 import type { FoundCity } from '../plan/citySearch';
 import { cityName } from '../plan/labels';
+import { canonicalSource } from '../solver/protocol';
 import { rememberCity } from '../plan/onDemand';
 import type { CityBuilder } from '../plan/useCityBuilder';
 import { MAX_LEGS, newLeg, toggleCity, withLegs, type Trip } from '../plan/trip';
@@ -98,6 +99,13 @@ export function CitySearch({ trip, onChange, cities = BUNDLED, builder }: Props)
   /** Get a found city ready (building it if nobody has), then add it to the trip. */
   const pickFound = async (city: FoundCity) => {
     if (!builder) return;
+    // A city with a pack of its own: use that, nothing to build.
+    const curated = canonicalSource(city.source);
+    const own = cities.find((c) => c.source === curated);
+    if (own && curated !== city.source) {
+      add(own);
+      return;
+    }
     work.current?.abort();
     const control = new AbortController();
     work.current = control;
