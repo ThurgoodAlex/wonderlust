@@ -53,6 +53,9 @@ jobs:
           # packs) must be revalidated. config.json is written by the stack, so it's left alone.
           aws s3 sync web/dist/assets "s3://$bucket/assets" \
             --cache-control "public, max-age=31536000, immutable"
-          aws s3 sync web/dist "s3://$bucket" --delete --exclude "assets/*" --exclude config.json \
-            --cache-control "no-cache"
+          aws s3 sync web/dist "s3://$bucket" --delete --exclude "assets/*" --exclude "packs/*" \
+            --exclude config.json --cache-control "no-cache"
+          # City packs and map tiles are served from their own bucket at /packs/* (ADR-019).
+          packs=$(jq -r ".\"Wonderlust-$STAGE\".PacksBucketName" infra/outputs.json)
+          aws s3 sync web/dist/packs "s3://$packs/packs" --delete --cache-control "no-cache"
           aws cloudfront create-invalidation --distribution-id "$distribution" --paths "/*"

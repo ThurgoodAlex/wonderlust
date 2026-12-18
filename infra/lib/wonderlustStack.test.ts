@@ -62,6 +62,15 @@ describe('WonderlustStack', () => {
     });
   });
 
+  it('serves the curated packs and map tiles from the same bucket at /packs/*', () => {
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: {
+        CacheBehaviors: Match.arrayWith([Match.objectLike({ PathPattern: '/packs/*' })]),
+      },
+    });
+    template.hasOutput('PacksBucketName', {});
+  });
+
   it('throttles the API stage', () => {
     template.hasResourceProperties('AWS::ApiGatewayV2::Stage', {
       StageName: '$default',

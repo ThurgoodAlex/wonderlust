@@ -65,12 +65,16 @@ export class WonderlustStack extends Stack {
       removalPolicy,
       autoDeleteObjects: !prod,
     };
-    /** The built web app and its city packs, uploaded by the deploy workflow. */
+    /** The built web app, uploaded by the deploy workflow. */
     const site = new s3.Bucket(this, 'SiteBucket', bucketDefaults);
     /** Share snapshots at `s/{shareId}`; only the API writes here. */
     const shares = new s3.Bucket(this, 'SharesBucket', bucketDefaults);
 
-    /** On-demand cities' packs at `cities/{id}/...`, served at `/cities/*`; only the builder writes. */
+    /**
+     * Every city's files: the curated packs and map tiles at `packs/{city}.v1.*` (served at
+     * `/packs/*`, uploaded by the deploy workflow) and on-demand cities at `cities/{id}/...`
+     * (served at `/cities/*`, written by the builder).
+     */
     const cityPacks = new s3.Bucket(this, 'CityPacksBucket', bucketDefaults);
 
     // On-demand cities (ADR-019) ---------------------------------------------------------------
@@ -251,6 +255,7 @@ export class WonderlustStack extends Stack {
 
     const apiDomain = Fn.select(2, Fn.split('/', api.apiEndpoint));
     const siteOrigin = origins.S3BucketOrigin.withOriginAccessControl(site);
+    const packsOrigin = origins.S3BucketOrigin.withOriginAccessControl(cityPacks);
     const distribution = new cloudfront.Distribution(this, 'Cdn', {
       defaultRootObject: 'index.html',
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
@@ -268,7 +273,12 @@ export class WonderlustStack extends Stack {
           originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
         },
         '/cities/*': {
-          origin: origins.S3BucketOrigin.withOriginAccessControl(cityPacks),
+          origin: packsOrigin,
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        },
+        '/packs/*': {
+          origin: packsOrigin,
           viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
         },
@@ -400,6 +410,7 @@ export class WonderlustStack extends Stack {
 
     new CfnOutput(this, 'AppUrl', { value: appUrl });
     new CfnOutput(this, 'SiteBucketName', { value: site.bucketName });
+    new CfnOutput(this, 'PacksBucketName', { value: cityPacks.bucketName });
     new CfnOutput(this, 'DistributionId', { value: distribution.distributionId });
     new CfnOutput(this, 'UserPoolId', { value: pool.userPoolId });
     new CfnOutput(this, 'WebClientId', { value: client.userPoolClientId });
