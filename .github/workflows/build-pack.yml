@@ -25,8 +25,9 @@ on:
         # stations: only add the curated stations and country to the committed pack (ADR-017).
         # descriptions: only add kinds and descriptions to the committed pack.
         # must-sees: only rank the committed pack's must-sees again, with fresh signals.
+        # walkgraph: only the footpath graph the map routes over (ADR-021); the pack is untouched.
         # quick: an on-demand city's first pack from Overpass alone (ADR-019), no extract.
-        options: [both, pack, tiles, stations, descriptions, must-sees, quick]
+        options: [both, pack, tiles, stations, descriptions, must-sees, quick, walkgraph]
 
 permissions:
   contents: write
@@ -81,6 +82,9 @@ jobs:
       - name: Build pack
         if: inputs.build == 'both' || inputs.build == 'pack'
         run: uv run build-pack "$CITY" --refresh --out ../web/public/packs 2>&1 | tee build.log
+      - name: Build the footpath graph
+        if: inputs.build == 'both' || inputs.build == 'pack' || inputs.build == 'walkgraph'
+        run: uv run build-walk-graph "$CITY" --out ../web/public/packs 2>&1 | tee -a build.log
       - name: Add descriptions
         if: contains(fromJSON('["both", "pack", "descriptions"]'), inputs.build)
         run: |
