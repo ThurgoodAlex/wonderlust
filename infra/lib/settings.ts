@@ -34,6 +34,9 @@ export interface Settings {
   } | null;
 }
 
+/** Where prod is served from (Cloudflare in front of CloudFront, see infra/cloudflare/). */
+const PROD_ORIGIN = 'https://wonderlustapp.com';
+
 type Context = (key: string) => unknown;
 
 export function readSettings(context: Context): Settings {
@@ -46,7 +49,8 @@ export function readSettings(context: Context): Settings {
   return {
     stage,
     extraOrigins:
-      list(context('extraOrigins')) ?? (stage === 'dev' ? ['http://localhost:5173'] : []),
+      list(context('extraOrigins')) ??
+      (stage === 'dev' ? ['http://localhost:5173'] : stage === 'prod' ? [PROD_ORIGIN] : []),
     alertEmail: text(context('alertEmail')),
     monthlyBudgetUsd: number(context('monthlyBudgetUsd')) ?? 20,
     maxUsers: number(context('maxUsers')) ?? 5_000,

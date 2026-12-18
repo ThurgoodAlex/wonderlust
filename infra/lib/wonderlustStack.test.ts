@@ -190,6 +190,16 @@ describe('WonderlustStack', () => {
     }
   });
 
+  it('lets prod sign in from wonderlustapp.com without any extra setting', () => {
+    const prod = synth({ stage: 'prod' });
+    prod.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      CallbackURLs: Match.arrayWith(['https://wonderlustapp.com/']),
+      LogoutURLs: Match.arrayWith(['https://wonderlustapp.com/']),
+    });
+    const urls = JSON.stringify(template.findResources('AWS::Cognito::UserPoolClient'));
+    expect(urls).not.toContain('wonderlustapp.com');
+  });
+
   it('adds Google sign-in only when configured', () => {
     expect(template.findResources('AWS::Cognito::UserPoolIdentityProvider')).toEqual({});
     synth({ googleClientId: 'abc.apps.googleusercontent.com' }).hasResourceProperties(
