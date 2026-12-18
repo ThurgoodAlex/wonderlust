@@ -100,6 +100,12 @@ def test_a_full_build_swaps_in_the_routed_pack_and_the_map(
     monkeypatch.setattr(full_build.describe, "main", lambda _argv: 0)
     monkeypatch.setattr(full_build.must_see, "main", lambda _argv: 0)
     monkeypatch.setattr(full_build, "check_pack", lambda _pack, routed: [])
+
+    def walk_main(_argv: list[str]) -> int:
+        (build_dir / "r5400890.v1.walk.json").write_text("{}")
+        return 0
+
+    monkeypatch.setattr(full_build.walkgraph, "main", walk_main)
     commands: list[Sequence[str]] = []
 
     def run(command: Sequence[str]) -> None:
@@ -123,11 +129,13 @@ def test_a_full_build_swaps_in_the_routed_pack_and_the_map(
     assert ports.uploads == {
         "cities/r5400890/20261217060000.v1.json": "r5400890.v1.json",
         "cities/r5400890/20261217060000.v1.pmtiles": "r5400890.v1.pmtiles",
+        "cities/r5400890/20261217060000.v1.walk.json": "r5400890.v1.walk.json",
     }
     info = json.loads(ports.objects["cities/r5400890/city.json"][0])
     assert info["stage"] == "full"
     assert info["pack"] == "cities/r5400890/20261217060000.v1.json"
     assert info["tiles"] == "cities/r5400890/20261217060000.v1.pmtiles"
+    assert info["walk"] == "cities/r5400890/20261217060000.v1.walk.json"
     assert info["name"] == "Lisbon"
     assert ports.states[-1] == {
         "stage": "full",
@@ -179,3 +187,13 @@ def test_a_pack_that_fails_the_gate_is_not_published(
 def test_full_build_error_names_the_tool() -> None:
     with pytest.raises(FullBuildError, match="false failed"):
         full_build.run_command(["false"])
+
+
+def test_a_city_without_a_footpath_graph_is_still_upgraded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build_dir = tmp_path / "build"
+    build_dir.mkdir()
+    monkeypatch.setattr(full_build, "BUILD_DIR", build_dir)
+    monkeypatch.setattr(full_build.walkgraph, "main", lambda _argv: 1)
+    assert full_build._build_walk_graph("r5400890", tmp_path / "walking.opl") is None

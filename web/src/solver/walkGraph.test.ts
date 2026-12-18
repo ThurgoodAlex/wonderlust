@@ -52,3 +52,22 @@ describe('walkingPath', () => {
     expect(walkingPath(null, a, b)).toEqual([a, b]);
   });
 });
+
+describe('a city built on demand', () => {
+  it('reads its graph from the path in city.json, and has none while it is a quick pack', async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith('city.json')
+        ? Response.json({ pack: 'cities/r9/a.v1.json', walk: 'cities/r9/a.v1.walk.json' })
+        : Response.json(GRAPH),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await loadWalkGraph('r9', '/app/')).not.toBeNull();
+    expect(fetchMock).toHaveBeenLastCalledWith('/app/cities/r9/a.v1.walk.json');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ pack: 'cities/r8/a.v1.json' })),
+    );
+    expect(await loadWalkGraph('r8', '/app/')).toBeNull();
+  });
+});

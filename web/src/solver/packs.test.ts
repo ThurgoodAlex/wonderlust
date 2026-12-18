@@ -24,14 +24,23 @@ describe('cities built on demand', () => {
     await expect(resolveCityFiles('r5400890', '/app/')).resolves.toEqual({
       pack: '/app/cities/r1/a.v1.json',
       tiles: null,
+      walk: null,
     });
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(json({ ...info, stage: 'full', tiles: 'cities/r1/b.v1.pmtiles' })),
+      vi.fn().mockResolvedValue(
+        json({
+          ...info,
+          stage: 'full',
+          tiles: 'cities/r1/b.v1.pmtiles',
+          walk: 'cities/r1/b.v1.walk.json',
+        }),
+      ),
     );
     await expect(resolveCityFiles('r5400890', '/app/')).resolves.toEqual({
       pack: '/app/cities/r1/a.v1.json',
       tiles: '/app/cities/r1/b.v1.pmtiles',
+      walk: '/app/cities/r1/b.v1.walk.json',
     });
   });
 

@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
-from . import cli, describe, geofabrik, must_see
+from . import cli, describe, geofabrik, must_see, walkgraph
 from .cities import BUILD_DIR, RAW_DIR, get_city
 from .lambda_build import PACK_CACHE, AwsPorts, Ports, iso
 from .pack import ATTRIBUTION
@@ -148,6 +148,8 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
     pack_path = BUILD_DIR / f"{slug}.v1.json"
     _add_descriptions_and_must_sees(slug, pack_path, clipped, work, run)
 
+    walk_path = _build_walk_graph(slug, opl)
+
     step("Check the pack")
     problems = check_pack(json.loads(pack_path.read_text(encoding="utf-8")), routed=True)
     if problems:
@@ -161,12 +163,18 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
     tiles_key = f"cities/{slug}/{build}.v1.pmtiles"
     ports.upload_file(pack_key, pack_path, "application/json", PACK_CACHE)
     ports.upload_file(tiles_key, tiles, "application/octet-stream", PACK_CACHE)
+    walk_key = None
+    if walk_path:
+        # Named like the pack with `.walk` before `.json`, as the curated cities' files are.
+        walk_key = f"cities/{slug}/{build}.v1.walk.json"
+        ports.upload_file(walk_key, walk_path, "application/json", PACK_CACHE)
     info = {
         **json.loads(quick),
         "stage": "full",
         "build": build,
         "pack": pack_key,
         "tiles": tiles_key,
+        **({"walk": walk_key} if walk_key else {}),
         "builtAt": iso(now()),
         "attribution": ATTRIBUTION,
     }
@@ -174,6 +182,19 @@ def _build(slug: str, ports: FullPorts, work: Path, run: Run, now: Callable[[], 
         f"cities/{slug}/city.json", json.dumps(info).encode(), "application/json", CITY_CACHE
     )
     return build
+
+
+def _build_walk_graph(slug: str, opl: Path) -> Path | None:
+    """The footpath graph the map draws routes over (ADR-021). Optional: without it the map
+    draws straight lines, so a failure here doesn't stop the upgrade."""
+    step("Build the footpath graph")
+    path = BUILD_DIR / f"{slug}.v1.walk.json"
+    try:
+        path.unlink(missing_ok=True)
+        walkgraph.main([slug, "--walking-opl", str(opl)])
+    except Exception as error:
+        print(f"Footpath graph failed: {type(error).__name__}: {error}", file=sys.stderr)
+    return path if path.exists() else None
 
 
 def _add_descriptions_and_must_sees(

@@ -1,6 +1,7 @@
 import { parseWalkGraph, routeWalk, type LatLng, type WalkGraph } from '@wonderlust/engine';
+import { resolveCityFiles } from './cityInfo';
 import { cityFiles } from './files';
-import type { PackSource } from './protocol';
+import { isOnDemand, type PackSource } from './protocol';
 
 const loaded = new Map<PackSource, Promise<WalkGraph | null>>();
 
@@ -17,14 +18,19 @@ export function walkGraphUrl(source: PackSource, baseUrl: string): string | null
 export function loadWalkGraph(source: PackSource, baseUrl: string): Promise<WalkGraph | null> {
   const known = loaded.get(source);
   if (known) return known;
-  const url = walkGraphUrl(source, baseUrl);
-  const request = url ? fetchGraph(url) : Promise.resolve(null);
+  const request = graphUrl(source, baseUrl).then((url) => (url ? fetchGraph(url) : null));
   loaded.set(source, request);
   // A failure may be a dropped connection: try again next time instead of remembering it.
   void request.then((graph) => {
     if (!graph) loaded.delete(source);
   });
   return request;
+}
+
+/** A city built on demand gets its graph with its full pack, named in its `city.json`. */
+async function graphUrl(source: PackSource, baseUrl: string): Promise<string | null> {
+  if (!isOnDemand(source)) return walkGraphUrl(source, baseUrl);
+  return (await resolveCityFiles(source, baseUrl))?.walk ?? null;
 }
 
 async function fetchGraph(url: string): Promise<WalkGraph | null> {
