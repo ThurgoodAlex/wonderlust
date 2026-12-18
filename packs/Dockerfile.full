@@ -1,0 +1,28 @@
+# The full on-demand city build (ADR-019): footpath routes, descriptions and the offline map.
+# Run by AWS CodeBuild (infra/lib/wonderlustStack.ts); `full-build <city>` is the entry point.
+FROM public.ecr.aws/docker/library/eclipse-temurin:25-jre-noble
+
+ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_LINK_MODE=copy PYTHONUNBUFFERED=1
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends osmium-tool curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
+
+WORKDIR /app
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+COPY must-sees ./must-sees
+# boto3 ships with Lambda but not here; the builder itself has no dependencies.
+RUN uv sync --locked --no-dev && uv pip install --python .venv/bin/python boto3
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Planetiler and the map data every city needs (coastlines, lakes, place names), downloaded once
+# here instead of in every build. If this step fails the build still downloads what's missing.
+ARG TILER_RELEASE=0.11.2
+RUN curl -fsSL --retry 3 -o /opt/planetiler.jar \
+    "https://github.com/onthegomap/planetiler/releases/download/v${TILER_RELEASE}/planetiler.jar" \
+ && mkdir -p /data \
+ && (cd /data && java -jar /opt/planetiler.jar --area=monaco --download --only-download) || true
+
+WORKDIR /data
+CMD ["full-build"]

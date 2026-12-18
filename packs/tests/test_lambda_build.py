@@ -16,12 +16,19 @@ class FakePorts:
     def __init__(self) -> None:
         self.objects: dict[str, tuple[bytes, str, str]] = {}
         self.states: list[dict] = []
+        self.started: list[str] = []
+        self.start_error: Exception | None = None
 
     def put_object(self, key: str, body: bytes, content_type: str, cache_control: str) -> None:
         self.objects[key] = (body, content_type, cache_control)
 
     def set_state(self, slug: str, **fields: str | int) -> None:
         self.states.append({"slug": slug, **fields})
+
+    def start_full_build(self, slug: str) -> None:
+        if self.start_error:
+            raise self.start_error
+        self.started.append(slug)
 
 
 LISBON = City("r5400890", "Lisbon", (5400890,), (-9.23, 38.69, -9.09, 38.8), "PT")
@@ -50,8 +57,39 @@ def test_publishes_the_pack_and_city_info(lisbon: Path) -> None:
     assert info["pack"] == "cities/r5400890/20261217050000.v1.json"
     assert info["stage"] == "quick"
     assert ports.objects["cities/r5400890/city.json"][2] == "no-cache"
-    assert [s["status"] for s in ports.states] == ["building", "ready"]
-    assert ports.states[-1]["build"] == "20261217050000"
+    assert [s.get("status") for s in ports.states] == ["building", "ready", None]
+    assert ports.states[1]["build"] == "20261217050000"
+    assert ports.started == ["r5400890"]
+    assert ports.states[-1]["upgrade"] == "queued"
+
+
+def test_keeps_the_places_for_the_full_build(lisbon: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = lisbon / "raw" / "r5400890"
+    raw.mkdir(parents=True)
+    (raw / "places.json").write_text('{"elements":[]}')
+    (raw / "walking.opl").write_text("not kept")
+    monkeypatch.setattr(lambda_build, "RAW_DIR", lisbon / "raw")
+
+    def run(_argv: list[str]) -> int:
+        (lisbon / "r5400890.v1.json").write_text('{"places":[]}')
+        return 0
+
+    ports = FakePorts()
+    build_city("r5400890", ports, run, NOW)
+    assert ports.objects["raw/r5400890/places.json"][0] == b'{"elements":[]}'
+    assert "raw/r5400890/walking.opl" not in ports.objects
+
+
+def test_a_full_build_that_cant_start_leaves_the_quick_pack_ready(lisbon: Path) -> None:
+    def run(_argv: list[str]) -> int:
+        (lisbon / "r5400890.v1.json").write_text('{"places":[]}')
+        return 0
+
+    ports = FakePorts()
+    ports.start_error = RuntimeError("too many builds")
+    assert build_city("r5400890", ports, run, NOW) is True
+    assert ports.states[-1]["upgrade"] == "failed"
+    assert "status" not in ports.states[-1]
 
 
 def test_a_failed_quality_gate_is_reported_in_words(lisbon: Path) -> None:

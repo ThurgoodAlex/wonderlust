@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { cityFiles } from '../solver/files';
-import type { PackSource } from '../solver/protocol';
+import { resolveCityFiles } from '../solver/cityInfo';
+import { isOnDemand, type PackSource } from '../solver/protocol';
 import { cachedBytes, saveCityOffline, type OfflineState } from './offline';
 
 /**
@@ -10,32 +10,49 @@ import { cachedBytes, saveCityOffline, type OfflineState } from './offline';
  * nothing to save: only the demo city, or a dev build, which has no service worker to serve
  * the saved files.
  */
+/** How often a city that has only a quick pack is checked for its full pack (ADR-019). */
+export const UPGRADE_CHECK_MS = 60_000;
+const UPGRADE_CHECKS = 20;
+
 export function useOfflineTrip(sources: readonly PackSource[]): OfflineState | null {
   const key = sources.join(',');
   const [state, setState] = useState<{ key: string; state: OfflineState } | null>(null);
+  // Bumped to save again when a quick pack has been upgraded to a full one with an offline map.
+  const [round, setRound] = useState(0);
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-    const files = key
-      .split(',')
-      .flatMap((source) => cityFiles(source as PackSource, import.meta.env.BASE_URL) ?? []);
-    if (files.length === 0) return;
     let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const set = (next: OfflineState) => {
       if (live) setState({ key, state: next });
     };
     void (async () => {
+      const resolved = await Promise.all(
+        key.split(',').map(async (source) => ({
+          source,
+          files: await resolveCityFiles(source as PackSource, import.meta.env.BASE_URL),
+        })),
+      );
+      const files = resolved.flatMap((r) => r.files ?? []);
+      if (files.length === 0) return;
       let map = true;
       for (const [done, city] of files.entries()) {
         set({ kind: 'saving', done, total: files.length });
         map = (await saveCityOffline(city)) && map;
       }
-      const urls = files.flatMap((f) => (map ? [f.pack, f.tiles] : [f.pack]));
+      const urls = files.flatMap((f) => (map && f.tiles ? [f.pack, f.tiles] : [f.pack]));
       const bytes = await cachedBytes(urls).catch(() => null);
       set({ kind: 'saved', map, cities: files.length, bytes });
+      // A city built on demand has its quick pack first and its offline map a few minutes later.
+      const waiting = resolved.some((r) => isOnDemand(r.source) && r.files && !r.files.tiles);
+      if (waiting && live && round < UPGRADE_CHECKS) {
+        timer = setTimeout(() => setRound((n) => n + 1), UPGRADE_CHECK_MS);
+      }
     })().catch(() => set({ kind: 'failed' }));
     return () => {
       live = false;
+      clearTimeout(timer);
     };
-  }, [key]);
+  }, [key, round]);
   return state && state.key === key ? state.state : null;
 }

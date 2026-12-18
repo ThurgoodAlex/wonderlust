@@ -8,9 +8,11 @@ import {
   type StackProps,
   aws_budgets as budgets,
   aws_cloudfront as cloudfront,
+  aws_codebuild as codebuild,
   aws_cloudfront_origins as origins,
   aws_cognito as cognito,
   aws_dynamodb as dynamodb,
+  aws_ecr_assets as ecrAssets,
   aws_iam as iam,
   aws_lambda as lambda,
   aws_lambda_event_sources as eventSources,
@@ -33,6 +35,8 @@ import type { Settings } from './settings';
 const SOURCE = fileURLToPath(new URL('../src/', import.meta.url));
 /** The Python pack builder, which has no dependencies, so it ships as plain source. */
 const PACK_BUILDER = fileURLToPath(new URL('../../packs/src/', import.meta.url));
+/** The folder the full city build's image is made from (`Dockerfile.full`). */
+const PACKS_DIR = fileURLToPath(new URL('../../packs/', import.meta.url));
 
 /**
  * Accounts, trip sync and share links (ADR-015): Cognito, an HTTP API on Lambda, one DynamoDB
@@ -79,6 +83,42 @@ export class WonderlustStack extends Stack {
 
     // On-demand cities (ADR-019) ---------------------------------------------------------------
 
+    // The full pack, built in the background after the quick one: footpath routes, descriptions
+    // and the offline map. The build downloads a regional OSM extract and runs Planetiler, so it
+    // needs more than a Lambda gives: 8 vCPUs and 15 GB for about 10 minutes (~$0.10 a city).
+    const fullBuild = new codebuild.Project(this, 'FullCityBuild', {
+      description: 'Upgrades an on-demand city from a quick pack to a full one (ADR-019)',
+      environment: {
+        buildImage: codebuild.LinuxBuildImage.fromAsset(this, 'FullCityBuildImage', {
+          directory: PACKS_DIR,
+          file: 'Dockerfile.full',
+          platform: ecrAssets.Platform.LINUX_AMD64,
+        }),
+        computeType: codebuild.ComputeType.LARGE,
+      },
+      buildSpec: codebuild.BuildSpec.fromObject({
+        version: '0.2',
+        phases: { build: { commands: ['full-build "$CITY"'] } },
+      }),
+      // Hard caps (ADR-019): a stuck build stops, and only two run at once.
+      timeout: Duration.minutes(30),
+      concurrentBuildLimit: 2,
+      logging: {
+        cloudWatch: {
+          logGroup: new logs.LogGroup(this, 'FullCityBuildLogs', {
+            retention: logs.RetentionDays.ONE_MONTH,
+            removalPolicy: RemovalPolicy.DESTROY,
+          }),
+        },
+      },
+      environmentVariables: {
+        TABLE_NAME: { value: table.tableName },
+        PACKS_BUCKET: { value: cityPacks.bucketName },
+      },
+    });
+    table.grantWriteData(fullBuild);
+    cityPacks.grantReadWrite(fullBuild);
+
     const cityBuild = new lambda.Function(this, 'CityBuild', {
       code: lambda.Code.fromAsset(PACK_BUILDER, { exclude: ['**/__pycache__', '**/*.pyc'] }),
       handler: 'wonderlust_packs.lambda_build.handler',
@@ -91,6 +131,7 @@ export class WonderlustStack extends Stack {
       environment: {
         TABLE_NAME: table.tableName,
         PACKS_BUCKET: cityPacks.bucketName,
+        FULL_BUILD_PROJECT: fullBuild.projectName,
         // A Lambda can only write to /tmp.
         WONDERLUST_BUILD_DIR: '/tmp/build',
       },
@@ -101,6 +142,12 @@ export class WonderlustStack extends Stack {
     });
     table.grantWriteData(cityBuild);
     cityPacks.grantPut(cityBuild);
+    cityBuild.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['codebuild:StartBuild'],
+        resources: [fullBuild.projectArn],
+      }),
+    );
     cityBuild.addEventSource(
       new eventSources.DynamoEventSource(table, {
         startingPosition: lambda.StartingPosition.LATEST,

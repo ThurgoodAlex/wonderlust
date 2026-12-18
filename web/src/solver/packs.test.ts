@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resolveCityFiles } from './cityInfo';
 import { cityFiles } from './files';
 import { loadPack, PackMissingError } from './packs';
 
@@ -12,9 +13,31 @@ function json(body: unknown, status = 200): Response {
 }
 
 describe('cities built on demand', () => {
-  it('have no static files: no offline map yet, and the pack is found through city.json', () => {
+  it('have no fixed files: the pack is found through city.json', () => {
     expect(cityFiles('r5400890', '/')).toBeNull();
     expect(cityFiles('prague', '/')?.pack).toBe('/packs/prague.v1.json');
+  });
+
+  it('get an offline map only once their city.json names one', async () => {
+    const info = { pack: 'cities/r1/a.v1.json' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ ...info, stage: 'quick' })));
+    await expect(resolveCityFiles('r5400890', '/app/')).resolves.toEqual({
+      pack: '/app/cities/r1/a.v1.json',
+      tiles: null,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(json({ ...info, stage: 'full', tiles: 'cities/r1/b.v1.pmtiles' })),
+    );
+    await expect(resolveCityFiles('r5400890', '/app/')).resolves.toEqual({
+      pack: '/app/cities/r1/a.v1.json',
+      tiles: '/app/cities/r1/b.v1.pmtiles',
+    });
+  });
+
+  it('have no files while the city is not built', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 403 })));
+    await expect(resolveCityFiles('r5400890', '/')).resolves.toBeNull();
   });
 
   it('say the pack is missing when nobody has built the city', async () => {

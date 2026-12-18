@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from . import cli
-from .cities import BUILD_DIR, get_city
+from .cities import BUILD_DIR, RAW_DIR, get_city
 from .pack import ATTRIBUTION
 
 PACK_CACHE = "public, max-age=31536000, immutable"
@@ -32,6 +32,10 @@ class Ports(Protocol):
     def put_object(self, key: str, body: bytes, content_type: str, cache_control: str) -> None: ...
 
     def set_state(self, slug: str, **fields: str | int) -> None: ...
+
+    def start_full_build(self, slug: str) -> None:
+        """Start the background build that upgrades the quick pack (``full_build.py``)."""
+        ...
 
 
 def handler(event: Mapping[str, Any], _context: object = None) -> None:
@@ -51,7 +55,7 @@ def build_city(
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> bool:
     """Build and publish a quick pack for ``slug``. Returns whether it is now ready."""
-    ports.set_state(slug, status="building", stage="places", updatedAt=_iso(now()))
+    ports.set_state(slug, status="building", stage="places", updatedAt=iso(now()))
     log = io.StringIO()
     try:
         with contextlib.redirect_stderr(log):
@@ -59,6 +63,7 @@ def build_city(
         if code != 0:
             raise QualityError(_problems(log.getvalue()))
         city = get_city(slug)
+        _save_raw(slug, ports)
         pack = (BUILD_DIR / f"{slug}.v1.json").read_bytes()
         build = now().strftime("%Y%m%d%H%M%S")
         pack_key = f"cities/{slug}/{build}.v1.json"
@@ -71,7 +76,7 @@ def build_city(
             "stage": "quick",
             "build": build,
             "pack": pack_key,
-            "builtAt": _iso(now()),
+            "builtAt": iso(now()),
             "attribution": ATTRIBUTION,
         }
         ports.put_object(
@@ -79,7 +84,7 @@ def build_city(
         )
     except Exception as error:
         print(f"{slug}: {type(error).__name__}: {error}", flush=True)
-        ports.set_state(slug, status="failed", reason=_reason(error), updatedAt=_iso(now()))
+        ports.set_state(slug, status="failed", reason=_reason(error), updatedAt=iso(now()))
         return False
     ports.set_state(
         slug,
@@ -88,9 +93,32 @@ def build_city(
         build=build,
         name=city.name,
         reason="",
-        updatedAt=_iso(now()),
+        updatedAt=iso(now()),
     )
+    _start_upgrade(slug, ports, now)
     return True
+
+
+def _save_raw(slug: str, ports: Ports) -> None:
+    """Keep the places the pack was built from, so the full build lists the same ones.
+
+    Under ``raw/``, which no CloudFront path serves.
+    """
+    for path in sorted((RAW_DIR / slug).glob("*.json")):
+        ports.put_object(
+            f"raw/{slug}/{path.name}", path.read_bytes(), "application/json", "no-cache"
+        )
+
+
+def _start_upgrade(slug: str, ports: Ports, now: Callable[[], datetime]) -> None:
+    """The quick pack is already usable, so a build that can't start only costs the upgrade."""
+    try:
+        ports.start_full_build(slug)
+    except Exception as error:
+        print(f"{slug}: full build not started: {type(error).__name__}: {error}", flush=True)
+        ports.set_state(slug, upgrade="failed", updatedAt=iso(now()))
+    else:
+        ports.set_state(slug, upgrade="queued", updatedAt=iso(now()))
 
 
 class QualityError(Exception):
@@ -115,7 +143,7 @@ def _reason(error: Exception) -> str:
     return "Something went wrong setting this city up."
 
 
-def _iso(moment: datetime) -> str:
+def iso(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -127,6 +155,17 @@ class AwsPorts:
         self._db: Any = None
         self.bucket = os.environ["PACKS_BUCKET"]
         self.table = os.environ["TABLE_NAME"]
+        self.project = os.environ.get("FULL_BUILD_PROJECT", "")
+
+    def start_full_build(self, slug: str) -> None:
+        import boto3
+
+        if not self.project:
+            raise RuntimeError("no full build project is set up")
+        boto3.client("codebuild").start_build(
+            projectName=self.project,
+            environmentVariablesOverride=[{"name": "CITY", "value": slug, "type": "PLAINTEXT"}],
+        )
 
     def put_object(self, key: str, body: bytes, content_type: str, cache_control: str) -> None:
         import boto3

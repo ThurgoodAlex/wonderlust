@@ -74,12 +74,14 @@ export async function hasTiles(url: string): Promise<boolean> {
 /** Keep a city's files on the device. Resolves to whether its street map works offline. */
 export async function saveCityOffline(files: {
   readonly pack: string;
-  readonly tiles: string;
+  /** Null while a city built on demand has only its quick pack: no offline map yet. */
+  readonly tiles: string | null;
 }): Promise<boolean> {
   // Ask the browser not to clear the cache under storage pressure in the middle of a trip.
   void navigator.storage?.persist?.().catch(() => false);
   const cache = await caches.open(OFFLINE_CACHE);
   if (!(await cache.match(files.pack))) await cache.add(files.pack);
+  if (!files.tiles) return false;
   // Checked even when cached: a dev server's index.html can end up cached under the tile URL.
   if (!(await hasTiles(files.tiles))) {
     await cache.delete(files.tiles);

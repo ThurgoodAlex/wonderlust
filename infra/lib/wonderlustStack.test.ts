@@ -117,6 +117,22 @@ describe('WonderlustStack', () => {
     });
   });
 
+  it('upgrades quick packs in a capped CodeBuild project the quick build can start', () => {
+    template.hasResourceProperties('AWS::CodeBuild::Project', {
+      TimeoutInMinutes: 30,
+      ConcurrentBuildLimit: 2,
+      Environment: Match.objectLike({ ComputeType: 'BUILD_GENERAL1_LARGE' }),
+    });
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([Match.objectLike({ Action: 'codebuild:StartBuild' })]),
+      },
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: { Variables: Match.objectLike({ FULL_BUILD_PROJECT: Match.anyValue() }) },
+    });
+  });
+
   it('keeps buckets private and serves them through CloudFront', () => {
     template.allResourcesProperties('AWS::S3::Bucket', {
       PublicAccessBlockConfiguration: {

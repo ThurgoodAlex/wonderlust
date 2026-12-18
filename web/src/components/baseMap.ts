@@ -8,7 +8,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { hasTiles } from '../offline/offline';
-import { cityFiles } from '../solver/files';
+import { resolveCityFiles } from '../solver/cityInfo';
 import type { PackSource } from '../solver/protocol';
 import { basemapStyle, ONLINE_TILES } from './basemapStyle';
 import { cartoonStyle, MAP_COLORS } from './mapStyle';
@@ -73,8 +73,8 @@ export function showCity(instance: MapLibreMap, city: PackSource | null): void {
 }
 
 async function tileSource(city: PackSource | null): Promise<string> {
-  const files = city && cityFiles(city, import.meta.env.BASE_URL);
-  if (files && (await hasTiles(files.tiles))) {
+  const files = city && (await resolveCityFiles(city, import.meta.env.BASE_URL));
+  if (files?.tiles && (await hasTiles(files.tiles))) {
     return `pmtiles://${new URL(files.tiles, window.location.href).href}`;
   }
   return ONLINE_TILES;
