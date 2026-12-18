@@ -20,6 +20,24 @@ export type OnDemandSource = `r${number}`;
 export type PackSource =
   'prague' | 'vienna' | 'salzburg' | 'munich' | 'new-york' | 'demo' | OnDemandSource;
 
+/**
+ * The OSM boundary relations of the cities that ship as packs of their own. Searching the world
+ * finds these relations too, so they stand for the curated city (routed footpaths, offline map)
+ * instead of a second, quick-built copy.
+ */
+const CURATED_RELATIONS: Readonly<Record<string, Exclude<PackSource, 'demo' | OnDemandSource>>> = {
+  r435514: 'prague',
+  r109166: 'vienna',
+  r86538: 'salzburg',
+  r62428: 'munich',
+  r175905: 'new-york',
+};
+
+/** The curated city a found relation stands for, else the source itself. */
+export function canonicalSource(source: PackSource): PackSource {
+  return CURATED_RELATIONS[source] ?? source;
+}
+
 export function isOnDemand(source: string): source is OnDemandSource {
   return /^r[1-9][0-9]{0,11}$/.test(source);
 }

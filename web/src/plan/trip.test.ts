@@ -340,3 +340,29 @@ describe('lodging', () => {
     expect(withLegSource(set, 0, 'vienna').legs[0]?.lodging).toBeNull();
   });
 });
+
+describe('a trip saved against a quick-built copy of a curated city', () => {
+  it('moves to the curated pack and plans again', () => {
+    const trip = newTrip('prague', 't1', new Date('2026-12-17T00:00:00Z'));
+    const saved = {
+      ...trip,
+      legs: trip.legs.map((leg) => ({
+        ...leg,
+        source: 'r435514' as const,
+        packId: 'r435514@x',
+        plannerVersion: 3,
+        places: { 1: { lat: 0, lng: 0, neighborhood: '', openingHours: null } },
+      })),
+    };
+    const [leg] = upgradeTrip(saved).legs;
+    expect(leg?.source).toBe('prague');
+    expect(leg?.packId).toBeNull();
+    expect(leg?.plan).toBeNull();
+    expect(leg?.places).toEqual({});
+  });
+
+  it('leaves other on-demand cities alone', () => {
+    const trip = newTrip('r5400890', 't2', new Date('2026-12-17T00:00:00Z'));
+    expect(upgradeTrip(trip).legs[0]?.source).toBe('r5400890');
+  });
+});
