@@ -131,7 +131,7 @@ describe('WonderlustStack', () => {
     template.hasResourceProperties('AWS::CodeBuild::Project', {
       TimeoutInMinutes: 30,
       ConcurrentBuildLimit: 2,
-      Environment: Match.objectLike({ ComputeType: 'BUILD_GENERAL1_LARGE' }),
+      Environment: Match.objectLike({ ComputeType: 'BUILD_GENERAL1_MEDIUM' }),
     });
     template.hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {

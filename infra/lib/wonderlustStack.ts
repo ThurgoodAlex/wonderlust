@@ -99,7 +99,7 @@ export class WonderlustStack extends Stack {
           file: 'Dockerfile.full',
           platform: ecrAssets.Platform.LINUX_AMD64,
         }),
-        computeType: codebuild.ComputeType.LARGE,
+        computeType: codebuild.ComputeType.MEDIUM,
       },
       buildSpec: codebuild.BuildSpec.fromObject({
         version: '0.2',

@@ -283,7 +283,7 @@ def _build_tiles(slug: str, bbox: str, country: Path, work: Path, run: Run) -> P
     run(["osmium", "extract", "--bbox", bbox, "--strategy", "smart", str(country),
          "-o", str(tiles_input), "--overwrite"])  # fmt: skip
     output = work / f"{slug}.v1.pmtiles"
-    run(["java", "-Xmx6g", "-jar", str(TILER_JAR), f"--osm-path={tiles_input}",
+    run(["java", "-Xmx3g", "-jar", str(TILER_JAR), f"--osm-path={tiles_input}",
          f"--bounds={bbox}", "--download", f"--download_dir={TILER_DATA / 'sources'}",
          f"--tmpdir={work / 'tmp'}", f"--only-layers={TILE_LAYERS}", "--languages=en",
          "--exclude-ids", "--maxzoom=14", "--force", f"--output={output}"])  # fmt: skip
