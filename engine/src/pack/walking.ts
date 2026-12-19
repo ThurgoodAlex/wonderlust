@@ -56,7 +56,13 @@ const MIN_WATER_METERS = 600;
  * and Ellis Island) is an island, if it also lies well apart from everything else. Places with
  * no footpath legs at all are left alone: that is missing data, not water.
  */
-export function createBoatLegs(pack: CityPack): (from: number, to: number) => boolean {
+export interface BoatLegs {
+  (from: number, to: number): boolean;
+  /** Whether a place is on an island: cut off from the mainland footpaths. */
+  island(place: number): boolean;
+}
+
+export function createBoatLegs(pack: CityPack): BoatLegs {
   const parent = pack.places.map((_, i) => i);
   const find = (i: number): number => {
     let root = i;
@@ -71,31 +77,36 @@ export function createBoatLegs(pack: CityPack): (from: number, to: number) => bo
   pack.places.forEach((_, i) => size.set(find(i), (size.get(find(i)) ?? 0) + 1));
   const largest = Math.max(0, ...size.values());
   const islandLimit = Math.min(Math.max(8, pack.places.length * MAX_ISLAND_SHARE), largest / 4);
+  const isSmall = (i: number) => (size.get(find(i)) ?? 0) <= islandLimit;
   const islandCache = new Map<number, boolean>();
   const isIsland = (i: number) => {
     const root = find(i);
     const cached = islandCache.get(root);
     if (cached !== undefined) return cached;
-    const n = size.get(root) ?? 0;
-    let island = n >= 2 && n <= islandLimit;
-    // Water, not a missing footpath: nothing outside the group lies close to any of its places.
+    let island = (size.get(root) ?? 0) >= 2 && isSmall(i);
+    // Water, not a missing footpath: no place on bigger land lies close to any of the group.
     for (let a = 0; island && a < pack.places.length; a++) {
       if (find(a) !== root) continue;
       for (let o = 0; island && o < pack.places.length; o++) {
-        if (find(o) !== root && straightLineMeters(pack, a, o) < MIN_WATER_METERS) island = false;
+        if (!isSmall(o) && straightLineMeters(pack, a, o) < MIN_WATER_METERS) island = false;
       }
     }
     islandCache.set(root, island);
     return island;
   };
 
-  return (from, to) => find(from) !== find(to) && (isIsland(from) || isIsland(to));
+  // One island can split into several footpath groups, so close places stay a walk.
+  const leg = (from: number, to: number) =>
+    find(from) !== find(to) &&
+    (isIsland(from) || isIsland(to)) &&
+    straightLineMeters(pack, from, to) >= MIN_WATER_METERS;
+  return Object.assign(leg, { island: isIsland });
 }
 
-const boatLegCache = new WeakMap<CityPack, (from: number, to: number) => boolean>();
+const boatLegCache = new WeakMap<CityPack, BoatLegs>();
 
 /** `createBoatLegs`, built once per pack. */
-export function boatLegsOf(pack: CityPack): (from: number, to: number) => boolean {
+export function boatLegsOf(pack: CityPack): BoatLegs {
   let legs = boatLegCache.get(pack);
   if (!legs) {
     legs = createBoatLegs(pack);

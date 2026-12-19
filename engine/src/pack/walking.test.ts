@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fixturePack } from '../testing/fixtures';
-import { BOAT_MINUTES, createWalkMinutes } from './walking';
+import { BOAT_MINUTES, boatLegsOf, createWalkMinutes } from './walking';
 
 describe('createWalkMinutes', () => {
   const pack = fixturePack([
@@ -63,5 +63,18 @@ describe('boat legs', () => {
   it('walks between places that merely lack a footpath leg', () => {
     const isolated = fixturePack([...places, { name: 'Lone', category: 'park', x: 1000, y: 800 }]);
     expect(createWalkMinutes(isolated)(0, 22)).not.toBe(BOAT_MINUTES);
+  });
+
+  it('keeps places on the same island a walk even when their footpaths are split', () => {
+    const split = fixturePack([
+      ...places.slice(0, 20),
+      { name: 'Dock', category: 'park', x: 3000, y: 0, walk: [{ to: 21, meters: 50 }] },
+      { name: 'Fort', category: 'park', x: 3050, y: 0, walk: [] },
+      { name: 'Lawn', category: 'park', x: 3200, y: 0, walk: [{ to: 23, meters: 40 }] },
+      { name: 'Pier', category: 'park', x: 3240, y: 0, walk: [] },
+    ]);
+    const walkMinutes = createWalkMinutes(split);
+    expect(walkMinutes(20, 22)).toBeLessThan(BOAT_MINUTES);
+    expect(boatLegsOf(split).island(22)).toBe(true);
   });
 });

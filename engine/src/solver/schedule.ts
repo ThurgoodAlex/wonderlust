@@ -54,6 +54,8 @@ export interface ScheduledStop extends RouteStop {
   readonly closes: number;
   /** The pack has no hours for this place; `closes` comes from an assumed window. */
   readonly hoursAssumed: boolean;
+  /** The way here from the previous stop is a boat ride, not a walk. */
+  readonly byBoat?: true;
 }
 
 export interface Schedule {
@@ -100,12 +102,8 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
           ? walkMinutesFromPoint(ctx.pack, origin, stop.place)
           : 0;
     // A boat ride is not a walk, so the longest-walk rule leaves it alone.
-    if (
-      walk > ctx.pace.maxLegMinutes &&
-      !(previous !== undefined && boatLegsOf(ctx.pack)(previous, stop.place))
-    ) {
-      return null;
-    }
+    const byBoat = previous !== undefined && boatLegsOf(ctx.pack)(previous, stop.place);
+    if (walk > ctx.pace.maxLegMinutes && !byBoat) return null;
     const arrive = clock + walk + (fromHome?.minutes ?? 0);
     homeMinutes += fromHome?.minutes ?? 0;
     const duration = visitMinutes(ctx, stop);
@@ -139,6 +137,7 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
       walkMinutes: walk,
       closes: slot.closes,
       hoursAssumed: assumed,
+      ...(byBoat ? { byBoat: true as const } : {}),
     });
     clock = slot.start + duration;
     if (food) lastFoodEnd = clock;

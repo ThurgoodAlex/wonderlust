@@ -205,7 +205,12 @@ export function DayTimeline(props: Props) {
                     <Walk text={homeLegLabel(out)} transit={out.mode === 'transit'} color={color} />
                   </>
                 )}
-                {walk !== null && <Walk text={`${walk} min walk`} color={color} />}
+                {walk !== null && (
+                  <Walk
+                    text={`${walk} min ${item.stop.byBoat ? 'by boat' : 'walk'}`}
+                    color={color}
+                  />
+                )}
                 <StopRow
                   {...props}
                   item={item}

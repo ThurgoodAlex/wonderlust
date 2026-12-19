@@ -12,6 +12,8 @@ export const WALK_COST_PER_MINUTE = 0.02;
  * evening, it puts sights in the morning instead of after dinner.
  */
 export const LATE_COST_PER_MINUTE = 0.003;
+/** Value lost per boat ride: a day crosses the water once there and once back, not back and forth. */
+export const BOAT_RIDE_COST = 3;
 export const LATE_AFTER = 19 * 60;
 /**
  * Value lost per minute of waiting beyond `IDLE_FREE_MINUTES` on a busy day (meals outside the
@@ -307,7 +309,8 @@ export function routeValue(
   let value =
     -WALK_COST_PER_MINUTE * (schedule.walkMinutes + schedule.homeMinutes) -
     LATE_COST_PER_MINUTE * Math.max(0, end - LATE_AFTER) -
-    IDLE_COST_PER_MINUTE * idle;
+    IDLE_COST_PER_MINUTE * idle -
+    BOAT_RIDE_COST * schedule.stops.filter((s) => s.byBoat).length;
   route.forEach((stop, i) => {
     value += (input.scores[stop.place]?.total ?? 0) + (penalties[i] ?? 0);
   });
