@@ -45,12 +45,12 @@ History and museums, starting Monday
 - 11:43am svatý Cyril a Metoděj: church, score 8.0, `way/27753995`
 - 12:20pm Franz Kafka: memorial, score 7.5, `node/3166450188`
 - 12:46pm Klementinum: attraction, score 5.3, `relation/3366616`
-- 1:19pm Karel IV.: memorial, score 4.5, `node/1239562332`
-- 1:47pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
-- 2:54pm Staronová synagoga: church, score 7.3, `way/27376006`
-- 3:27pm Sex Machines Museum: museum, score 7.0, `node/2517682988`
-- 5:02pm středověký hradební můstek: historic, score 6.0, `node/4039234202`
-- 6pm U Pinkasů (dinner): restaurant, score 3.0, `node/366277840`
+- 1:29pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 2:36pm Staronová synagoga: church, score 7.3, `way/27376006`
+- 3:04pm Španělská synagoga: museum, score 6.3, `way/28517451`
+- 4:42pm Sex Machines Museum: museum, score 6.0, `node/2517682988`
+- 6:16pm středověký hradební můstek: historic, score 6.0, `node/4039234202`
+- 6:49pm U Pinkasů (dinner): restaurant, score 3.0, `node/366277840`
 
 **Day 2 (Tue)**, 57 min walking
 
@@ -84,35 +84,35 @@ History and museums, starting Monday
 
 Museum day on a Monday (many museums close)
 
-**Day 1 (Mon)**, 115 min walking
+**Day 1 (Mon)**, 105 min walking
 
 - 9:30am Petřínská rozhledna: viewpoint, score 5.8, `way/7645353`
 - 10:13am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 10:54am svatý Cyril a Metoděj: church, score 5.0, `way/27753995`
-- 11:38am Národní muzeum: museum, score 9.0, `relation/85291`
-- 1:21pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
-- 2:30pm Prašná brána: viewpoint, score 4.8, `way/27124370`
-- 3:03pm Staronová synagoga: church, score 4.3, `way/27376006`
-- 3:34pm Staroměstské náměstí: attraction, score 5.0, `relation/2362716`
-- 4:06pm Sex Machines Museum: museum, score 7.0, `node/2517682988`
-- 5:42pm Klementinum: attraction, score 4.3, `relation/3366616`
-- 6:25pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
+- 10:53am Klementinum: attraction, score 5.3, `relation/3366616`
+- 11:31am Staronová synagoga: church, score 5.3, `way/27376006`
+- 12:03pm Sex Machines Museum: museum, score 8.0, `node/2517682988`
+- 1:40pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
+- 2:52pm Národní muzeum: museum, score 8.0, `relation/85291`
+- 4:40pm Maurizio: cafe, score 1.0, `node/338836405`
+- 5:26pm Prašná brána: viewpoint, score 4.8, `way/27124370`
+- 5:54pm Staroměstské náměstí: attraction, score 4.0, `relation/2362716`
+- 7:20pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
 
 ## museums-tuesday
 
 Same as museums-monday on a Tuesday, for comparison
 
-**Day 1 (Tue)**, 109 min walking
+**Day 1 (Tue)**, 112 min walking
 
 - 9:30am Petřínská rozhledna: viewpoint, score 5.8, `way/7645353`
 - 10:13am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 11:06am Národní muzeum: museum, score 9.0, `relation/85291`
-- 12:48pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
-- 1:57pm Prašná brána: viewpoint, score 4.8, `way/27124370`
-- 2:30pm Staronová synagoga: church, score 5.3, `way/27376006`
-- 3:02pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
-- 3:35pm Sex Machines Museum: museum, score 7.0, `node/2517682988`
-- 5:12pm Klementinum: attraction, score 4.3, `relation/3366616`
+- 11am Staronová synagoga: church, score 5.3, `way/27376006`
+- 11:38am Prašná brána: viewpoint, score 4.8, `way/27124370`
+- 12:14pm Národní muzeum: museum, score 9.0, `relation/85291`
+- 1:56pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
+- 3:05pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
+- 3:38pm Sex Machines Museum: museum, score 7.0, `node/2517682988`
+- 5:15pm Klementinum: attraction, score 4.3, `relation/3366616`
 - 6pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
 
 ## art-relaxed
@@ -208,26 +208,26 @@ Bookshops and vintage, off the beaten path, no chains
 
 Cafés, relaxed, off the beaten path, starting Sunday
 
-**Day 1 (Sun)**, 5 min walking
-
-- 10am Kavárna U Svatého Vojtěcha (breakfast): cafe, score 4.0, `node/9204446921`
-- 12:30pm Café Rybka (lunch): cafe, score 4.0, `node/4772355525`
-- 3:30pm Malá Ryba: cafe, score 4.0, `node/3530690948`
-- 6:10pm U Matěje Kotrby (dinner): restaurant, score 1.0, `node/331959658`
-
-**Day 2 (Mon)**, 8 min walking
-
-- 10am Prosekárna (breakfast): cafe, score 4.0, `node/296508369`
-- 12:30pm Moment Cafe (lunch): cafe, score 4.0, `node/296694928`
-- 3:30pm may cafe: cafe, score 4.0, `node/12209457866`
-- 6:10pm Amuni Pizzeria (dinner): restaurant, score 1.0, `node/320074240`
-
-**Day 3 (Tue)**, 14 min walking
+**Day 1 (Sun)**, 22 min walking
 
 - 10am Café Nezisk (mamacoffee Pohořelec) (breakfast): cafe, score 4.0, `node/296504185`
 - 12:30pm La Patisserie (lunch): cafe, score 4.0, `node/3393811969`
-- 3:30pm Café NG Šternberk: cafe, score 4.0, `node/6276816429`
-- 6:10pm Hospůdka U Tří sekyrek (dinner): restaurant, score 1.0, `node/296505911`
+- 3:30pm Cukr Káva Limonáda: cafe, score 4.0, `node/3458935687`
+- 6:10pm Pod Vezi (dinner): restaurant, score 1.0, `node/296500173`
+
+**Day 2 (Mon)**, 27 min walking
+
+- 10am Národní kavárna (breakfast): cafe, score 4.0, `node/306360431`
+- 12:30pm Ebel Coffee Farm (lunch): cafe, score 4.0, `node/7061502186`
+- 3:30pm La Mouka: cafe, score 4.0, `node/9920715959`
+- 6:10pm Pivovarský dům Benedict (dinner): restaurant, score 1.0, `node/290027600`
+
+**Day 3 (Tue)**, 26 min walking
+
+- 10am Prosekárna (breakfast): cafe, score 4.0, `node/296508369`
+- 12:30pm Moment Cafe (lunch): cafe, score 4.0, `node/296694928`
+- 3:30pm Pražírna: cafe, score 4.0, `node/296683461`
+- 6:10pm Dhaba Beas (dinner): restaurant, score 1.0, `node/300712776`
 
 ## foodie
 
@@ -265,21 +265,21 @@ Food and markets, no chains
 
 Nightlife on a packed Friday
 
-**Day 1 (Fri)**, 155 min walking
+**Day 1 (Fri)**, 135 min walking
 
-- 9am Petřínská rozhledna: viewpoint, score 5.8, `way/7645353`
 - 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 10:42am svatý Cyril a Metoděj: church, score 5.0, `way/27753995`
-- 11:30am Vyšehrad: castle, score 5.5, `relation/8001448`
-- 12:58pm Demínka (lunch): restaurant, score 3.0, `node/359898911`
-- 2:03pm Národní muzeum: museum, score 6.0, `relation/85291`
-- 3:49pm Prašná brána: viewpoint, score 4.8, `way/27124370`
-- 4:21pm Staronová synagoga: church, score 4.3, `way/27376006`
-- 4:52pm Staroměstské náměstí: attraction, score 5.0, `relation/2362716`
-- 5:28pm Klementinum: attraction, score 4.3, `relation/3366616`
-- 6:10pm Franz Kafka: memorial, score 4.5, `node/3166450188`
-- 6:32pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
-- 7:53pm Národní divadlo: theatre, score 5.8, `way/7649971`
+- 11:20am Franz Kafka: memorial, score 4.5, `node/3166450188`
+- 11:47am svatý Cyril a Metoděj: church, score 5.0, `way/27753995`
+- 12:30pm Demínka (lunch): restaurant, score 3.0, `node/359898911`
+- 1:34pm Národní muzeum: museum, score 6.0, `relation/85291`
+- 3:20pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 3:53pm Staronová synagoga: church, score 4.3, `way/27376006`
+- 4:24pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
+- 5pm Stavovské divadlo: theatre, score 5.5, `relation/5012258`
+- 5:30pm Klementinum: attraction, score 4.3, `relation/3366616`
+- 6:12pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
+- 7:44pm Pražský hrad: castle, score 5.3, `way/1568419131`
+- 8:57pm U Černého vola: bar, score 5.8, `node/1322959740`
 
 ## offbeat-explorer
 
@@ -415,17 +415,27 @@ Five packed days, broad interests
 
 Five relaxed days, broad interests
 
-**Day 1 (Wed)**, 43 min walking
+**Day 1 (Wed)**, 28 min walking
+
+- 10am Nad Muzeem (breakfast): cafe, score 3.0, `node/2532600252`
+- 10:50am Národní muzeum: museum, score 6.0, `relation/85291`
+- 12:30pm Maurizio (lunch): cafe, score 3.0, `node/338836405`
+- 1:35pm Prašná brána: viewpoint, score 6.8, `way/27124370`
+- 3pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
+- 3:32pm Staroměstské náměstí: attraction, score 4.0, `relation/2362716`
+- 4:03pm Radniční věž: viewpoint, score 3.8, `way/391354925`
+
+**Day 2 (Thu)**, 48 min walking
 
 - 10am Kavárna Slavia (breakfast): cafe, score 5.0, `node/305282765`
-- 10:44am Malostranská mostecká věž: viewpoint, score 5.3, `way/839278891`
-- 11:09am Valdštejnská zahrada: park, score 5.8, `relation/19469326`
-- 12:05pm Staroměstská mostecká věž: viewpoint, score 4.3, `way/839278890`
-- 12:28pm Klementinum: attraction, score 5.3, `relation/3366616`
-- 1:04pm CP1 Café (lunch): cafe, score 3.0, `node/528435770`
+- 11:04am Malostranská mostecká věž: viewpoint, score 5.3, `way/839278891`
+- 11:32am Staroměstská mostecká věž: viewpoint, score 4.3, `way/839278890`
+- 11:55am Klementinum: attraction, score 5.3, `relation/3366616`
+- 12:30pm El Mundo Del Tabaco & Café (lunch): cafe, score 3.0, `node/13798946585`
+- 1:33pm Staronová synagoga: church, score 5.3, `way/27376006`
 - 6pm Louvre (dinner): restaurant, score 2.0, `node/355011255`
 
-**Day 2 (Thu)**, 32 min walking
+**Day 3 (Fri)**, 32 min walking
 
 - 10am Gallery Café (breakfast): cafe, score 3.0, `node/13938419721`
 - 10:40am Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 5.3, `way/1568419039`
@@ -433,15 +443,6 @@ Five relaxed days, broad interests
 - 12:30pm Petřínská kavárna (lunch): cafe, score 3.0, `node/1413772452`
 - 1:31pm Petřínská rozhledna: viewpoint, score 6.8, `way/7645353`
 - 6pm Restaurant Nebozízek (dinner): restaurant, score 1.8, `node/13970697368`
-
-**Day 3 (Fri)**, 32 min walking
-
-- 10am Cafe Perfect Day (breakfast): cafe, score 3.0, `node/6510963111`
-- 10:33am Husův sbor: church, score 3.0, `way/26488728`
-- 11:09am Královská zahrada: park, score 4.5, `relation/3372233`
-- 11:59am Kolovratská zahrada: park, score 3.3, `way/210028548`
-- 12:54pm Hanavský pavilon (lunch): cafe, score 5.0, `way/28701169`
-- 6pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
 
 **Day 4 (Sat)**, 28 min walking
 
@@ -453,13 +454,14 @@ Five relaxed days, broad interests
 - 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
 - 7:22pm Franz Kafka: memorial, score 4.5, `node/3166450188`
 
-**Day 5 (Sun)**, 28 min walking
+**Day 5 (Sun)**, 32 min walking
 
-- 10am Prašná brána: viewpoint, score 6.8, `way/27124370`
-- 10:25am Maurizio (breakfast): cafe, score 3.0, `node/338836405`
-- 11:18am Národní muzeum: museum, score 6.0, `relation/85291`
-- 12:55pm Starbucks (lunch): cafe, score 3.0, `node/320808283`
-- 6pm U Pinkasů (dinner): restaurant, score 3.0, `node/366277840`
+- 10am Cafe Perfect Day (breakfast): cafe, score 3.0, `node/6510963111`
+- 10:33am Husův sbor: church, score 3.0, `way/26488728`
+- 11:09am Královská zahrada: park, score 4.5, `relation/3372233`
+- 11:59am Kolovratská zahrada: park, score 3.3, `way/210028548`
+- 12:54pm Hanavský pavilon (lunch): cafe, score 5.0, `way/28701169`
+- 6pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
 
 ## week-long
 
@@ -659,18 +661,18 @@ Default preferences, three days
 - 5:35pm Prašná brána: viewpoint, score 4.8, `way/27124370`
 - 6:15pm Demínka (dinner): restaurant, score 3.0, `node/359898911`
 
-**Day 3 (Sat)**, 82 min walking
+**Day 3 (Sat)**, 113 min walking
 
-- 9:30am Franz Kafka: memorial, score 4.5, `node/3166450188`
-- 9:54am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 10:32am Museum Kampa: museum, score 4.0, `node/1083723494`
-- 12:09pm Malostranská mostecká věž: viewpoint, score 4.3, `way/839278891`
-- 12:34pm Valdštejnská zahrada: park, score 3.8, `relation/19469326`
-- 1:30pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
-- 2:37pm Staronová synagoga: church, score 5.3, `way/27376006`
-- 3:04pm Starý židovský hřbitov: attraction, score 4.8, `way/27376003`
-- 3:40pm Klementinum: attraction, score 4.3, `relation/3366616`
-- 4:31pm svatý Cyril a Metoděj: church, score 4.0, `way/27753995`
+- 9:30am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
+- 10:09am Staroměstská mostecká věž: viewpoint, score 4.3, `way/839278890`
+- 10:32am Klementinum: attraction, score 5.3, `relation/3366616`
+- 11:08am Uměleckoprůmyslové muzeum v Praze: museum, score 4.0, `way/30825119`
+- 12:45pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 1:51pm Starý židovský hřbitov: attraction, score 3.8, `way/27376003`
+- 2:23pm Staronová synagoga: church, score 5.3, `way/27376006`
+- 3:04pm Franz Kafka: memorial, score 4.5, `node/3166450188`
+- 3:31pm svatý Cyril a Metoděj: church, score 4.0, `way/27753995`
+- 4:19pm Vyšehrad: castle, score 5.5, `relation/8001448`
 - 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
 
 ## classic-pins
@@ -691,19 +693,19 @@ Landmarks pinned across three days
 - 4:42pm Pražský hrad: castle, score 5.3, `way/1568419131`
 - 6pm U Mlynáře (dinner): restaurant, score 1.0, `node/295484389`
 
-**Day 2 (Sat)**, 112 min walking
+**Day 2 (Sat)**, 100 min walking
 
-- 9:30am Klub Betlémská (breakfast): cafe, score 1.0, `node/1258869788`
-- 10:05am Sex Machines Museum: museum, score 5.0, `node/2517682988`
-- 11:37am Staroměstská radnice: attraction, score 3.3, `way/255771323`
-- 12:13pm Staronová synagoga: church, score 7.3, `way/27376006`
-- 12:45pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
-- 1:58pm Klementinum: attraction, score 4.3, `relation/3366616`
-- 2:38pm středověký hradební můstek: historic, score 5.0, `node/4039234202`
-- 3:14pm Franz Kafka: memorial, score 6.5, `node/3166450188`
-- 3:41pm svatý Cyril a Metoděj: church, score 6.0, `way/27753995`
-- 4:28pm Vyšehrad: castle, score 7.5, `relation/8001448`
-- 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
+- 9:30am Globe Bookstore & Café (breakfast): cafe, score 1.0, `node/331959646`
+- 10:04am svatý Cyril a Metoděj: church, score 7.0, `way/27753995`
+- 10:52am Vyšehrad: castle, score 7.5, `relation/8001448`
+- 12:22pm palác Žofín: castle, score 4.8, `way/7649966`
+- 1:27pm U Fleků (lunch): restaurant, score 3.0, `node/331959659`
+- 2:34pm Franz Kafka: memorial, score 6.5, `node/3166450188`
+- 3:06pm Staronová synagoga: church, score 6.3, `way/27376006`
+- 3:37pm Staroměstská radnice: attraction, score 3.3, `way/255771323`
+- 4:08pm Sex Machines Museum: museum, score 5.0, `node/2517682988`
+- 5:43pm středověký hradební můstek: historic, score 5.0, `node/4039234202`
+- 6:15pm U Pinkasů (dinner): restaurant, score 3.0, `node/366277840`
 
 **Day 3 (Sun)**, 72 min walking
 
@@ -723,19 +725,19 @@ Landmarks pinned across three days
 
 Five picked must-sees spread over three days
 
-**Day 1 (Mon)**, 98 min walking
+**Day 1 (Mon)**, 80 min walking
 
 - 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 10:40am Karlův most: attraction, score 2.5, `way/4053134`
-- 11:23am svatý Duch: church, score 3.5, `way/27376126`
-- 11:53am Staroměstské náměstí: attraction, score 4.0, `relation/2362716`
-- 12:24pm Radniční věž: viewpoint, score 3.8, `way/391354925`
-- 12:46pm Staroměstská radnice: attraction, score 1.3, `way/255771323`
-- 1:24pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
-- 2:36pm Národní muzeum: museum, score 6.0, `relation/85291`
-- 4:22pm Prašná brána: viewpoint, score 4.8, `way/27124370`
-- 4:51pm Sex Machines Museum: museum, score 4.0, `node/2517682988`
-- 6:43pm Demínka (dinner): restaurant, score 3.0, `node/359898911`
+- 10:44am Malostranská mostecká věž: viewpoint, score 4.3, `way/839278891`
+- 11:09am Karlův most: attraction, score 2.5, `way/4053134`
+- 11:42am Staroměstská mostecká věž: viewpoint, score 3.3, `way/839278890`
+- 12:05pm Klementinum: attraction, score 4.3, `relation/3366616`
+- 12:42pm Staronová synagoga: church, score 5.3, `way/27376006`
+- 1:13pm Staroměstská radnice: attraction, score 1.3, `way/255771323`
+- 1:52pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
+- 3:04pm Národní muzeum: museum, score 6.0, `relation/85291`
+- 4:48pm Franz Kafka: memorial, score 4.5, `node/3166450188`
+- 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
 
 **Day 2 (Tue)**, 58 min walking
 
@@ -751,19 +753,19 @@ Five picked must-sees spread over three days
 - 4:49pm Pražský hrad: castle, score 4.3, `way/1568419131`
 - 6pm U Mlynáře (dinner): restaurant, score 1.0, `node/295484389`
 
-**Day 3 (Wed)**, 80 min walking
+**Day 3 (Wed)**, 75 min walking
 
-- 9:30am Národní kavárna (breakfast): cafe, score 1.0, `node/306360431`
-- 10:06am Franz Kafka: memorial, score 4.5, `node/3166450188`
-- 10:32am Klementinum: attraction, score 5.3, `relation/3366616`
-- 11:09am Starý židovský hřbitov: attraction, score 3.8, `way/27376003`
-- 11:40am Staronová synagoga: church, score 5.3, `way/27376006`
-- 12:13pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
-- 1:23pm Valdštejnská zahrada: park, score 3.8, `relation/19469326`
-- 2:14pm Malostranská mostecká věž: viewpoint, score 4.3, `way/839278891`
-- 2:41pm Museum Kampa: museum, score 4.0, `node/1083723494`
-- 4:29pm svatý Cyril a Metoděj: church, score 4.0, `way/27753995`
-- 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
+- 10am Palác Akropolis (breakfast): cafe, score 1.0, `node/920064808`
+- 11:07am Žižkovský vysílač: attraction, score 4.5, `way/457404360`
+- 11:57am svatá Ludmila: church, score 3.3, `way/27854653`
+- 12:30pm Demínka (lunch): restaurant, score 3.0, `node/359898911`
+- 1:50pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 2:19pm Sex Machines Museum: museum, score 5.0, `node/2517682988`
+- 3:50pm Radniční věž: viewpoint, score 2.8, `way/391354925`
+- 4:13pm Jan Hus: memorial, score 2.5, `node/8798184462`
+- 4:29pm Matka Boží před Týnem: attraction, score 4.5, `way/379512802`
+- 5:01pm palác Kinských: castle, score 3.5, `relation/127987`
+- 6:07pm La Degustation Bohême Bourgeoise (dinner): restaurant, score 2.0, `node/3394024949`
 
 ## many-pins-one-day
 
@@ -806,37 +808,37 @@ Pin on a place whose hours say always closed
 
 Warning: pinUnplaced (place 6267).
 
-**Day 1 (Wed)**, 114 min walking
+**Day 1 (Wed)**, 109 min walking
 
 - 9:30am Petřínská rozhledna: viewpoint, score 5.8, `way/7645353`
 - 10:13am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 10:55am Klementinum: attraction, score 5.3, `relation/3366616`
-- 11:32am Staronová synagoga: church, score 5.3, `way/27376006`
-- 12:04pm Matka Boží před Týnem: attraction, score 4.5, `way/379512802`
-- 12:43pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
-- 1:47pm Franz Kafka: memorial, score 4.5, `node/3166450188`
-- 2:16pm Národní muzeum: museum, score 8.0, `relation/85291`
-- 4:02pm Prašná brána: viewpoint, score 4.8, `way/27124370`
-- 4:30pm Sex Machines Museum: museum, score 6.0, `node/2517682988`
-- 6:16pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
+- 10:52am Franz Kafka: memorial, score 4.5, `node/3166450188`
+- 11:21am Národní muzeum: museum, score 8.0, `relation/85291`
+- 1:03pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
+- 2:13pm Prašná brána: viewpoint, score 4.8, `way/27124370`
+- 2:45pm Staronová synagoga: church, score 5.3, `way/27376006`
+- 3:17pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
+- 3:51pm Sex Machines Museum: museum, score 6.0, `node/2517682988`
+- 5:27pm Klementinum: attraction, score 4.3, `relation/3366616`
+- 6:09pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
 
 ## exclude-landmarks
 
 History lover who removed the castle and Charles Bridge
 
-**Day 1 (Tue)**, 62 min walking
+**Day 1 (Tue)**, 128 min walking
 
 - 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 11:34am svatý Cyril a Metoděj: church, score 8.0, `way/27753995`
-- 12:11pm Franz Kafka: memorial, score 7.5, `node/3166450188`
-- 12:30pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
-- 1:32pm středověký hradební můstek: historic, score 6.0, `node/4039234202`
-- 2:10pm Prašná brána: viewpoint, score 5.8, `way/27124370`
-- 2:38pm palác Kinských: castle, score 6.5, `relation/127987`
-- 3:39pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
-- 4:11pm Jan Hus: memorial, score 4.5, `node/8798184462`
-- 4:31pm Staronová synagoga: church, score 7.3, `way/27376006`
-- 6pm Občanská plovárna (dinner): restaurant, score 3.3, `way/28159356`
+- 10:47am Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
+- 11:18am palác Kinských: castle, score 6.5, `relation/127987`
+- 12:24pm Staronová synagoga: church, score 8.3, `way/27376006`
+- 12:56pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 2:15pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 2:43pm středověký hradební můstek: historic, score 6.0, `node/4039234202`
+- 3:19pm Franz Kafka: memorial, score 7.5, `node/3166450188`
+- 3:46pm svatý Cyril a Metoděj: church, score 7.0, `way/27753995`
+- 4:34pm Vyšehrad: castle, score 7.5, `relation/8001448`
+- 6:03pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
 
 **Day 2 (Wed)**, 58 min walking
 
@@ -856,33 +858,33 @@ History lover who removed the castle and Charles Bridge
 
 Food and cafés, relaxed, no chains
 
-**Day 1 (Wed)**, 48 min walking
+**Day 1 (Wed)**, 53 min walking
 
 - 10am Kavárna Slavia (breakfast): cafe, score 6.5, `node/305282765`
-- 10:40am Klementinum: attraction, score 5.3, `relation/3366616`
-- 11:19am Matka Boží před Týnem: attraction, score 4.5, `way/379512802`
-- 11:55am Prašná brána: viewpoint, score 5.8, `way/27124370`
-- 12:28pm Staronová synagoga: church, score 5.3, `way/27376006`
-- 1pm Občanská plovárna (lunch): restaurant, score 6.8, `way/28159356`
-- 4pm Hanavský pavilon: cafe, score 6.5, `way/28701169`
+- 11:48am Klementinum: attraction, score 5.3, `relation/3366616`
+- 12:30pm Občanská plovárna (lunch): restaurant, score 6.8, `way/28159356`
+- 1:37pm Staronová synagoga: church, score 5.3, `way/27376006`
+- 3pm Matka Boží před Týnem: attraction, score 4.5, `way/379512802`
+- 3:36pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 6pm U Pinkasů (dinner): restaurant, score 6.5, `node/366277840`
 
 ## every-interest
 
 Every interest at weight 1
 
-**Day 1 (Thu)**, 109 min walking
+**Day 1 (Thu)**, 70 min walking
 
-- 10am Kavárna Slavia (breakfast): cafe, score 4.0, `node/305282765`
-- 10:38am Museum Kampa: museum, score 5.0, `node/1083723494`
-- 12:15pm Staroměstská mostecká věž: viewpoint, score 5.3, `way/839278890`
-- 12:46pm Valdštejnská zahrada: park, score 4.8, `relation/19469326`
-- 1:42pm Občanská plovárna (lunch): restaurant, score 4.3, `way/28159356`
-- 2:49pm Staronová synagoga: church, score 6.3, `way/27376006`
-- 3:21pm Klementinum: attraction, score 5.3, `relation/3366616`
-- 4:03pm Franz Kafka: memorial, score 5.5, `node/3166450188`
-- 4:30pm svatý Cyril a Metoděj: church, score 5.0, `way/27753995`
-- 6pm U Fleků (dinner): restaurant, score 4.0, `node/331959659`
-- 7:44pm Vyšehrad: castle, score 6.5, `relation/8001448`
+- 9:30am Pražírna (breakfast): cafe, score 2.0, `node/296683461`
+- 10:07am svatá Ludmila: church, score 4.3, `way/27854653`
+- 10:43am Národní muzeum: museum, score 7.0, `relation/85291`
+- 12:25pm U Pinkasů (lunch): restaurant, score 4.0, `node/366277840`
+- 1:32pm Sex Machines Museum: museum, score 5.0, `node/2517682988`
+- 3:03pm Radniční věž: viewpoint, score 4.8, `way/391354925`
+- 3:24pm Staroměstské náměstí: attraction, score 5.0, `relation/2362716`
+- 3:56pm Matka Boží před Týnem: attraction, score 4.5, `way/379512802`
+- 4:28pm palác Kinských: castle, score 4.5, `relation/127987`
+- 5:35pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 6:15pm Demínka (dinner): restaurant, score 4.0, `node/359898911`
 
 **Day 2 (Fri)**, 90 min walking
 
@@ -898,19 +900,19 @@ Every interest at weight 1
 - 6:10pm Petřínská rozhledna: viewpoint, score 6.8, `way/7645353`
 - 6:37pm Restaurant Nebozízek (dinner): restaurant, score 2.8, `node/13970697368`
 
-**Day 3 (Sat)**, 72 min walking
+**Day 3 (Sat)**, 120 min walking
 
-- 9:30am Dobrá trafika (breakfast): cafe, score 2.0, `node/668979792`
-- 10:09am svatá Ludmila: church, score 4.3, `way/27854653`
-- 10:45am Národní muzeum: museum, score 7.0, `relation/85291`
-- 12:27pm U Pinkasů (lunch): restaurant, score 4.0, `node/366277840`
-- 1:34pm Sex Machines Museum: museum, score 5.0, `node/2517682988`
-- 3:05pm Radniční věž: viewpoint, score 4.8, `way/391354925`
-- 3:26pm Staroměstské náměstí: attraction, score 5.0, `relation/2362716`
-- 3:58pm Matka Boží před Týnem: attraction, score 4.5, `way/379512802`
-- 4:30pm palác Kinských: castle, score 4.5, `relation/127987`
-- 5:37pm Prašná brána: viewpoint, score 5.8, `way/27124370`
-- 6:17pm Demínka (dinner): restaurant, score 4.0, `node/359898911`
+- 9:30am Kavárna Slavia (breakfast): cafe, score 4.0, `node/305282765`
+- 10:08am Museum Kampa: museum, score 5.0, `node/1083723494`
+- 11:44am Malostranská mostecká věž: viewpoint, score 5.3, `way/839278891`
+- 12:10pm Valdštejnská zahrada: park, score 4.8, `relation/19469326`
+- 1:05pm Občanská plovárna (lunch): restaurant, score 4.3, `way/28159356`
+- 2:13pm Staronová synagoga: church, score 6.3, `way/27376006`
+- 2:45pm Klementinum: attraction, score 5.3, `relation/3366616`
+- 3:27pm Franz Kafka: memorial, score 5.5, `node/3166450188`
+- 3:54pm svatý Cyril a Metoděj: church, score 5.0, `way/27753995`
+- 4:41pm Vyšehrad: castle, score 6.5, `relation/8001448`
+- 6:10pm U Fleků (dinner): restaurant, score 4.0, `node/331959659`
 
 ## budget-free-3d
 
@@ -930,19 +932,19 @@ defaults-3d on a free-leaning budget: fewer paid sights
 - 5:34pm Katedrála svatého Víta, Václava a Vojtěcha: attraction, score 3.8, `way/1568419039`
 - 6:08pm U Mlynáře (dinner): restaurant, score 1.0, `node/295484389`
 
-**Day 2 (Fri)**, 66 min walking
+**Day 2 (Fri)**, 82 min walking
 
-- 9:30am Mama Coffee (breakfast): cafe, score 1.0, `node/1526165848`
-- 10:05am svatá Ludmila: church, score 3.3, `way/27854653`
-- 10:40am Národní muzeum: museum, score 4.5, `relation/85291`
-- 12:17pm Václavské náměstí: attraction, score 4.5, `relation/3366641`
-- 12:53pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
-- 2:02pm Jan Hus: memorial, score 3.0, `node/8798184462`
-- 2:18pm palác Kinských: castle, score 3.5, `relation/127987`
-- 3:19pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
-- 3:56pm Prašná brána: viewpoint, score 5.8, `way/27124370`
-- 4:21pm Mucha museum: museum, score 4.0, `node/3270484912`
-- 6:06pm Demínka (dinner): restaurant, score 3.0, `node/359898911`
+- 9:30am Žižkovský vysílač: attraction, score 4.5, `way/457404360`
+- 10:12am Prosekárna (breakfast): cafe, score 1.0, `node/296508369`
+- 10:52am svatá Ludmila: church, score 3.3, `way/27854653`
+- 11:27am Národní muzeum: museum, score 4.5, `relation/85291`
+- 1:10pm U Pinkasů (lunch): restaurant, score 3.0, `node/366277840`
+- 2:12pm středověký hradební můstek: historic, score 3.0, `node/4039234202`
+- 2:49pm Jan Hus: memorial, score 3.0, `node/8798184462`
+- 3:06pm Matka Boží před Týnem: attraction, score 5.5, `way/379512802`
+- 3:42pm Prašná brána: viewpoint, score 5.8, `way/27124370`
+- 4:08pm Mucha museum: museum, score 4.0, `node/3270484912`
+- 6pm Demínka (dinner): restaurant, score 3.0, `node/359898911`
 
 **Day 3 (Sat)**, 81 min walking
 
@@ -976,19 +978,19 @@ history-3d on a free-leaning budget: interests still win
 - 4:08pm Mucha museum: museum, score 7.0, `node/3270484912`
 - 6pm Demínka (dinner): restaurant, score 3.0, `node/359898911`
 
-**Day 2 (Tue)**, 83 min walking
+**Day 2 (Tue)**, 77 min walking
 
 - 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 10:35am palác Žofín: castle, score 6.8, `way/7649966`
-- 11:43am svatý Cyril a Metoděj: church, score 8.0, `way/27753995`
-- 12:28pm Karel IV.: memorial, score 6.0, `node/1239562332`
-- 12:46pm Klementinum: attraction, score 5.3, `relation/3366616`
-- 1:28pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
-- 2:34pm Galerie Rudolfinum: museum, score 6.0, `node/1302407411`
-- 4:08pm Staronová synagoga: church, score 7.3, `way/27376006`
-- 4:38pm Jan Hus: memorial, score 5.0, `node/8798184462`
-- 4:58pm Clam-Gallasův palác: castle, score 5.0, `relation/2318358`
-- 6:13pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
+- 10:39am Karel IV.: memorial, score 6.0, `node/1239562332`
+- 10:57am Klementinum: attraction, score 5.3, `relation/3366616`
+- 11:30am Clam-Gallasův palác: castle, score 6.0, `relation/2318358`
+- 12:43pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 1:50pm Staronová synagoga: church, score 8.3, `way/27376006`
+- 2:21pm Jan Hus: memorial, score 5.0, `node/8798184462`
+- 2:39pm Sex Machines Museum: museum, score 5.5, `node/2517682988`
+- 4:29pm svatý Cyril a Metoděj: church, score 7.0, `way/27753995`
+- 5:02pm palác Žofín: castle, score 5.8, `way/7649966`
+- 6:07pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
 
 **Day 3 (Wed)**, 72 min walking
 
@@ -1008,21 +1010,7 @@ history-3d on a free-leaning budget: interests still win
 
 defaults-3d on a splurge budget: a nudge towards paid sights
 
-**Day 1 (Thu)**, 74 min walking
-
-- 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 10:38am Museum Kampa: museum, score 4.5, `node/1083723494`
-- 12:14pm Malostranská mostecká věž: viewpoint, score 4.3, `way/839278891`
-- 12:40pm Valdštejnská zahrada: park, score 3.8, `relation/19469326`
-- 1:35pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
-- 2:43pm Staronová synagoga: church, score 5.3, `way/27376006`
-- 3:09pm Starý židovský hřbitov: attraction, score 4.8, `way/27376003`
-- 3:46pm Klementinum: attraction, score 4.3, `relation/3366616`
-- 4:27pm Franz Kafka: memorial, score 4.5, `node/3166450188`
-- 4:54pm palác Žofín: castle, score 3.8, `way/7649966`
-- 6pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
-
-**Day 2 (Fri)**, 70 min walking
+**Day 1 (Thu)**, 70 min walking
 
 - 9:30am Pražírna (breakfast): cafe, score 1.0, `node/296683461`
 - 10:07am svatá Ludmila: church, score 3.3, `way/27854653`
@@ -1035,6 +1023,20 @@ defaults-3d on a splurge budget: a nudge towards paid sights
 - 4:28pm palác Kinských: castle, score 3.5, `relation/127987`
 - 5:35pm Prašná brána: viewpoint, score 4.8, `way/27124370`
 - 6:15pm Demínka (dinner): restaurant, score 3.0, `node/359898911`
+
+**Day 2 (Fri)**, 113 min walking
+
+- 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
+- 10:39am Staroměstská mostecká věž: viewpoint, score 4.3, `way/839278890`
+- 11:02am Klementinum: attraction, score 5.3, `relation/3366616`
+- 11:38am Uměleckoprůmyslové muzeum v Praze: museum, score 4.5, `way/30825119`
+- 1:15pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 2:21pm Starý židovský hřbitov: attraction, score 3.8, `way/27376003`
+- 2:53pm Staronová synagoga: church, score 5.3, `way/27376006`
+- 3:34pm Franz Kafka: memorial, score 4.5, `node/3166450188`
+- 4:01pm svatý Cyril a Metoděj: church, score 4.0, `way/27753995`
+- 4:49pm Vyšehrad: castle, score 5.5, `relation/8001448`
+- 6:18pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
 
 **Day 3 (Sat)**, 63 min walking
 
@@ -1068,19 +1070,19 @@ Prague, 3 days; 8:12 train to Vienna on day 3 (4 h: no morning stops)
 - 4:57pm Pražský hrad: castle, score 5.3, `way/1568419131`
 - 6:01pm U Mlynáře (dinner): restaurant, score 1.0, `node/295484389`
 
-**Day 2 (Tue)**, 75 min walking
+**Day 2 (Tue)**, 116 min walking
 
 - 10am Kavárna Slavia (breakfast): cafe, score 3.0, `node/305282765`
-- 10:35am palác Žofín: castle, score 5.8, `way/7649966`
-- 11:43am svatý Cyril a Metoděj: church, score 7.0, `way/27753995`
-- 12:20pm Franz Kafka: memorial, score 6.5, `node/3166450188`
-- 12:46pm Klementinum: attraction, score 5.3, `relation/3366616`
-- 1:19pm Staroměstská mostecká věž: viewpoint, score 4.3, `way/839278890`
-- 1:53pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
-- 3pm Staronová synagoga: church, score 6.3, `way/27376006`
-- 3:33pm Sex Machines Museum: museum, score 6.0, `node/2517682988`
-- 5:07pm středověký hradební můstek: historic, score 5.0, `node/4039234202`
-- 6pm U Pinkasů (dinner): restaurant, score 3.0, `node/366277840`
+- 10:57am Staroměstská mostecká věž: viewpoint, score 4.3, `way/839278890`
+- 11:20am Klementinum: attraction, score 5.3, `relation/3366616`
+- 11:58am Staronová synagoga: church, score 7.3, `way/27376006`
+- 12:30pm Občanská plovárna (lunch): restaurant, score 3.3, `way/28159356`
+- 1:45pm Sex Machines Museum: museum, score 6.0, `node/2517682988`
+- 3:20pm středověký hradební můstek: historic, score 5.0, `node/4039234202`
+- 3:56pm Franz Kafka: memorial, score 6.5, `node/3166450188`
+- 4:23pm svatý Cyril a Metoděj: church, score 6.0, `way/27753995`
+- 5:10pm Vyšehrad: castle, score 7.5, `relation/8001448`
+- 6:39pm U Fleků (dinner): restaurant, score 3.0, `node/331959659`
 
 **Day 3 (Wed)**, 0 min walking
 
@@ -1099,19 +1101,19 @@ Vienna, 3 days; in from Prague at 12:10, out to Salzburg at 12:55 (both halves)
 - 6:01pm Belvedere: park, score 5.3, `way/546340540`
 - 6:50pm Art Corner (dinner): restaurant, score 1.0, `node/307433233`
 
-**Day 2 (Thu)**, 70 min walking
+**Day 2 (Thu)**, 68 min walking
 
 - 9:30am Café Central (breakfast): cafe, score 6.0, `node/319734659`
-- 10:13am Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
-- 10:30am Naturhistorisches Museum: museum, score 6.5, `relation/11187`
-- 12:12pm Café Landtmann (lunch): cafe, score 5.5, `node/339910920`
-- 1:24pm Hofburg: castle, score 6.0, `relation/3898175`
-- 3:12pm Café Bräunerhof: cafe, score 5.0, `node/567066360`
-- 3:56pm Kaisergruft: attraction, score 5.5, `node/250063134`
-- 4:29pm Albertina: museum, score 5.5, `node/60438337`
-- 6:02pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
-- 6:33pm Stephansdom: attraction, score 4.5, `way/212496461`
-- 7:10pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
+- 10:12am Naturhistorisches Museum: museum, score 6.5, `relation/11187`
+- 11:44am Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 12:07pm Hofburg: castle, score 6.0, `relation/3898175`
+- 1:11pm Café Bräunerhof (lunch): cafe, score 5.0, `node/567066360`
+- 2:16pm Albertina: museum, score 5.5, `node/60438337`
+- 4:11pm Demel: cafe, score 5.0, `node/964884519`
+- 4:57pm Kaisergruft: attraction, score 5.5, `node/250063134`
+- 6pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 6:31pm Stephansdom: attraction, score 4.5, `way/212496461`
+- 7:08pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
 
 **Day 3 (Fri)**, 20 min walking
 
@@ -1127,19 +1129,19 @@ Vienna, 2 days; in from Prague at 20:20 (late: no arrival stops)
 
 - (no stops)
 
-**Day 2 (Thu)**, 70 min walking
+**Day 2 (Thu)**, 68 min walking
 
 - 9:30am Café Central (breakfast): cafe, score 6.0, `node/319734659`
-- 10:13am Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
-- 10:30am Naturhistorisches Museum: museum, score 6.5, `relation/11187`
-- 12:12pm Café Landtmann (lunch): cafe, score 5.5, `node/339910920`
-- 1:24pm Hofburg: castle, score 6.0, `relation/3898175`
-- 3:12pm Café Bräunerhof: cafe, score 5.0, `node/567066360`
-- 3:56pm Kaisergruft: attraction, score 5.5, `node/250063134`
-- 4:29pm Albertina: museum, score 5.5, `node/60438337`
-- 6:02pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
-- 6:33pm Stephansdom: attraction, score 4.5, `way/212496461`
-- 7:10pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
+- 10:12am Naturhistorisches Museum: museum, score 6.5, `relation/11187`
+- 11:44am Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 12:07pm Hofburg: castle, score 6.0, `relation/3898175`
+- 1:11pm Café Bräunerhof (lunch): cafe, score 5.0, `node/567066360`
+- 2:16pm Albertina: museum, score 5.5, `node/60438337`
+- 4:11pm Demel: cafe, score 5.0, `node/964884519`
+- 4:57pm Kaisergruft: attraction, score 5.5, `node/250063134`
+- 6pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 6:31pm Stephansdom: attraction, score 4.5, `way/212496461`
+- 7:08pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
 
 ## route-salzburg-short-trains
 
@@ -1152,15 +1154,15 @@ Salzburg, 3 days; in from Vienna at 15:17, out to Munich at 14:02 (both halves)
 - 5:55pm Mirabellgarten: park, score 5.3, `way/23045464`
 - 6:48pm Sternbräu (dinner): restaurant, score 3.0, `node/3556986055`
 
-**Day 2 (Sun)**, 20 min walking
+**Day 2 (Sun)**, 22 min walking
 
-- 10am Buchskelett: monument, score 2.8, `way/1249422019`
-- 10:18am Café Tomaselli (breakfast): cafe, score 3.0, `node/1678153193`
-- 10:51am Mozarts Geburtshaus: museum, score 5.8, `way/64132876`
-- 12:24pm Kollegienkirche: church, score 6.5, `way/100437127`
-- 12:52pm Franziskaner Kirche: church, score 6.0, `way/64204812`
-- 1:20pm Sankt Peter Stiftskulinarium (lunch): restaurant, score 3.0, `node/2246803501`
-- 2:25pm Festung Hohensalzburg: castle, score 8.8, `way/58379993`
+- 10am Café Tomaselli (breakfast): cafe, score 3.0, `node/1678153193`
+- 10:49am Salzburger Dom: attraction, score 4.8, `way/239345806`
+- 11:24am Festung Hohensalzburg: castle, score 8.8, `way/58379993`
+- 12:30pm Sankt Peter Stiftskulinarium (lunch): restaurant, score 3.0, `node/2246803501`
+- 1:33pm Franziskaner Kirche: church, score 7.0, `way/64204812`
+- 2:01pm Kollegienkirche: church, score 5.5, `way/100437127`
+- 6pm Ritzerwirt (dinner): restaurant, score 1.0, `node/470899431`
 
 **Day 3 (Mon)**, 22 min walking
 
@@ -1184,23 +1186,7 @@ Munich, 3 days; in from Salzburg at 15:30, at München Ost
 - 7:31pm Jazzclub Unterfahrt (dinner): restaurant, score 4.0, `node/335729783`
 - 9:04pm Auf der Insel: park, score 3.0, `way/17952908`
 
-**Day 2 (Wed)**, 104 min walking
-
-- 9am Elisabethmarkt: market, score 3.3, `way/1448291398`
-- 9:58am Siegestor: monument, score 3.8, `way/22727580`
-- 10:19am Cafe an der Uni (breakfast): cafe, score 1.0, `node/390928284`
-- 11:02am St. Markus: church, score 3.3, `way/28851253`
-- 11:34am Alte Pinakothek: gallery, score 6.0, `way/4647135`
-- 12:49pm Löwenbräukeller (lunch): restaurant, score 5.0, `way/98064749`
-- 1:58pm Propyläen: attraction, score 3.0, `way/244969498`
-- 2:30pm Königsplatz: park, score 3.0, `relation/5640807`
-- 3:16pm Glyptothek: museum, score 6.5, `relation/532621`
-- 4:52pm Amerikahaus: gallery, score 3.0, `way/34102628`
-- 6:04pm Theatinerkirche St. Kajetan: attraction, score 4.5, `way/25514390`
-- 6:39pm Hofgarten: park, score 2.8, `way/150797532`
-- 7:41pm Alter Simpl (dinner): restaurant, score 4.0, `node/348146579`
-
-**Day 3 (Thu)**, 93 min walking
+**Day 2 (Wed)**, 93 min walking
 
 - 9am Viktualienmarkt: market, score 6.5, `way/240014249`
 - 9:47am St. Peter: attraction, score 5.3, `way/228534603`
@@ -1215,6 +1201,22 @@ Munich, 3 days; in from Salzburg at 15:30, at München Ost
 - 6pm Deutsche Eiche (dinner): restaurant, score 6.0, `node/886117299`
 - 7:29pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
 - 8:05pm Karlstor: historic, score 3.5, `way/52103816`
+
+**Day 3 (Thu)**, 112 min walking
+
+- 9am Siegestor: monument, score 3.8, `way/22727580`
+- 9:21am Cafe an der Uni (breakfast): cafe, score 1.0, `node/390928284`
+- 10:03am Haus der Kunst: museum, score 6.0, `way/150797531`
+- 11:48am St. Markus: church, score 3.3, `way/28851253`
+- 12:20pm Alte Pinakothek: gallery, score 6.0, `way/4647135`
+- 1:35pm Löwenbräukeller (lunch): restaurant, score 5.0, `way/98064749`
+- 2:45pm Glyptothek: museum, score 5.5, `relation/532621`
+- 4:23pm Basilika St. Bonifaz: church, score 2.0, `way/106463846`
+- 4:58pm Maximiliansplatz: park, score 3.5, `way/144135886`
+- 5:49pm Theatinerkirche St. Kajetan: attraction, score 5.5, `way/25514390`
+- 6:25pm Hofgarten: park, score 2.8, `way/150797532`
+- 7:11pm Dianatempel: attraction, score 2.3, `way/150797475`
+- 7:57pm Alter Simpl (dinner): restaurant, score 4.0, `node/348146579`
 
 ## lodging-prague-vinohrady
 
@@ -1298,32 +1300,32 @@ Salzburg, 2 days relaxed, staying in Nonntal below the fortress
 
 Vienna, 3 days; in at 12:10, staying near Westbahnhof (bags dropped first)
 
-**Day 1 (Wed)**, 40 min walking
+**Day 1 (Wed)**, 62 min walking
 
 - 1:14pm leave the lodging (1 min walk)
 - 1:15pm Café Westend (lunch): cafe, score 5.0, `node/325140051`
-- 2:27pm Pfarrkirche St. Laurenz am Schottenfeld: church, score 3.3, `way/133271012`
-- 2:55pm dito: gallery, score 3.3, `node/12111647001`
-- 4:01pm Rodler Gschwenter Gallery: gallery, score 2.3, `node/1467319607`
-- 5:06pm Café Ritter: cafe, score 5.0, `node/442579134`
-- 7:46pm Peter Pane (dinner): restaurant, score 1.0, `node/355123976`
-- 9:03pm back at the lodging (3 min walk)
+- 2:18pm Museum für Verhütung und Schwangerschaftsabbruch: museum, score 4.0, `node/1868804009`
+- 4:03pm Pfarrkirche St. Laurenz am Schottenfeld: church, score 3.3, `way/133271012`
+- 4:38pm Café Ritter: cafe, score 5.0, `node/442579134`
+- 6pm Boutique Romana: gallery, score 3.5, `node/12204646357`
+- 7:18pm Peter Pane (dinner): restaurant, score 1.0, `node/355123976`
+- 8:36pm back at the lodging (3 min walk)
 
-**Day 2 (Thu)**, 111 min walking
+**Day 2 (Thu)**, 74 min walking
 
 - 9:30am leave the lodging (17 min ride)
 - 9:47am Café Central (breakfast): cafe, score 6.0, `node/319734659`
-- 11:03am Votivkirche: attraction, score 5.5, `way/9858714`
-- 11:42am Rathaus: attraction, score 4.3, `relation/11101`
-- 12:17pm Café Landtmann (lunch): cafe, score 5.5, `node/339910920`
-- 1:31pm Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
-- 1:53pm Hofburg: castle, score 6.0, `relation/3898175`
-- 2:58pm Albertina: museum, score 6.5, `node/60438337`
-- 4:31pm Kaisergruft: attraction, score 3.5, `node/250063134`
-- 6pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
-- 7:33pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
-- 8:17pm Belvedere: park, score 5.3, `way/546340540`
-- 9:21pm back at the lodging (19 min ride)
+- 10:38am Hofburg: castle, score 6.0, `relation/3898175`
+- 11:44am Kaisergruft: attraction, score 5.5, `node/250063134`
+- 12:17pm Café Bräunerhof (lunch): cafe, score 5.0, `node/567066360`
+- 1:28pm Kunsthistorisches Museum: museum, score 6.5, `relation/20165`
+- 3:02pm Naturhistorisches Museum: museum, score 5.5, `relation/11187`
+- 4:34pm Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 5:01pm Demel: cafe, score 5.0, `node/964884519`
+- 6pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 6:31pm Stephansdom: attraction, score 4.5, `way/212496461`
+- 7:41pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
+- 9:16pm back at the lodging (20 min ride)
 
 **Day 3 (Fri)**, 95 min walking
 
@@ -1344,7 +1346,7 @@ Vienna, 3 days; in at 12:10, staying near Westbahnhof (bags dropped first)
 
 Munich, 2 days; staying in Schwabing, 11:00 train out on day 2
 
-**Day 1 (Fri)**, 65 min walking
+**Day 1 (Fri)**, 84 min walking
 
 - 9:30am leave the lodging (17 min ride)
 - 9:47am Conditorei und Café Kreutzkamm (breakfast): cafe, score 3.0, `node/4217521094`
@@ -1353,11 +1355,12 @@ Munich, 2 days; staying in Schwabing, 11:00 train out on day 2
 - 11:27am Viktualienmarkt: market, score 6.5, `way/240014249`
 - 12:19pm Hofbräuhaus (lunch): restaurant, score 7.0, `node/11829267544`
 - 1:26pm Residenz: castle, score 5.8, `relation/7456359`
-- 2:29pm Theatinerkirche St. Kajetan: attraction, score 3.5, `way/25514390`
-- 3:16pm Glyptothek: museum, score 7.5, `relation/532621`
-- 4:52pm Alte Pinakothek: gallery, score 6.0, `way/4647135`
-- 6:07pm Löwenbräukeller (dinner): restaurant, score 5.0, `way/98064749`
-- 7:40pm back at the lodging (17 min ride)
+- 2:46pm Glyptothek: museum, score 7.5, `relation/532621`
+- 4:22pm Alte Pinakothek: gallery, score 6.0, `way/4647135`
+- 5:37pm Theatinerkirche St. Kajetan: attraction, score 3.5, `way/25514390`
+- 6:13pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
+- 6:47pm Deutsche Eiche (dinner): restaurant, score 6.0, `node/886117299`
+- 8:21pm back at the lodging (20 min ride)
 
 **Day 2 (Sat)**, 0 min walking
 
@@ -1367,84 +1370,84 @@ Munich, 2 days; staying in Schwabing, 11:00 train out on day 2
 
 No interests set, a Sat–Sun weekend
 
-**Day 1 (Sat)**, 66 min walking
+**Day 1 (Sat)**, 109 min walking
 
 - 9:30am Café Landtmann (breakfast): cafe, score 3.5, `node/339910920`
-- 10:05am Palais Kinsky: castle, score 4.5, `relation/2458835`
-- 11:11am Rathauspark: park, score 3.0, `relation/7735480`
-- noon Conditorei Sluka (lunch): cafe, score 3.0, `node/349242464`
-- 1:03pm Rathaus: attraction, score 5.3, `relation/11101`
-- 1:42pm Votivkirche: attraction, score 4.5, `way/9858714`
-- 2:18pm Gedenkstätte für die in der Shoah ermordeten Jüdischen Kinder, Frauen und Männer aus Österreich: memorial, score 2.5, `way/1001497188`
-- 2:44pm Piaristenkirche Maria Treu: church, score 3.3, `way/96408927`
-- 3:16pm Cafe Hummel: cafe, score 3.0, `node/2527209693`
-- 4:06pm Palais Schönborn: castle, score 2.5, `relation/2303819`
-- 6pm Treu am Platzl (dinner): restaurant, score 1.0, `node/294137696`
+- 10:25am Wiener Kriminalmuseum: museum, score 4.0, `node/323060663`
+- 12:18pm Palais Kinsky: castle, score 4.5, `relation/2458835`
+- 1:27pm Conditorei Sluka (lunch): cafe, score 3.0, `node/349242464`
+- 2:30pm Rathaus: attraction, score 5.3, `relation/11101`
+- 3:09pm Votivkirche: attraction, score 4.5, `way/9858714`
+- 3:45pm Gedenkstätte für die in der Shoah ermordeten Jüdischen Kinder, Frauen und Männer aus Österreich: memorial, score 2.5, `way/1001497188`
+- 4:11pm Piaristenkirche Maria Treu: church, score 3.3, `way/96408927`
+- 4:43pm Cafe Hummel: cafe, score 3.0, `node/2527209693`
+- 5:26pm Lore-Segal-Park: park, score 2.0, `way/8104136`
+- 7:23pm Centimeter VII (dinner): restaurant, score 1.0, `node/249485841`
 
-**Day 2 (Sun)**, 86 min walking
+**Day 2 (Sun)**, 77 min walking
 
 - 10am Café Central (breakfast): cafe, score 4.0, `node/319734659`
-- 11:25am Palais Ferstel: castle, score 4.5, `relation/153359`
-- 12:30pm Demel (lunch): cafe, score 3.0, `node/964884519`
-- 1:35pm Hofburg: castle, score 5.0, `relation/3898175`
-- 2:42pm Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
-- 3:07pm Albertina: museum, score 6.5, `node/60438337`
-- 4:40pm Kaisergruft: attraction, score 5.5, `node/250063134`
-- 5:17pm Stephansdom: attraction, score 4.5, `way/212496461`
-- 6pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
-- 7:33pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
-- 8:17pm Belvedere: park, score 5.3, `way/546340540`
+- 10:45am Michaelerkirche: church, score 3.3, `way/107974071`
+- 11:14am Hofburg: castle, score 6.0, `relation/3898175`
+- 12:30pm Naschmarkt (lunch): market, score 3.8, `way/29320733`
+- 1:40pm Kunsthistorisches Museum: museum, score 6.5, `relation/20165`
+- 3:14pm Naturhistorisches Museum: museum, score 5.5, `relation/11187`
+- 4:46pm Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 5:14pm Kaisergruft: attraction, score 5.5, `node/250063134`
+- 6pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
+- 6:31pm Stephansdom: attraction, score 4.5, `way/212496461`
+- 7:08pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
 
 ## vienna-history-monday
 
 History and museums, starting Monday (many museums close)
 
-**Day 1 (Mon)**, 65 min walking
+**Day 1 (Mon)**, 63 min walking
 
 - 9:30am Gedenkstätte für die in der Shoah ermordeten Jüdischen Kinder, Frauen und Männer aus Österreich: memorial, score 5.5, `way/1001497188`
-- 9:55am Rathaus: attraction, score 5.3, `relation/11101`
-- 10:30am Café Landtmann (breakfast): cafe, score 3.5, `node/339910920`
-- 11:12am Naturhistorisches Museum: museum, score 8.5, `relation/11187`
-- 12:44pm Maria-Theresien-Denkmal: monument, score 7.3, `way/93891798`
-- 1:05pm Denkmal der Republik: monument, score 5.3, `node/317769180`
-- 1:25pm Conditorei Sluka (lunch): cafe, score 3.0, `node/349242464`
-- 2:30pm Palais Auersperg: castle, score 6.8, `way/96257478`
-- 3:40pm Piaristenkirche Maria Treu: church, score 6.3, `way/96408927`
-- 4:10pm Palais Schönborn: castle, score 5.5, `relation/2303819`
-- 6pm Il Sestante (dinner): restaurant, score 1.0, `node/257613384`
+- 9:57am Café Landtmann (breakfast): cafe, score 3.5, `node/339910920`
+- 10:46am Parlament: attraction, score 5.3, `relation/54286`
+- 11:21am Palais Auersperg: castle, score 6.8, `way/96257478`
+- 12:27pm Conditorei Sluka (lunch): cafe, score 3.0, `node/349242464`
+- 1:32pm Denkmal der Republik: monument, score 6.3, `node/317769180`
+- 1:52pm Naturhistorisches Museum: museum, score 8.5, `relation/11187`
+- 3:24pm Maria-Theresien-Denkmal: monument, score 6.3, `way/93891798`
+- 3:49pm Stiftskirche: church, score 6.3, `way/143604316`
+- 4:24pm Palais Trautson: castle, score 5.5, `relation/57997`
+- 6pm Käuzchen (dinner): restaurant, score 1.0, `node/246836952`
 
-**Day 2 (Tue)**, 53 min walking
+**Day 2 (Tue)**, 86 min walking
 
 - 9:30am Café Central (breakfast): cafe, score 4.0, `node/319734659`
-- 10:27am Palais Ferstel: castle, score 7.5, `relation/153359`
-- 11:33am Michaelerkirche: church, score 6.3, `way/107974071`
-- noon Café Bräunerhof (lunch): cafe, score 3.0, `node/567066360`
-- 1:04pm Hofburg: castle, score 8.0, `relation/3898175`
-- 2:11pm Kunsthistorisches Museum: museum, score 8.5, `relation/20165`
-- 3:45pm Burgtor: monument, score 6.0, `way/26587369`
-- 4:02pm Prinz-Eugen-Denkmal: memorial, score 5.8, `way/309374238`
-- 4:23pm Albertina: museum, score 7.5, `node/60438337`
+- 10:03am Minoritenkirche: church, score 6.3, `way/305823756`
+- 10:35am Prinz-Eugen-Denkmal: memorial, score 5.8, `way/309374238`
+- 10:56am Kunsthistorisches Museum: museum, score 8.5, `relation/20165`
+- 12:36pm Naschmarkt (lunch): market, score 3.8, `way/29320733`
+- 1:52pm Hofburg: castle, score 9.0, `relation/3898175`
+- 2:58pm Kaisergruft: attraction, score 5.5, `node/250063134`
+- 3:31pm Albertina: museum, score 7.5, `node/60438337`
 - 6pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
 - 6:38pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
+- 8:08pm Schützenhaus: monument, score 6.5, `way/33437255`
 
 ## vienna-food-offbeat
 
 Food, cafés and markets, off the beaten path, no chains
 
-**Day 1 (Thu)**, 28 min walking
+**Day 1 (Thu)**, 53 min walking
+
+- 10am Schönbergers Naber Kaffee (breakfast): cafe, score 4.0, `node/1439094467`
+- 12:30pm Bauernmarkt Margareten (lunch): market, score 5.3, `node/13352708955`
+- 1:46pm Bauernmarkt Mariahilf: market, score 5.0, `way/905846615`
+- 3:30pm das café: cafe, score 3.5, `node/2057743982`
+- 4:11pm Weihnachtsmarkt am Spittelberg: market, score 4.3, `node/14454513158`
+- 6:10pm flash Mädchencafé: cafe, score 2.5, `node/1467040036`
+
+**Day 2 (Fri)**, 25 min walking
 
 - 10am Café Friedl (breakfast): cafe, score 3.5, `node/442046095`
 - 12:30pm Sonnbergmarkt (lunch): market, score 5.5, `way/223408947`
-- 3:30pm Fiederchen Familiencafe: cafe, score 3.5, `node/3745162525`
-- 6:10pm Fischerbräu (dinner): restaurant, score 4.5, `node/281295823`
-
-**Day 2 (Fri)**, 57 min walking
-
-- 10am Schönbergers Naber Kaffee (breakfast): cafe, score 4.0, `node/1439094467`
-- 12:30pm TU Wien Mensa Freihaus (lunch): restaurant, score 4.5, `node/249711655`
-- 1:48pm Weihnachtsmarkt am Spittelberg: market, score 5.3, `node/14454513158`
-- 6pm Palmenhaus (dinner): restaurant, score 4.5, `node/76518712`
-- 7:30pm Gemma – Vienna City Market: market, score 4.5, `way/480866156`
+- 6pm Fischerbräu (dinner): restaurant, score 4.5, `node/281295823`
 
 ## vienna-pins
 
@@ -1459,31 +1462,31 @@ Two landmarks pinned on a three-day trip
 - 3:47pm Schloss Schönbrunn: castle, score 6.8, `way/8756754`
 - 6pm Wiener Grill Haus (dinner): restaurant, score 1.0, `node/4102143557`
 
-**Day 2 (Thu)**, 88 min walking
+**Day 2 (Thu)**, 104 min walking
 
-- 9:30am Café Landtmann (breakfast): cafe, score 3.5, `node/339910920`
-- 10:05am Schottenkirche: church, score 3.0, `way/29469492`
-- 10:32am Palais Kinsky: castle, score 4.5, `relation/2458835`
-- 11:41am Votivkirche: attraction, score 5.5, `way/9858714`
-- 12:21pm Rathauspark: park, score 4.0, `relation/7735480`
-- 1:10pm Conditorei Sluka (lunch): cafe, score 3.0, `node/349242464`
-- 2:13pm Rathaus: attraction, score 4.3, `relation/11101`
-- 2:45pm Wiener Planungswerkstatt: museum, score 3.0, `node/566991892`
-- 4:22pm Gedenkstätte für die in der Shoah ermordeten Jüdischen Kinder, Frauen und Männer aus Österreich: memorial, score 2.5, `way/1001497188`
-- 6pm mikado - sushi style (dinner): restaurant, score 1.0, `node/306005700`
-- 7:31pm Paulinenwarte: viewpoint, score 5.8, `way/26591674`
+- 9:30am Schwarzenberg (breakfast): cafe, score 3.0, `node/526684626`
+- 10:08am Karlskirche: attraction, score 5.5, `way/8097149`
+- 10:53am Belvedere: park, score 6.3, `way/546340540`
+- noon Rochusmarkt (lunch): market, score 2.5, `way/30995666`
+- 1:02pm Grete-Jost-Park: park, score 2.0, `way/30292461`
+- 1:50pm Palais Rasumofsky: castle, score 3.5, `relation/2162378`
+- 3pm Cafe Zartl: cafe, score 2.0, `node/802389619`
+- 3:44pm Hundertwasserhaus: attraction, score 3.5, `way/134545546`
+- 4:26pm Pfarrkirche am Schüttel: church, score 3.3, `way/208753520`
+- 6pm Luftburg Kolarik (dinner): restaurant, score 3.0, `way/1013775833`
+- 7:39pm Figurentheater Lilarum: theatre, score 2.3, `node/1788568131`
 
-**Day 3 (Fri)**, 77 min walking
+**Day 3 (Fri)**, 83 min walking
 
 - 9:30am Café Central (breakfast): cafe, score 4.0, `node/319734659`
-- 10:11am Stephansdom: attraction, score 5.5, `way/212496461`
-- 10:41am Türmerstube: viewpoint, score 3.8, `node/3127815333`
-- 11:07am Kaisergruft: attraction, score 4.5, `node/250063134`
-- 11:43am Hofburg: castle, score 6.0, `relation/3898175`
-- 12:50pm Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
-- 1:17pm Naschmarkt (lunch): market, score 3.8, `way/29320733`
-- 2:23pm Secession: museum, score 6.5, `way/25371168`
-- 4:02pm Albertina: museum, score 5.5, `node/60438337`
+- 10:12am Naturhistorisches Museum: museum, score 6.5, `relation/11187`
+- 11:44am Maria-Theresien-Denkmal: monument, score 4.3, `way/93891798`
+- 12:11pm Naschmarkt (lunch): market, score 3.8, `way/29320733`
+- 1:27pm Hofburg: castle, score 6.0, `relation/3898175`
+- 2:38pm Stephansdom: attraction, score 5.5, `way/212496461`
+- 3:08pm Türmerstube: viewpoint, score 3.8, `node/3127815333`
+- 3:34pm Kaisergruft: attraction, score 4.5, `node/250063134`
+- 4:07pm Albertina: museum, score 5.5, `node/60438337`
 - 6pm Wiener Staatsoper: theatre, score 5.8, `way/8097595`
 - 6:38pm Griechenbeisl (dinner): restaurant, score 3.5, `node/418134093`
 
@@ -1523,19 +1526,19 @@ No interests set, a Sat–Sun weekend
 
 History and museums, starting Monday (many museums close)
 
-**Day 1 (Mon)**, 47 min walking
+**Day 1 (Mon)**, 46 min walking
 
 - 9:30am Cafe Bazar (breakfast): cafe, score 3.0, `node/268243640`
-- 10:07am Schloss Mirabell: castle, score 9.3, `relation/324384`
-- 11:13am Dreifaltigkeitskirche: church, score 6.5, `way/158350089`
-- 11:42am Beyond Recall: memorial, score 4.3, `node/4142834464`
-- 12:03pm Buchskelett: monument, score 3.8, `way/1249422019`
-- 12:25pm Festung Hohensalzburg: castle, score 8.8, `way/58379993`
-- 1:31pm Sankt Peter Stiftskulinarium (lunch): restaurant, score 3.0, `node/2246803501`
-- 2:33pm Franziskaner Kirche: church, score 7.0, `way/64204812`
-- 3:02pm Kollegienkirche: church, score 5.5, `way/100437127`
-- 3:29pm Mozarts Geburtshaus: museum, score 7.8, `way/64132876`
-- 6pm Sternbräu (dinner): restaurant, score 3.0, `node/3556986055`
+- 10:03am Dreifaltigkeitskirche: church, score 6.5, `way/158350089`
+- 10:34am Schloss Mirabell: castle, score 9.3, `relation/324384`
+- 11:37am Mirabellgarten: park, score 5.3, `way/23045464`
+- 12:30pm Sternbräu (lunch): restaurant, score 3.0, `node/3556986055`
+- 1:33pm Mozarts Geburtshaus: museum, score 7.8, `way/64132876`
+- 3:05pm Kollegienkirche: church, score 6.5, `way/100437127`
+- 3:34pm Franziskaner Kirche: church, score 6.0, `way/64204812`
+- 4:06pm Festung Hohensalzburg: castle, score 8.8, `way/58379993`
+- 5:16pm Katakomben: historic, score 5.0, `node/1396344740`
+- 6pm Sankt Peter Stiftskulinarium (dinner): restaurant, score 3.0, `node/2246803501`
 
 **Day 2 (Tue)**, 73 min walking
 
@@ -1561,15 +1564,14 @@ Food, cafés and markets, off the beaten path, no chains
 - 10:46am Schranne: market, score 5.5, `relation/22051002`
 - 11:33am Andrä-Flohmarkt: market, score 4.3, `node/14417787713`
 - 12:30pm Grünmarkt am Universitätsplatz (lunch): market, score 5.5, `way/1568581790`
-- 3:30pm Café Mozart: cafe, score 3.5, `node/814217464`
-- 6:10pm Yuen China Restaurant (dinner): restaurant, score 4.5, `node/814217483`
+- 6pm Yuen China Restaurant (dinner): restaurant, score 4.5, `node/814217483`
 
-**Day 2 (Fri)**, 22 min walking
+**Day 2 (Fri)**, 27 min walking
 
 - 10am Panoramabar (breakfast): cafe, score 3.5, `node/4114250186`
-- 11:41am Gemeinschaftsgarten Stadionwiese: park, score 1.3, `way/977759914`
 - 12:30pm Markt Neue-Mitte-Lehen (lunch): market, score 5.5, `way/1580169802`
-- 1:34pm SOSA Flohmarktshop: vintage, score 1.5, `node/11753671721`
+- 1:34pm Gemeinschaftsgarten Stadionwiese: park, score 1.3, `way/977759914`
+- 2:25pm SOSA Flohmarktshop: vintage, score 1.5, `node/11753671721`
 - 3:30pm Why not: cafe, score 3.3, `node/11811269722`
 - 6:10pm MM Pizza (dinner): restaurant, score 4.5, `node/2701887815`
 
@@ -1577,19 +1579,19 @@ Food, cafés and markets, off the beaten path, no chains
 
 Two landmarks pinned on a three-day trip
 
-**Day 1 (Wed)**, 48 min walking
+**Day 1 (Wed)**, 47 min walking
 
 - 9:30am Café Tomaselli (breakfast): cafe, score 3.0, `node/1678153193`
-- 10:19am Salzburger Dom: attraction, score 4.8, `way/239345806`
-- 10:54am Festung Hohensalzburg: castle, score 6.8, `way/58379993`
-- noon Sankt Peter Stiftskulinarium (lunch): restaurant, score 3.0, `node/2246803501`
-- 1:03pm Franziskaner Kirche: church, score 5.0, `way/64204812`
-- 1:31pm Kollegienkirche: church, score 3.5, `way/100437127`
-- 1:58pm Mozarts Geburtshaus: museum, score 5.8, `way/64132876`
-- 3:33pm Hettwerbastei: viewpoint, score 3.5, `node/268056390`
-- 4:02pm Schloss Mirabell: castle, score 5.3, `relation/324384`
-- 5:05pm Mirabellgarten: park, score 6.3, `way/23045464`
-- 6pm Sternbräu (dinner): restaurant, score 3.0, `node/3556986055`
+- 10:05am Hettwerbastei: viewpoint, score 3.5, `node/268056390`
+- 10:34am Schloss Mirabell: castle, score 6.3, `relation/324384`
+- 11:37am Mirabellgarten: park, score 6.3, `way/23045464`
+- 12:29pm Cafe Bazar (lunch): cafe, score 3.0, `node/268243640`
+- 1:32pm Mozarts Geburtshaus: museum, score 5.8, `way/64132876`
+- 3:05pm Kollegienkirche: church, score 4.5, `way/100437127`
+- 3:33pm Franziskaner Kirche: church, score 4.0, `way/64204812`
+- 4:01pm Salzburger Dom: attraction, score 4.8, `way/239345806`
+- 4:36pm Festung Hohensalzburg: castle, score 5.8, `way/58379993`
+- 6pm Sankt Peter Stiftskulinarium (dinner): restaurant, score 3.0, `node/2246803501`
 
 **Day 2 (Thu)**, 98 min walking
 
@@ -1622,19 +1624,18 @@ Two landmarks pinned on a three-day trip
 
 No interests set, a Sat–Sun weekend
 
-**Day 1 (Sat)**, 66 min walking
+**Day 1 (Sat)**, 82 min walking
 
-- 9:30am Frauenkirche: attraction, score 5.3, `way/225698612`
-- 10:03am Conditorei und Café Kreutzkamm (breakfast): cafe, score 3.0, `node/4217521094`
-- 10:38am Theatinerkirche St. Kajetan: attraction, score 4.5, `way/25514390`
-- 11:12am Residenz: castle, score 5.8, `relation/7456359`
-- 12:15pm Allerheiligen Hofkirche: church, score 3.3, `way/388187792`
-- 12:46pm Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
-- 1:51pm St. Peter: attraction, score 3.3, `way/228534603`
-- 2:23pm Viktualienmarkt: market, score 4.5, `way/240014249`
-- 3:22pm Deutsches Museum: museum, score 6.0, `relation/3866522`
+- 9:30am Theatinerkirche St. Kajetan: attraction, score 5.5, `way/25514390`
+- 10:05am Conditorei und Café Kreutzkamm (breakfast): cafe, score 3.0, `node/4217521094`
+- 10:41am Residenz: castle, score 5.8, `relation/7456359`
+- 11:51am Haus der Kunst: museum, score 6.0, `way/150797531`
+- 1:36pm Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
+- 2:51pm Deutsches Museum: museum, score 5.0, `relation/3866522`
+- 4:37pm St. Peter: attraction, score 4.3, `way/228534603`
+- 5:08pm Viktualienmarkt: market, score 4.5, `way/240014249`
 - 6pm Deutsche Eiche (dinner): restaurant, score 4.0, `node/886117299`
-- 7:29pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
+- 7:23pm Münchner Marionettentheater: theatre, score 2.8, `way/37681986`
 
 **Day 2 (Sun)**, 89 min walking
 
@@ -1654,33 +1655,33 @@ No interests set, a Sat–Sun weekend
 
 History and museums, starting Monday (many museums close)
 
-**Day 1 (Mon)**, 80 min walking
-
-- 9:30am Karnoll's Kaffeestandl (breakfast): cafe, score 1.0, `node/733971179`
-- 10:05am Klosterkirche Herz Jesu: church, score 6.0, `way/108338025`
-- 10:36am Otto Fürst von Bismarck: memorial, score 4.0, `node/677225858`
-- 10:53am Deutsches Museum: museum, score 8.0, `relation/3866522`
-- 12:34pm St. Lukas: church, score 5.3, `way/19330628`
-- 1:06pm Isartor: historic, score 5.5, `relation/6035286`
-- 1:42pm Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
-- 2:47pm Allerheiligen Hofkirche: church, score 4.3, `way/388187792`
-- 3:23pm Haus der Kunst: museum, score 7.0, `way/150797531`
-- 5:03pm Residenz: castle, score 8.8, `relation/7456359`
-- 6:20pm Deutsche Eiche (dinner): restaurant, score 4.0, `node/886117299`
-
-**Day 2 (Tue)**, 84 min walking
+**Day 1 (Mon)**, 78 min walking
 
 - 9:30am Conditorei und Café Kreutzkamm (breakfast): cafe, score 3.0, `node/4217521094`
-- 10:17am Theatinerkirche St. Kajetan: attraction, score 5.5, `way/25514390`
-- 10:48am Palais Preysing: castle, score 6.5, `relation/52740`
-- noon Viktualienmarkt (lunch): market, score 4.5, `way/240014249`
-- 1:14pm Karlstor: historic, score 6.5, `way/52103816`
-- 1:50pm Dreifaltigkeitskirche: church, score 6.0, `way/91268639`
-- 2:26pm St. Markus: church, score 5.3, `way/28851253`
-- 3:02pm Glyptothek: museum, score 8.5, `relation/532621`
-- 4:39pm Alte Pinakothek: gallery, score 6.0, `way/4647135`
-- 6pm Alter Simpl (dinner): restaurant, score 2.0, `node/348146579`
-- 7:23pm Siegestor: monument, score 6.8, `way/22727580`
+- 10:04am Salvatorkirche: church, score 6.0, `way/88438056`
+- 10:32am Theatinerkirche St. Kajetan: attraction, score 5.5, `way/25514390`
+- 11:04am Palais Preysing: castle, score 6.5, `relation/52740`
+- 12:07pm Maximilian I. Joseph König von Bayern: memorial, score 4.5, `way/4240786`
+- 12:31pm Viktualienmarkt (lunch): market, score 4.5, `way/240014249`
+- 1:44pm Karlstor: historic, score 6.5, `way/52103816`
+- 2:26pm Karolinenplatz: monument, score 5.0, `way/215291417`
+- 2:48pm St. Markus: church, score 5.3, `way/28851253`
+- 3:22pm Neue Pinakothek: museum, score 7.8, `relation/1644123`
+- 6pm Löwenbräukeller (dinner): restaurant, score 3.0, `way/98064749`
+
+**Day 2 (Tue)**, 67 min walking
+
+- 9:30am Kriegerdenkmal: memorial, score 4.5, `way/918347239`
+- 10am Goldene Bar im Haus der Kunst (breakfast): cafe, score 1.0, `node/299832759`
+- 10:32am Haus der Kunst: museum, score 8.0, `way/150797531`
+- 12:12pm Residenz: castle, score 8.8, `relation/7456359`
+- 1:16pm Allerheiligen Hofkirche: church, score 6.3, `way/388187792`
+- 1:46pm Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
+- 2:57pm Klosterkirche Herz Jesu: church, score 5.0, `way/108338025`
+- 3:30pm Deutsches Museum: museum, score 7.0, `relation/3866522`
+- 5:10pm Reste der Stadtmauer: historic, score 5.0, `node/793272424`
+- 5:42pm Isartor: historic, score 4.5, `relation/6035286`
+- 6:20pm Deutsche Eiche (dinner): restaurant, score 4.0, `node/886117299`
 
 ## munich-food-offbeat
 
@@ -1690,8 +1691,8 @@ Food, cafés and markets, off the beaten path, no chains
 
 - 10am Morso Cafe (breakfast): cafe, score 3.5, `node/433909587`
 - 12:30pm Elisabethmarkt (lunch): market, score 5.3, `way/1448291398`
+- 1:49pm Wochenmarkt Münchner Freiheit: market, score 5.3, `node/7791576100`
 - 3:30pm ORA Tagesbar: cafe, score 3.5, `node/371327909`
-- 4:19pm Wochenmarkt Münchner Freiheit: market, score 5.3, `node/7791576100`
 - 6:10pm Lumi (dinner): restaurant, score 4.5, `node/274380373`
 
 **Day 2 (Fri)**, 25 min walking
@@ -1700,8 +1701,7 @@ Food, cafés and markets, off the beaten path, no chains
 - 10:53am Auer-Dult (Haushaltwaren Antiquitäten): market, score 4.3, `way/123421597`
 - 11:41am Mariahilfplatz: market, score 3.3, `way/4648907`
 - 12:30pm Auer-Dult (Fahrgeschäfte, Buden) (lunch): market, score 5.3, `way/165530089`
-- 3:30pm Café Blá: cafe, score 3.5, `node/4444530377`
-- 6:10pm Rustikeria (dinner): restaurant, score 4.5, `node/196212074`
+- 6pm Monti Monaco (dinner): restaurant, score 4.5, `node/263705407`
 
 ## munich-pins
 
@@ -1715,53 +1715,39 @@ Two landmarks pinned on a three-day trip
 - 3:30pm Cafe und Bar Schreibwaren am Schloß: cafe, score 1.0, `node/874287512`
 - 6:10pm Café Botanischer Garten (dinner): restaurant, score 0.8, `node/419820434`
 
-**Day 2 (Thu)**, 70 min walking
-
-- 9:30am St. Peter: attraction, score 5.3, `way/228534603`
-- 10:14am Trachtenvogl (breakfast): cafe, score 1.0, `node/254277571`
-- 10:59am Deutsches Museum: museum, score 6.0, `relation/3866522`
-- 12:44pm Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
-- 1:47pm Alter Hof: castle, score 3.5, `node/5418220511`
-- 2:50pm Neues Rathaus: attraction, score 4.0, `relation/147095`
-- 3:22pm Alter Peter - Aussichtsturm: viewpoint, score 3.8, `node/12867058771`
-- 3:44pm Heilig Geist: church, score 3.0, `way/3810527`
-- 4:12pm Viktualienmarkt: market, score 4.5, `way/240014249`
-- 6pm Deutsche Eiche (dinner): restaurant, score 4.0, `node/886117299`
-- 7:29pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
-
-**Day 3 (Fri)**, 87 min walking
+**Day 2 (Thu)**, 83 min walking
 
 - 9:30am Südturm: viewpoint, score 3.5, `node/9899954511`
-- 9:52am Frauenkirche: attraction, score 5.3, `way/225698612`
-- 10:24am Conditorei und Café Kreutzkamm (breakfast): cafe, score 3.0, `node/4217521094`
+- 9:54am Conditorei und Café Kreutzkamm (breakfast): cafe, score 3.0, `node/4217521094`
+- 10:29am Feldherrnhalle: attraction, score 5.3, `way/25505402`
 - 11am Theatinerkirche St. Kajetan: attraction, score 4.5, `way/25514390`
-- 11:46am Glyptothek: museum, score 6.5, `relation/532621`
-- 1:28pm Kreutzkamm (lunch): cafe, score 3.0, `node/4232919324`
-- 2:40pm St. Markus: church, score 3.3, `way/28851253`
-- 3:14pm Neue Pinakothek: museum, score 4.8, `relation/1644123`
-- 4:50pm Alte Pinakothek: gallery, score 6.0, `way/4647135`
-- 5:57pm Karolinenplatz: monument, score 2.0, `way/215291417`
-- 6:27pm Löwenbräukeller (dinner): restaurant, score 3.0, `way/98064749`
+- 11:39am St. Markus: church, score 3.3, `way/28851253`
+- 12:12pm Neue Pinakothek: museum, score 5.8, `relation/1644123`
+- 1:59pm Löwenbräukeller (lunch): restaurant, score 3.0, `way/98064749`
+- 3:09pm Glyptothek: museum, score 5.5, `relation/532621`
+- 4:46pm Alte Pinakothek: gallery, score 6.0, `way/4647135`
+- 5:53pm Karolinenplatz: monument, score 2.0, `way/215291417`
+- 6:23pm Alter Simpl (dinner): restaurant, score 2.0, `node/348146579`
+
+**Day 3 (Fri)**, 63 min walking
+
+- 9:30am Kreutzkamm (breakfast): cafe, score 3.0, `node/4232919324`
+- 10:22am Frauenkirche: attraction, score 5.3, `way/225698612`
+- 10:57am Alter Hof: castle, score 3.5, `node/5418220511`
+- noon Hofbräuhaus (lunch): restaurant, score 5.0, `node/11829267544`
+- 1:06pm St. Peter: attraction, score 4.3, `way/228534603`
+- 1:37pm Alter Peter - Aussichtsturm: viewpoint, score 3.8, `node/12867058771`
+- 2pm Viktualienmarkt: market, score 4.5, `way/240014249`
+- 2:51pm Klosterkirche Herz Jesu: church, score 3.0, `way/108338025`
+- 3:24pm Deutsches Museum: museum, score 6.0, `relation/3866522`
+- 6pm Deutsche Eiche (dinner): restaurant, score 4.0, `node/886117299`
+- 7:29pm Bayerisches Nationaltheater: theatre, score 3.8, `way/23458583`
 
 ## new-york-first-timer-weekend
 
 No interests set, a Sat–Sun weekend
 
-**Day 1 (Sat)**, 83 min walking
-
-- 9:30am Le Pain Quotidien (breakfast): cafe, score 1.0, `node/1020359759`
-- 10:08am Guggenheim Museum: museum, score 6.3, `way/170149134`
-- 11:49am Cleopatra's Needle: monument, score 2.8, `way/179685272`
-- 12:09pm Central Park: park, score 6.0, `way/427818536`
-- 1:04pm Congregation Rodeph Sholom: church, score 2.8, `way/270730721`
-- 1:36pm Joe Coffee Company (lunch): cafe, score 1.0, `node/2409398832`
-- 2:45pm American Museum of Natural History: museum, score 5.0, `way/388436810`
-- 4:23pm The Dakota: attraction, score 4.5, `relation/1341944`
-- 5:03pm Giuseppe Verdi Monument: memorial, score 1.8, `node/3271250895`
-- 6pm Beacon Theater: theatre, score 1.8, `node/368052754`
-- 6:33pm 5 Napkin Burger (dinner): restaurant, score 1.0, `node/1821015975`
-
-**Day 2 (Sun)**, 87 min walking
+**Day 1 (Sat)**, 87 min walking
 
 - 9:30am Bryant Park: park, score 5.0, `way/22727025`
 - 10:24am Starbucks (breakfast): cafe, score 1.0, `node/1292790745`
@@ -1775,57 +1761,69 @@ No interests set, a Sat–Sun weekend
 - 5:18pm Flatiron Building: attraction, score 2.5, `way/264768896`
 - 6pm Eleven Madison Park (dinner): restaurant, score 3.0, `node/3932353662`
 
+**Day 2 (Sun)**, 106 min walking
+
+- 9:30am Joe Coffee Company (breakfast): cafe, score 1.0, `node/2409398832`
+- 10:07am Congregation Rodeph Sholom: church, score 2.8, `way/270730721`
+- 10:38am American Museum of Natural History: museum, score 6.0, `way/388436810`
+- 12:13pm Grand Bazaar (lunch): market, score 1.5, `node/5163436611`
+- 1:20pm Giuseppe Verdi Monument: memorial, score 1.8, `node/3271250895`
+- 1:44pm The Dakota: attraction, score 4.5, `relation/1341944`
+- 2:32pm Albertine: bookshop, score 2.0, `node/12965213504`
+- 3:16pm Guggenheim Museum: museum, score 5.3, `way/170149134`
+- 4:57pm Central Park: park, score 6.0, `way/427818536`
+- 5:46pm Cleopatra's Needle: monument, score 2.8, `way/179685272`
+- 6:26pm Sushi of Gari (dinner): restaurant, score 2.0, `node/3142935176`
+
 ## new-york-history-monday
 
 History and museums, starting Monday (many museums close)
 
-**Day 1 (Mon)**, 122 min walking
-
-- 9:30am Joe Coffee Company (breakfast): cafe, score 1.0, `node/2409398832`
-- 10:21am Guggenheim Museum: museum, score 8.3, `way/170149134`
-- 12:03pm Cleopatra's Needle: monument, score 5.8, `way/179685272`
-- 12:24pm Belvedere Castle: castle, score 6.3, `way/278363023`
-- 1:43pm Tavern on the Green (lunch): restaurant, score 2.8, `relation/7459068`
-- 2:53pm Balto: memorial, score 5.3, `node/2727025839`
-- 3:28pm Central Synagogue: church, score 5.8, `way/266233360`
-- 3:59pm St. Bartholomew's: church, score 5.3, `relation/3573490`
-- 4:30pm Saint Patrick’s Cathedral: attraction, score 4.8, `way/266010379`
-- 5:20pm USS Maine Monument: monument, score 3.8, `way/608965023`
-- 6pm Jean-Georges (dinner): restaurant, score 3.0, `node/2226852197`
-
-**Day 2 (Tue)**, 117 min walking
+**Day 1 (Mon)**, 134 min walking
 
 - 9:30am 787 Coffee (breakfast): cafe, score 1.0, `node/419367529`
 - 10:01am National Jazz Museum in Harlem: museum, score 3.8, `node/8270992264`
 - 11:42am Harlem Fire Watchtower: viewpoint, score 2.5, `way/296038615`
-- 12:13pm Masjid Malcolm Shabazz: church, score 5.8, `way/271290369`
-- 12:49pm La Marqueta (lunch): market, score 2.5, `way/271585434`
-- 2:02pm Saint Cecilia Catholic Church: church, score 4.8, `way/271225625`
-- 2:36pm Museum of the City of New York: museum, score 5.0, `way/271220752`
-- 4:10pm Burnett Memorial Fountain: memorial, score 5.3, `node/600524075`
-- 4:41pm Frederick Douglass Memorial: memorial, score 3.3, `node/5764181388`
-- 5:10pm The Sundial: monument, score 3.5, `node/6831699315`
-- 6pm Sylvia's Restaurant (dinner): restaurant, score 3.0, `node/4231923696`
+- 12:21pm Patsy's Pizzeria (lunch): restaurant, score 2.8, `node/5123007829`
+- 1:41pm Saint Cecilia Catholic Church: church, score 5.8, `way/271225625`
+- 2:15pm Museum of the City of New York: museum, score 5.0, `way/271220752`
+- 3:49pm Burnett Memorial Fountain: memorial, score 5.3, `node/600524075`
+- 4:21pm Masjid Malcolm Shabazz: church, score 4.8, `way/271290369`
+- 4:58pm Frederick Douglass Memorial: memorial, score 3.3, `node/5764181388`
+- 5:28pm The Sundial: monument, score 3.5, `node/6831699315`
+- 6:09pm Sylvia's Restaurant (dinner): restaurant, score 3.0, `node/4231923696`
+
+**Day 2 (Tue)**, 132 min walking
+
+- 9:30am Joe Coffee Company (breakfast): cafe, score 1.0, `node/2409398832`
+- 10:19am Metropolitan Museum of Art: museum, score 8.0, `relation/3698894`
+- 12:11pm Sushi of Gari (lunch): restaurant, score 2.0, `node/3142935176`
+- 1:35pm Guggenheim Museum: museum, score 7.3, `way/170149134`
+- 3:16pm Cleopatra's Needle: monument, score 5.8, `way/179685272`
+- 3:38pm Belvedere Castle: castle, score 6.3, `way/278363023`
+- 4:49pm The Dakota: attraction, score 4.5, `relation/1341944`
+- 5:28pm Giuseppe Verdi Monument: memorial, score 4.8, `node/3271250895`
+- 6pm Atlantic Grill (dinner): restaurant, score 3.0, `node/2744875804`
+- 7:30pm Balto: memorial, score 4.3, `node/2727025839`
 
 ## new-york-food-offbeat
 
 Food, cafés and markets, off the beaten path, no chains
 
-**Day 1 (Thu)**, 17 min walking
+**Day 1 (Thu)**, 18 min walking
 
 - 10am Joe Coffee Company (breakfast): cafe, score 3.5, `node/4762031974`
 - 12:30pm Winter Village (lunch): market, score 5.3, `node/3869459457`
 - 1:35pm 6th Avenue Shopping Court: market, score 5.3, `node/6288552600`
+- 2:23pm Exchange 58: market, score 4.3, `way/1214204189`
 - 3:30pm Robusta Espresso Bar: cafe, score 3.5, `node/6030389800`
-- 4:11pm Exchange 58: market, score 4.3, `way/1214204189`
 - 6:10pm Tony's (dinner): restaurant, score 4.5, `node/1487449793`
 
 **Day 2 (Fri)**, 11 min walking
 
 - 10am Doughnut Plant (breakfast): cafe, score 3.5, `node/888984017`
 - 12:30pm Ako (lunch): restaurant, score 4.5, `node/888968071`
-- 3:30pm Hungry Ghost: cafe, score 3.5, `node/4825800433`
-- 6:10pm Aurora (dinner): restaurant, score 4.5, `node/662435489`
+- 6pm Aurora (dinner): restaurant, score 4.5, `node/662435489`
 
 ## new-york-pins
 
@@ -1833,33 +1831,33 @@ Two landmarks pinned on a three-day trip
 
 Warning: pinUnplaced (place 9840).
 
-**Day 1 (Wed)**, 102 min walking
+**Day 1 (Wed)**, 116 min walking
 
-- 9:30am Le Pain Quotidien (breakfast): cafe, score 1.0, `node/1020359759`
-- 10:08am Guggenheim Museum: museum, score 6.3, `way/170149134`
-- 11:48am Central Park: park, score 7.0, `way/427818536`
-- 12:38pm Cleopatra's Needle: monument, score 2.8, `way/179685272`
-- 1:09pm Skate Circle: viewpoint, score 3.8, `node/5349369721`
-- 1:36pm Tavern on the Green (lunch): restaurant, score 2.8, `relation/7459068`
-- 3:01pm Congregation Rodeph Sholom: church, score 2.8, `way/270730721`
-- 3:32pm American Museum of Natural History: museum, score 5.0, `way/388436810`
-- 5:11pm The Dakota: attraction, score 4.5, `relation/1341944`
-- 6pm Atlantic Grill (dinner): restaurant, score 3.0, `node/2744875804`
-- 7:20pm David Geffen Hall: theatre, score 2.3, `way/265354527`
+- 9:30am Joe Coffee Company (breakfast): cafe, score 1.0, `node/2409398832`
+- 10:09am American Museum of Natural History: museum, score 6.0, `way/388436810`
+- 11:48am The Dakota: attraction, score 4.5, `relation/1341944`
+- 12:27pm Tavern on the Green (lunch): restaurant, score 2.8, `relation/7459068`
+- 1:37pm Balto: memorial, score 2.3, `node/2727025839`
+- 1:59pm Skate Circle: viewpoint, score 3.8, `node/5349369721`
+- 2:35pm Cleopatra's Needle: monument, score 2.8, `way/179685272`
+- 3:02pm Guggenheim Museum: museum, score 5.3, `way/170149134`
+- 4:35pm Church of the Heavenly Rest: church, score 2.8, `way/266926166`
+- 5:11pm Central Park: park, score 7.0, `way/427818536`
+- 6:26pm Atlantic Grill (dinner): restaurant, score 3.0, `node/2744875804`
 
-**Day 2 (Thu)**, 71 min walking
+**Day 2 (Thu)**, 82 min walking
 
-- 9:30am Starbucks (breakfast): cafe, score 1.0, `node/883235940`
-- 10:03am Empire State Building: attraction, score 5.5, `way/34633854`
-- 10:44am Bryant Park: park, score 6.0, `way/22727025`
-- 11:36am Summit One Vanderbilt: viewpoint, score 3.5, `node/10202468617`
-- 11:59am Grand Central Terminal: attraction, score 4.0, `way/265947358`
-- 12:39pm Smith & Wollensky (lunch): restaurant, score 3.0, `node/1346386984`
-- 1:55pm MoMA: museum, score 6.0, `way/278346578`
-- 3:30pm Top of the Rock: viewpoint, score 2.8, `node/5844051585`
-- 3:54pm Rockefeller Center: attraction, score 2.8, `relation/18351439`
-- 4:30pm Church of Saint Mary the Virgin: church, score 3.3, `way/266170537`
-- 6pm Sardi's (dinner): restaurant, score 3.0, `way/266149332`
+- 9:30am Madison Square Park: park, score 4.5, `way/22899286`
+- 10:20am Cha Cha Matcha (breakfast): cafe, score 1.0, `node/2549948620`
+- 11:25am Empire State Building: attraction, score 5.5, `way/34633854`
+- 12:09pm Grand Central Terminal: attraction, score 4.0, `way/265947358`
+- 12:50pm Smith & Wollensky (lunch): restaurant, score 3.0, `node/1346386984`
+- 1:55pm St. Bartholomew's: church, score 3.3, `relation/3573490`
+- 2:25pm Saint Patrick’s Cathedral: attraction, score 2.8, `way/266010379`
+- 3:01pm MoMA: museum, score 6.0, `way/278346578`
+- 4:37pm Top of the Rock: viewpoint, score 3.8, `node/5844051585`
+- 5:09pm Bryant Park: park, score 5.0, `way/22727025`
+- 6:03pm Sardi's (dinner): restaurant, score 3.0, `way/266149332`
 
 **Day 3 (Fri)**, 115 min walking
 
@@ -1874,3 +1872,25 @@ Warning: pinUnplaced (place 9840).
 - 5:19pm Strand Bookstore: bookshop, score 3.0, `node/999934639`
 - 6:25pm Veselka (dinner): restaurant, score 3.0, `node/5700167968`
 - 8:03pm Flatiron Building: attraction, score 3.5, `way/264768896`
+
+## new-york-ferry-sight
+
+New York, 2 days, the Statue of Liberty pinned (a ferry from the mainland)
+
+**Day 1 (Sat)**, 0 min walking
+
+- 9:30am Statue of Liberty: attraction, score 4.8, `way/32965412`
+
+**Day 2 (Sun)**, 111 min walking
+
+- 9:30am Smallpox Hospital: historic, score 4.5, `way/29185374`
+- 10:25am Zucker's Bagels & Smoked Fish (breakfast): cafe, score 1.0, `node/1427286079`
+- 11:09am Empire State Building: attraction, score 5.5, `way/34633854`
+- 11:58am Saint Michael Catholic Church: church, score 4.8, `way/265258280`
+- 12:38pm The High Line: park, score 6.5, `relation/7141751`
+- 1:24pm Empire Diner (lunch): restaurant, score 2.0, `node/6053220685`
+- 2:47pm Cathedral of St. Sava: church, score 3.8, `relation/9489179`
+- 3:15pm Museum of Sex: museum, score 4.0, `node/4224363289`
+- 4:49pm General Worth Monument: memorial, score 3.3, `node/1251496233`
+- 5:07pm Flatiron Building: attraction, score 3.5, `way/264768896`
+- 6pm Eleven Madison Park (dinner): restaurant, score 3.0, `node/3932353662`

@@ -11,9 +11,11 @@ export type WalkMinutes = (from: number, to: number) => number;
 export function createWalkMinutes(pack: CityPack): WalkMinutes {
   const { metersPerMinute, detourFactor } = pack.walking;
   const routed = pack.places.map((place) => new Map(place.walk.map((leg) => [leg.to, leg.meters])));
+  const byBoat = boatLegsOf(pack);
 
   return (from, to) => {
     if (from === to) return 0;
+    if (byBoat(from, to)) return BOAT_MINUTES;
     const a = routed[from]?.get(to);
     const b = routed[to]?.get(from);
     const meters =
@@ -39,4 +41,65 @@ function straightLineMeters(pack: CityPack, from: number, to: number): number {
   const b = pack.places[to];
   if (!a || !b) throw new RangeError(`no place at index ${a ? to : from}`);
   return haversineMeters(a, b);
+}
+
+/** Waiting for the boat plus the ride, between the mainland and an island sight. */
+export const BOAT_MINUTES = 35;
+/** A footpath-connected group this small (and cut off from the rest) is an island, not a street. */
+const MAX_ISLAND_SHARE = 0.05;
+/** Straight-line gap below which a cut-off group is just missing footpaths, not water. */
+const MIN_WATER_METERS = 600;
+
+/**
+ * Whether getting between two places takes a boat. Routed footpaths only ever link places on
+ * the same land, so a small group of places with no footpath to the rest (the Statue of Liberty
+ * and Ellis Island) is an island, if it also lies well apart from everything else. Places with
+ * no footpath legs at all are left alone: that is missing data, not water.
+ */
+export function createBoatLegs(pack: CityPack): (from: number, to: number) => boolean {
+  const parent = pack.places.map((_, i) => i);
+  const find = (i: number): number => {
+    let root = i;
+    while (parent[root] !== root) root = parent[root] ?? root;
+    parent[i] = root;
+    return root;
+  };
+  pack.places.forEach((place, i) => {
+    for (const leg of place.walk) parent[find(i)] = find(leg.to);
+  });
+  const size = new Map<number, number>();
+  pack.places.forEach((_, i) => size.set(find(i), (size.get(find(i)) ?? 0) + 1));
+  const largest = Math.max(0, ...size.values());
+  const islandLimit = Math.min(Math.max(8, pack.places.length * MAX_ISLAND_SHARE), largest / 4);
+  const islandCache = new Map<number, boolean>();
+  const isIsland = (i: number) => {
+    const root = find(i);
+    const cached = islandCache.get(root);
+    if (cached !== undefined) return cached;
+    const n = size.get(root) ?? 0;
+    let island = n >= 2 && n <= islandLimit;
+    // Water, not a missing footpath: nothing outside the group lies close to any of its places.
+    for (let a = 0; island && a < pack.places.length; a++) {
+      if (find(a) !== root) continue;
+      for (let o = 0; island && o < pack.places.length; o++) {
+        if (find(o) !== root && straightLineMeters(pack, a, o) < MIN_WATER_METERS) island = false;
+      }
+    }
+    islandCache.set(root, island);
+    return island;
+  };
+
+  return (from, to) => find(from) !== find(to) && (isIsland(from) || isIsland(to));
+}
+
+const boatLegCache = new WeakMap<CityPack, (from: number, to: number) => boolean>();
+
+/** `createBoatLegs`, built once per pack. */
+export function boatLegsOf(pack: CityPack): (from: number, to: number) => boolean {
+  let legs = boatLegCache.get(pack);
+  if (!legs) {
+    legs = createBoatLegs(pack);
+    boatLegCache.set(pack, legs);
+  }
+  return legs;
 }

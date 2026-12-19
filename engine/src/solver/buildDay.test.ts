@@ -268,6 +268,15 @@ describe('must-see headliners', () => {
     expect(names(ctx, built.route)).toContain('Big Museum');
   });
 
+  it('lets a second must-see of the same kind in when it is about as famous', () => {
+    const { ctx, scores, all } = setup([
+      { name: 'Met', category: 'museum', x: 0, y: 0, hours: allDay, mustSee: true },
+      { name: 'Guggenheim', category: 'museum', x: 100, y: 0, hours: allDay, mustSee: true },
+    ]);
+    const built = buildDay({ ctx, scores, candidates: all, pins: [] });
+    expect(names(ctx, built.route).sort()).toEqual(['Guggenheim', 'Met']);
+  });
+
   it('skips a must-see that is closed that day', () => {
     const { ctx, scores, all } = setup([
       { name: 'Closed Museum', category: 'museum', x: 0, y: 0, hours: [], mustSee: true },
