@@ -58,7 +58,7 @@ export function explainStop(
 
   parts.push(
     previous
-      ? `${Math.max(1, Math.round(stop.walkMinutesFromPrevious))} min walk from ${previous.name}`
+      ? `${Math.max(1, Math.round(stop.walkMinutesFromPrevious))} min ${stop.byBoat ? 'by boat' : 'walk'} from ${previous.name}`
       : 'first stop of the day',
   );
 

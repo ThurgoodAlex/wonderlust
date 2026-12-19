@@ -101,7 +101,7 @@ function Hero({
             </span>
             {walk > 0 && (
               <span className="inline-flex items-center gap-1 text-muted">
-                <WalkIcon className="h-3.5 w-3.5" /> {walk} min walk
+                <WalkIcon className="h-3.5 w-3.5" /> {walk} min {stop.byBoat ? 'by boat' : 'walk'}
               </span>
             )}
           </p>

@@ -1,6 +1,6 @@
 import type { Category, CityPack, Weekday } from '../pack/types';
 import { haversineMeters, type LatLng } from '../geo/haversine';
-import { createWalkMinutes, type WalkMinutes } from '../pack/walking';
+import { boatLegsOf, createWalkMinutes, type WalkMinutes } from '../pack/walking';
 import type { Pace, Preferences } from '../scoring/preferences';
 import { scorePlace, type PlaceScore, type ScoreFactor } from '../scoring/score';
 import { anchorPins } from './anchors';
@@ -156,6 +156,8 @@ export interface PlannedStop {
   readonly start: number;
   readonly end: number;
   readonly walkMinutesFromPrevious: number;
+  /** The way here from the previous stop is a boat ride (an island sight), not a walk. */
+  readonly byBoat?: true;
   /** Closing time of the opening window the visit fits in. */
   readonly closes: number;
   /** The pack has no hours for this place; the plan used an assumed window. */
@@ -305,7 +307,25 @@ export function solvePlan(pack: CityPack, request: PlanRequest): Plan {
   );
   areaDays.forEach((day, k) => {
     const nearPins = foodNear(pack, rest, nearPoints(pack, request, pinsByDay[day] ?? []), scores);
-    const places = [...new Set([...(areas[at(areaOfDay, k)] ?? []), ...nearPins])];
+    // A day with an island sight (the Statue of Liberty) takes its company from around the
+    // island, not from some far-off area it would have to cross the city from.
+    const islandPins = (pinsByDay[day] ?? []).filter((p) => boatLegsOf(pack).island(p));
+    const area =
+      islandPins.length > 0
+        ? shortlist(
+            pack,
+            rest.filter(
+              (i) =>
+                !islandPins.some((p) => at(pack.places, p).name === at(pack.places, i).name) &&
+                islandPins.some(
+                  (p) =>
+                    haversineMeters(at(pack.places, p), at(pack.places, i)) <= AREA_RADIUS_METERS,
+                ),
+            ),
+            scores,
+          )
+        : (areas[at(areaOfDay, k)] ?? []);
+    const places = [...new Set([...area, ...nearPins])];
     // Food near a pin may be in another day's area too; whichever day is built first keeps it.
     const result = buildFor(
       places.filter((i) => !used.has(i)),
@@ -519,6 +539,7 @@ export function toDayPlan(
         start: s.start,
         end: s.end,
         walkMinutesFromPrevious: s.walkMinutes,
+        ...(s.byBoat ? { byBoat: true as const } : {}),
         closes: s.closes,
         hoursAssumed: s.hoursAssumed,
         score: factors.reduce((sum, f) => sum + f.points, 0),

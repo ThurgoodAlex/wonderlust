@@ -1877,9 +1877,18 @@ Warning: pinUnplaced (place 9840).
 
 New York, 2 days, the Statue of Liberty pinned (a ferry from the mainland)
 
-**Day 1 (Sat)**, 0 min walking
+**Day 1 (Sat)**, 104 min walking
 
-- 9:30am Statue of Liberty: attraction, score 4.8, `way/32965412`
+- 9:30am PortSide New York: historic, score 3.3, `node/4315047478`
+- 10:08am High Beam (breakfast): cafe, score 1.0, `node/13468405520`
+- 11:24am Swoopys Groove Palace: records, score 0.5, `node/2550087233`
+- noon Duckworth Gallery: gallery, score 1.5, `node/14447560574`
+- 1:02pm Kitchenette (lunch): cafe, score 1.0, `node/14447560572`
+- 2:37pm Statue of Liberty: attraction, score 4.8, `way/32965412`
+- 3:11pm Statue of Liberty Museum: museum, score 3.8, `way/888758560`
+- 5:16pm Governors Island: park, score 3.3, `relation/2389631`
+- 6:09pm Fort Jay: attraction, score 0.5, `way/1388461669`
+- 6:43pm Taco Vista (dinner): restaurant, score 0.5, `node/10964503294`
 
 **Day 2 (Sun)**, 111 min walking
 

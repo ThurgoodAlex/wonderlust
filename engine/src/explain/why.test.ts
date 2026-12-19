@@ -37,6 +37,12 @@ describe('explainStop', () => {
     );
   });
 
+  it('calls a boat leg a boat ride', () => {
+    expect(explainStop(stop({ byBoat: true, walkMinutesFromPrevious: 35 }), lookout, 1)).toMatch(
+      /35 min by boat from Hill Lookout\.$/,
+    );
+  });
+
   it('says when it is the first stop of the day', () => {
     expect(explainStop(stop(), undefined, 1)).toMatch(/first stop of the day\.$/);
   });
