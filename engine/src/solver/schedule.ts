@@ -1,6 +1,6 @@
 import type { CityPack, Weekday } from '../pack/types';
 import type { LatLng } from '../geo/haversine';
-import { walkMinutesFromPoint, type WalkMinutes } from '../pack/walking';
+import { boatLegsOf, walkMinutesFromPoint, type WalkMinutes } from '../pack/walking';
 import { homeLeg } from './lodging';
 import {
   FOOD_CATEGORIES,
@@ -99,7 +99,13 @@ export function scheduleDay(route: readonly RouteStop[], ctx: DayContext): Sched
         : origin && 'lat' in origin
           ? walkMinutesFromPoint(ctx.pack, origin, stop.place)
           : 0;
-    if (walk > ctx.pace.maxLegMinutes) return null;
+    // A boat ride is not a walk, so the longest-walk rule leaves it alone.
+    if (
+      walk > ctx.pace.maxLegMinutes &&
+      !(previous !== undefined && boatLegsOf(ctx.pack)(previous, stop.place))
+    ) {
+      return null;
+    }
     const arrive = clock + walk + (fromHome?.minutes ?? 0);
     homeMinutes += fromHome?.minutes ?? 0;
     const duration = visitMinutes(ctx, stop);

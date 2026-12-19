@@ -524,6 +524,18 @@ const LODGING_CASES: readonly EvalCase[] = [
   },
 ];
 
+/** Statue of Liberty: reached by ferry, so its leg is a boat ride, not a long walk. */
+const NEW_YORK_FERRY_CASE: EvalCase = {
+  id: 'new-york-ferry-sight',
+  about: 'New York, 2 days, the Statue of Liberty pinned (a ferry from the mainland)',
+  pack: 'new-york.v1',
+  days: 2,
+  firstWeekday: SAT,
+  pace: 'normal',
+  interests: { history: 2 },
+  pins: [{ osmId: 'way/32965412', dayIndex: 0 }],
+};
+
 export const CASES: readonly EvalCase[] = [
   ...PRAGUE_CASES,
   ...ROUTE_CASES,
@@ -536,4 +548,5 @@ export const CASES: readonly EvalCase[] = [
   ...cityCases('munich', 'munich.v1', ['node/3189375851', 'way/225698612']),
   // Metropolitan Museum of Art, Brooklyn Bridge
   ...cityCases('new-york', 'new-york.v1', ['relation/3698894', 'way/375157262']),
+  NEW_YORK_FERRY_CASE,
 ];

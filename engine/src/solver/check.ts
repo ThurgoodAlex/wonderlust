@@ -1,5 +1,5 @@
 import type { CityPack } from '../pack/types';
-import { createWalkMinutes, walkMinutesFromPoint } from '../pack/walking';
+import { boatLegsOf, createWalkMinutes, walkMinutesFromPoint } from '../pack/walking';
 import {
   FOOD_CATEGORIES,
   MEAL_ONLY,
@@ -113,7 +113,8 @@ export function checkPlan(pack: CityPack, request: PlanRequest, plan: Plan): Vio
           home.leave >= pace.dayStart - TOLERANCE &&
           stop.arrive >= home.leave + home.minutes - TOLERANCE);
       if (!fromHomeOk) at('timing', 'no time to get there from the lodging');
-      if (walk > pace.maxLegMinutes + TOLERANCE) {
+      const byBoat = previousPlace !== undefined && boatLegsOf(pack)(previousPlace, stop.place);
+      if (walk > pace.maxLegMinutes + TOLERANCE && !byBoat) {
         at('longWalk', `${Math.round(walk)} min walk > ${pace.maxLegMinutes}`);
       }
       if (stop.start < pace.dayStart - TOLERANCE || stop.end > pace.dayEnd + TOLERANCE) {

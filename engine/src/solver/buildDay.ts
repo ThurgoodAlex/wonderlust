@@ -31,6 +31,8 @@ export const TIME_EXPONENT = 0.5;
  * out the long ones (a big museum), and one-for-one swaps can't bring them back.
  */
 export const HEADLINERS_PER_DAY = 3;
+/** A second must-see of the same kind joins a day if it scores at least this share of the first. */
+export const SECOND_HEADLINER_SHARE = 0.9;
 const MAX_IMPROVE_ROUNDS = 20;
 const EPSILON = 1e-9;
 
@@ -125,15 +127,23 @@ function addHeadliners(input: BuildDayInput, start: State, pool: readonly number
     .sort((a, b) => (input.scores[b]?.total ?? 0) - (input.scores[a]?.total ?? 0) || a - b);
   let state = start;
   let count = state.route.filter((s) => s.role === 'visit' && isHeadliner(s.place)).length;
-  const categories = new Set(state.route.map((s) => categoryOf(input, s.place)));
+  const topScore = new Map<Category, number>();
+  for (const s of state.route) {
+    const c = categoryOf(input, s.place);
+    topScore.set(c, Math.max(topScore.get(c) ?? 0, input.scores[s.place]?.total ?? 0));
+  }
   for (const place of headliners) {
     if (count >= HEADLINERS_PER_DAY) break;
-    // Two big museums in a day would just cost each other (the repeat penalty): one per kind.
-    if (categories.has(categoryOf(input, place))) continue;
+    // A second headliner of a kind (two big museums) would cost the repeat penalty, so it gets
+    // in only when it is about as famous as the first (the Met and the Guggenheim).
+    const category = categoryOf(input, place);
+    const total = input.scores[place]?.total ?? 0;
+    const top = topScore.get(category);
+    if (top !== undefined && total < top * SECOND_HEADLINER_SHARE) continue;
     const next = bestInsertion(input, state, [place], false, 'cheapest', 'visit');
     if (next) {
       state = next;
-      categories.add(categoryOf(input, place));
+      topScore.set(category, Math.max(top ?? 0, total));
       count++;
     }
   }
@@ -283,13 +293,16 @@ export function routeValue(
 ): number {
   const penalties = repeatPenalties(input.ctx, route);
   const end = schedule.stops.at(-1)?.end ?? 0;
-  const idle = input.ctx.pace.mealsInBudget
-    ? 0
-    : schedule.stops.reduce(
-        // The first stop's wait is a later start, not time stuck between stops.
-        (sum, s, i) => (i === 0 ? sum : sum + Math.max(0, s.start - s.arrive - IDLE_FREE_MINUTES)),
-        0,
-      );
+  // On paces with meals outside the budget every wait counts. On the others a wait before a meal
+  // is just lunch time, so only the wait before a sight counts.
+  const idle = schedule.stops.reduce(
+    // The first stop's wait is a later start, not time stuck between stops.
+    (sum, s, i) =>
+      i === 0 || (input.ctx.pace.mealsInBudget && s.role !== 'visit')
+        ? sum
+        : sum + Math.max(0, s.start - s.arrive - IDLE_FREE_MINUTES),
+    0,
+  );
   // The way to and from the lodging costs like walking, so days lean toward it.
   let value =
     -WALK_COST_PER_MINUTE * (schedule.walkMinutes + schedule.homeMinutes) -

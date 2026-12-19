@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fixturePack } from '../testing/fixtures';
-import { createWalkMinutes } from './walking';
+import { BOAT_MINUTES, createWalkMinutes } from './walking';
 
 describe('createWalkMinutes', () => {
   const pack = fixturePack([
@@ -36,5 +36,32 @@ describe('createWalkMinutes', () => {
     const walk = createWalkMinutes(both);
     expect(walk(0, 1)).toBeCloseTo(380 / 75, 9);
     expect(walk(1, 0)).toBeCloseTo(380 / 75, 9);
+  });
+});
+
+describe('boat legs', () => {
+  const places = [
+    ...Array.from({ length: 20 }, (_, i) => ({
+      name: `Town ${i}`,
+      category: 'park' as const,
+      x: i * 100,
+      y: 0,
+      walk: i < 19 ? [{ to: i + 1, meters: 100 }] : [],
+    })),
+    { name: 'Island A', category: 'park' as const, x: 3000, y: 0, walk: [{ to: 21, meters: 90 }] },
+    { name: 'Island B', category: 'park' as const, x: 3090, y: 0, walk: [] },
+  ];
+  const pack = fixturePack(places);
+
+  it('takes a boat between the mainland and a cut-off island', () => {
+    const walkMinutes = createWalkMinutes(pack);
+    expect(walkMinutes(0, 20)).toBe(BOAT_MINUTES);
+    expect(walkMinutes(21, 5)).toBe(BOAT_MINUTES);
+    expect(walkMinutes(20, 21)).toBeCloseTo(90 / 75, 9);
+  });
+
+  it('walks between places that merely lack a footpath leg', () => {
+    const isolated = fixturePack([...places, { name: 'Lone', category: 'park', x: 1000, y: 800 }]);
+    expect(createWalkMinutes(isolated)(0, 22)).not.toBe(BOAT_MINUTES);
   });
 });
