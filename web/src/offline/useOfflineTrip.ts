@@ -20,7 +20,8 @@ export function useOfflineTrip(sources: readonly PackSource[]): OfflineState | n
   // Bumped to save again when a quick pack has been upgraded to a full one with an offline map.
   const [round, setRound] = useState(0);
   useEffect(() => {
-    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+    // No trip open means no cities: splitting the empty key would ask for a city called ''.
+    if (!key || !import.meta.env.PROD || !('serviceWorker' in navigator)) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const set = (next: OfflineState) => {
