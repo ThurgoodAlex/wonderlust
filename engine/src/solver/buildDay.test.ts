@@ -250,6 +250,34 @@ describe('buildDay', () => {
   });
 });
 
+describe('must-see headliners', () => {
+  it('gives a must-see a slot when well-known stops use up the time', () => {
+    const quick: FixturePlace[] = Array.from({ length: 14 }, (_, i) => ({
+      name: `Quick ${i}`,
+      category: 'church',
+      x: i * 20,
+      y: 0,
+      hours: allDay,
+      signals: { wikipedia: true, website: true },
+    }));
+    const { ctx, scores, all } = setup([
+      ...quick,
+      { name: 'Big Museum', category: 'museum', x: 100, y: 0, hours: allDay, mustSee: true },
+    ]);
+    const built = buildDay({ ctx, scores, candidates: all, pins: [] });
+    expect(names(ctx, built.route)).toContain('Big Museum');
+  });
+
+  it('skips a must-see that is closed that day', () => {
+    const { ctx, scores, all } = setup([
+      { name: 'Closed Museum', category: 'museum', x: 0, y: 0, hours: [], mustSee: true },
+      { name: 'Park', category: 'park', x: 0, y: 0, hours: allDay },
+    ]);
+    const built = buildDay({ ctx, scores, candidates: all, pins: [] });
+    expect(names(ctx, built.route)).toEqual(['Park']);
+  });
+});
+
 describe('routeValue', () => {
   it('prefers a day that ends earlier, all else equal', () => {
     const places: FixturePlace[] = [
