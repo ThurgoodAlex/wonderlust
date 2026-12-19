@@ -1,4 +1,11 @@
-import { daypart, EVENING_START, type CityPack, type DayPlan, type Pace } from '@wonderlust/engine';
+import {
+  daypart,
+  EVENING_START,
+  type CityPack,
+  type DayPlan,
+  type Pace,
+  type Plan,
+} from '@wonderlust/engine';
 
 /** No food stop (meal, café or restaurant) closer than this to the previous one. */
 export const MIN_FOOD_GAP_MINUTES = 120;
@@ -11,7 +18,7 @@ export const MAX_HOURS_WITHOUT_FOOD = 7;
  * Longest wait before a stop on a normal or packed day. Relaxed days keep downtime on purpose,
  * and the app shows it as free time.
  */
-export const MAX_IDLE_MINUTES = 150;
+export const MAX_IDLE_MINUTES = 120;
 /** A day that starts this early should have eaten before lunch. */
 const EARLY_START = 10 * 60 + 30;
 /**
@@ -79,4 +86,16 @@ export function daySanity(pack: CityPack, day: DayPlan, pace: Pace): string[] {
     }
   }
   return problems;
+}
+
+/**
+ * A city's icons (the pack's must-sees) should turn up in a normal plan: at least one a day on
+ * average, counting only days that are not shortened by a train. Skipped on relaxed days and in off-the-beaten-path
+ * mode, which leaves them out on purpose. One line per problem.
+ */
+export function headlinerSanity(pack: CityPack, plan: Plan, fullDays: number): string[] {
+  const iconStops = plan.days
+    .flatMap((d) => d.stops)
+    .filter((s) => pack.places[s.place]?.mustSee).length;
+  return iconStops < fullDays ? [`noHeadliners: ${iconStops} must-sees in ${fullDays} days`] : [];
 }

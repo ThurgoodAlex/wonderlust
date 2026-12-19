@@ -18,13 +18,19 @@ export const LATE_AFTER = 19 * 60;
  * budget). It makes local search trade an after-dinner stop for one that fills the afternoon,
  * rather than leave the traveler waiting hours for dinner.
  */
-export const IDLE_COST_PER_MINUTE = 0.02;
+export const IDLE_COST_PER_MINUTE = 0.08;
 export const IDLE_FREE_MINUTES = 60;
 /**
  * Greedy picks by value ÷ added minutes^TIME_EXPONENT. Below 1 so a long visit to something
  * the user loves (a 90-minute museum) can beat a string of quick, middling stops.
  */
 export const TIME_EXPONENT = 0.5;
+/**
+ * The most must-sees (places the pack marks as a city's icons) a day reserves room for before
+ * ratio picking starts. Greedy by value per minute favors a string of quick stops and squeezes
+ * out the long ones (a big museum), and one-for-one swaps can't bring them back.
+ */
+export const HEADLINERS_PER_DAY = 3;
 const MAX_IMPROVE_ROUNDS = 20;
 const EPSILON = 1e-9;
 
@@ -79,7 +85,7 @@ export function buildDay(input: BuildDayInput): BuiltDay {
   state = fill(input, state, pool);
   const rounds = input.quick ? 0 : MAX_IMPROVE_ROUNDS;
   for (let round = 0; round < rounds; round++) {
-    const improved = reorder(input, state) ?? swap(input, state, pool);
+    const improved = reorder(input, state) ?? swap(input, state, pool) ?? drop(input, state);
     if (!improved) break;
     state = fill(input, improved, pool);
   }
@@ -89,17 +95,49 @@ export function buildDay(input: BuildDayInput): BuiltDay {
 /** Lunch, dinner and breakfast, then sightseeing stops, until nothing more fits. */
 function fill(input: BuildDayInput, start: State, pool: readonly number[]): State {
   let state = start;
-  // Lunch and dinner first: breakfast is the one to drop when a morning is too short for it.
-  for (const meal of ['lunch', 'dinner', 'breakfast'] as const) {
-    if (state.route.some((s) => s.role === meal) || input.mealsDone?.has(meal)) continue;
+  const addMeal = (meal: Meal) => {
+    if (state.route.some((s) => s.role === meal) || input.mealsDone?.has(meal)) return;
     const eaters = pool.filter((p) => MEALS[meal].categories.has(categoryOf(input, p)));
     state = bestInsertion(input, state, eaters, false, 'ratio', meal) ?? state;
-  }
+  };
+  // Breakfast first, while the morning is open. Then the headliners, so lunch and dinner settle
+  // near them instead of far across town. Lunch and dinner come before more sights.
+  addMeal('breakfast');
+  state = addHeadliners(input, state, pool);
+  addMeal('lunch');
+  addMeal('dinner');
   for (;;) {
     const next = bestInsertion(input, state, pool, false, 'ratio', 'visit');
     if (!next || next.value <= state.value + EPSILON) return state;
     state = next;
   }
+}
+
+/**
+ * Reserve room for the day's best must-sees, highest score first, each where it adds the fewest
+ * minutes. A must-see that is closed or doesn't fit is skipped. Scores carry a `mustSee` factor
+ * only when the planner counts must-sees (not in off-the-beaten-path mode).
+ */
+function addHeadliners(input: BuildDayInput, start: State, pool: readonly number[]): State {
+  const isHeadliner = (p: number) => input.scores[p]?.factors.some((f) => f.kind === 'mustSee');
+  const headliners = pool
+    .filter(isHeadliner)
+    .sort((a, b) => (input.scores[b]?.total ?? 0) - (input.scores[a]?.total ?? 0) || a - b);
+  let state = start;
+  let count = state.route.filter((s) => s.role === 'visit' && isHeadliner(s.place)).length;
+  const categories = new Set(state.route.map((s) => categoryOf(input, s.place)));
+  for (const place of headliners) {
+    if (count >= HEADLINERS_PER_DAY) break;
+    // Two big museums in a day would just cost each other (the repeat penalty): one per kind.
+    if (categories.has(categoryOf(input, place))) continue;
+    const next = bestInsertion(input, state, [place], false, 'cheapest', 'visit');
+    if (next) {
+      state = next;
+      categories.add(categoryOf(input, place));
+      count++;
+    }
+  }
+  return state;
 }
 
 /**
@@ -194,6 +232,23 @@ function reorder(input: BuildDayInput, state: State): State | null {
       consider(moved);
     }
   }
+  return best;
+}
+
+/**
+ * Remove an unpinned stop whose waiting costs more than it is worth (a café that can't open
+ * for two hours after lunch), if that raises the day's value. Meals are never dropped.
+ */
+function drop(input: BuildDayInput, state: State): State | null {
+  let best: State | null = null;
+  state.route.forEach((stop, i) => {
+    if (stop.pinned || stop.role !== 'visit') return;
+    const next = evaluate(
+      input,
+      state.route.filter((_, k) => k !== i),
+    );
+    if (next && next.value > (best ?? state).value + EPSILON) best = next;
+  });
   return best;
 }
 

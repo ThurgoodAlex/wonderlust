@@ -13,7 +13,7 @@ import {
 } from '@wonderlust/engine';
 import type { EvalCase, Ride } from './cases';
 import { planMetrics, type PlanMetrics } from './metrics';
-import { daySanity } from './sanity';
+import { daySanity, headlinerSanity } from './sanity';
 
 /** PRD §4.3: a 5-day plan in under a second on a mid-range phone. */
 export const SOLVER_TARGET_MS = 1000;
@@ -112,6 +112,9 @@ export function runCase(pack: CityPack, c: EvalCase, timedRuns = 1): CaseResult 
     });
     failures.push(...daySanity(pack, day, c.pace));
   });
+  if (c.pace !== 'relaxed' && !c.offBeatenPath && !c.arrives && !c.departs) {
+    failures.push(...headlinerSanity(pack, plan, c.days));
+  }
 
   return {
     id: c.id,
