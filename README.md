@@ -7,6 +7,8 @@ browser, and tells you exactly why each stop made the cut.
 **[Try it: wonderlustapp.com](https://wonderlustapp.com)** · no sign-up needed · works offline on a trip
 
 <p align="center">
+  <img src="docs/img/demo.gif" alt="Demo: pick Prague, love a few sample days, choose must-sees, get a day plan" width="600">
+  <br>
   <img src="docs/img/desktop-day.jpg" alt="A day in Prague: timeline of stops on the left, footpath route on the map, and a stop card explaining why it was chosen" width="720">
   <br>
   <img src="docs/img/phone-today.jpg" alt="Today view on a phone: route map, next stop and a Play the day button" width="260">
